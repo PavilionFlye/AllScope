@@ -1,6 +1,6 @@
 name: Build and test
 
-# Every push and pull request: build AllScope and the File watch add-on on a real Windows machine
+# Every push and pull request: build AllScope on a real Windows machine
 # and run all the tests there, so Windows-only problems show up before a release.
 on:
   push:
@@ -30,14 +30,11 @@ jobs:
       - name: Build AllScope.exe
         run: dotnet build AllScope.csproj -c Release ${{ env.NUGET }}
 
-      - name: Build the File watch add-on
-        run: dotnet build addon/FileWatch/AllScope.FileWatch.csproj -c Release ${{ env.NUGET }}
-
       - name: App tests (.NET Framework)
         shell: pwsh
         run: |
           $failed = @()
-          foreach ($t in 'CoreTests','BlockTests','SuggestTest','ReportTest','OldWinTest','FileWatchTest','DownloadTest','NetScanTest','UpdateTest','DriverHealthTest','GlobeTest') {
+          foreach ($t in 'CoreTests','BlockTests','SuggestTest','ReportTest','OldWinTest','DownloadTest','NetScanTest','UpdateTest','DriverHealthTest','GlobeTest') {
             Write-Host "::group::$t"
             dotnet build test/LeakTests.csproj -c Release -p:Test=$t --source https://api.nuget.org/v3/index.json -p:AutomaticallyUseReferenceAssemblyPackages=true
             if ($LASTEXITCODE -ne 0) { $failed += "$t (build)"; Write-Host "::endgroup::"; continue }
@@ -65,7 +62,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AllScope-${{ github.sha }}
-          path: |
-            build/bin/AllScope.exe
-            build/addon/AllScope.FileWatch.dll
+          path: build/bin/AllScope.exe
           retention-days: 14

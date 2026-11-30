@@ -13,7 +13,6 @@ A Windows check-up tool in one small `.exe`: who your games and apps send data t
 | **Disk space** | Big games/programs you haven't used, Windows leftovers, other Windows installs |
 | **Drivers** | Driver ages, newer versions from Windows Update, the makers' own updaters, devices with problems, old leftover driver packages, and network adapter power-saving settings that cause drops |
 | **Audio** | System-wide sound effects and EQ (via Equalizer APO), presets, visualizer, mic chain with analyzer and talkback |
-| **File watch** | *Optional add-on.* Alerts when an unexpected program reads your browser passwords, logins or wallets |
 | **Blocks & changes** | Every block and change AllScope made, with undo |
 
 Full details are in [README.txt](README.txt) (also shipped with the app), and what changed in each version is in [CHANGELOG.md](CHANGELOG.md).
@@ -28,16 +27,12 @@ AllScope tells you when a new version is out (a dot next to Options; you can tur
 
 Before it changes drivers or Windows files (old Windows removal, driver updates and cleanup, adapter settings), AllScope makes a System Restore point first, if System Restore is on. That's under Options too.
 
-### About antivirus and the File watch add-on
-
-File watch is a separate download (`AllScope.FileWatch.dll`). To watch password and login files it has to contain a list of where they are, and antivirus flags any program containing that list as password-stealing spyware, even one that only watches. Keeping it separate keeps `AllScope.exe` clean for everyone who doesn't want it. If you want it, copy the DLL next to `AllScope.exe` and restart; if Defender flags it, restore it from Windows Security > Protection history and report it at <https://www.microsoft.com/en-us/wdsi/filesubmission> as incorrectly detected.
-
 ## Building
 
 C# on .NET Framework 4.8 with Windows Forms (custom-drawn UI).
 
-- **Windows:** Visual Studio 2022 with the ".NET desktop development" workload. Build `AllScope.csproj` first, then `addon/FileWatch/AllScope.FileWatch.csproj` (it links against the built exe). From a terminal: `dotnet build AllScope.csproj -c Release` then `dotnet build addon/FileWatch/AllScope.FileWatch.csproj -c Release`. Output goes to `build/`.
-- **Linux:** `./build.sh` (needs the .NET SDK, Mono's 4.8 reference assemblies and `windres`). It produces `build/AllScope.exe` and `build/addon/AllScope.FileWatch.dll`.
+- **Windows:** Visual Studio 2022 with the ".NET desktop development" workload, or from a terminal: `dotnet build AllScope.csproj -c Release`. Output goes to `build/bin/`.
+- **Linux:** `./build.sh` (needs the .NET SDK, Mono's 4.8 reference assemblies and `windres`). It produces `build/AllScope.exe`.
 
 Every push is built and tested on a real Windows machine by GitHub Actions (`.github/workflows/build.yml`). Pushing a `v*` tag builds the release zips and publishes a GitHub Release with the notes from CHANGELOG.md (`release.yml`).
 
@@ -47,7 +42,6 @@ Code layout:
 src/                 the app: UI, tabs, network monitor, blocking, disk, drivers, audio
 modules/DropScope/   connection drop / lag diagnosis
 modules/MemScope/    memory and leak analysis
-addon/FileWatch/     the optional File watch add-on
 test/, tests/        tests (run under Mono / .NET 8)
 res/                 icon, manifest, version info, world map for the globe
 tools/geo/           how res/geo.bin is made

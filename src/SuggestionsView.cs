@@ -13,21 +13,22 @@ namespace AllScope
     /// </summary>
     internal sealed class TabStrip : Control
     {
-        public const int LiveMap = 0, Suggestions = 1, Connection = 2, Memory = 3, Home = 4, Blocks = 5, Disk = 6, Heat = 7, Drivers = 8, Audio = 9, FileWatch = 10;
-        static readonly string[] Names = { "Live Network Map", "Suggestions", "Connection", "Memory", "Home", "Blocks & changes", "Disk space", "Heat & fans", "Drivers", "Audio", "File watch" };
+        public const int LiveMap = 0, Suggestions = 1, Connection = 2, Memory = 3, Home = 4, Blocks = 5, Disk = 6, Heat = 7, Drivers = 8, Audio = 9;
+        public const int Count = 10;
+        static readonly string[] Names = { "Live Network Map", "Suggestions", "Connection", "Memory", "Home", "Blocks & changes", "Disk space", "Heat & fans", "Drivers", "Audio" };
         /// <summary>Shorter names, used before falling back to icons when the window is narrow.</summary>
-        static readonly string[] Short = { "Map", "Suggest", "Connection", "Memory", "Home", "Blocks", "Disk", "Heat", "Drivers", "Audio", "Files" };
-        static readonly string[] Reserve = { null, null, "999 ms", "100%", null, "99", null, "100°", "99", "off", "99" };
-        public static readonly int[] DefaultOrder = { Home, LiveMap, Suggestions, Connection, Memory, Heat, Disk, Drivers, Audio, FileWatch, Blocks };
+        static readonly string[] Short = { "Map", "Suggest", "Connection", "Memory", "Home", "Blocks", "Disk", "Heat", "Drivers", "Audio" };
+        static readonly string[] Reserve = { null, null, "999 ms", "100%", null, "99", null, "100°", "99", "off" };
+        public static readonly int[] DefaultOrder = { Home, LiveMap, Suggestions, Connection, Memory, Heat, Disk, Drivers, Audio, Blocks };
         int[] _order = (int[])DefaultOrder.Clone();
         int _selected = Home, _hover = -1;
         public int Badge;
         public Color BadgeColor = Theme.Warn;
         public string Hint = "";
         /// <summary>Small live value shown in a tab (ping on Connection, RAM on Memory), by tab id.</summary>
-        public readonly string[] Tags = new string[11];
-        public readonly Color[] TagColors = Enumerable.Repeat(Theme.TextDim, 11).ToArray();
-        public readonly Color[] Dots = Enumerable.Repeat(Color.Empty, 11).ToArray();
+        public readonly string[] Tags = new string[Count];
+        public readonly Color[] TagColors = Enumerable.Repeat(Theme.TextDim, Count).ToArray();
+        public readonly Color[] Dots = Enumerable.Repeat(Color.Empty, Count).ToArray();
         public event EventHandler SelectedChanged;
         /// <summary>Raised after the user drags a tab to a new place.</summary>
         public event EventHandler OrderChanged;
@@ -58,7 +59,8 @@ namespace AllScope
             {
                 // accept an order of distinct, known tab ids; tabs it doesn't mention (added in a newer
                 // version) go at the end, anything broken falls back to the default
-                if (value == null || value.Length == 0 || value.Distinct().Count() != value.Length || value.Any(v => v < 0 || v >= Names.Length)) _order = (int[])DefaultOrder.Clone();
+                if (value != null) value = value.Where(v => v >= 0 && v < Names.Length).ToArray();   // tabs since removed (File watch)
+                if (value == null || value.Length == 0 || value.Distinct().Count() != value.Length) _order = (int[])DefaultOrder.Clone();
                 else _order = value.Concat(DefaultOrder.Where(id => !value.Contains(id))).ToArray();
                 Invalidate();
             }
@@ -292,16 +294,6 @@ namespace AllScope
                         float ky = cy + Theme.F(q % 2 == 0 ? -3 : 3);
                         g.FillRectangle(Theme.Brush(pen.Color), bx - Theme.F(1.8f), ky - Theme.F(1.5f), Theme.F(3.6f), Theme.F(3));
                     }
-                    break;
-                case FileWatch:
-                    // an eye
-                    using (var path = new System.Drawing.Drawing2D.GraphicsPath())
-                    {
-                        path.AddBezier(x, cy, x + Theme.F(4), cy - Theme.F(7), x + Theme.F(12), cy - Theme.F(7), x + Theme.F(16), cy);
-                        path.AddBezier(x + Theme.F(16), cy, x + Theme.F(12), cy + Theme.F(7), x + Theme.F(4), cy + Theme.F(7), x, cy);
-                        g.DrawPath(pen, path);
-                    }
-                    g.FillEllipse(Theme.Brush(pen.Color), x + Theme.F(5), cy - Theme.F(3), Theme.F(6), Theme.F(6));
                     break;
                 case Drivers:
                     // a chip with pins

@@ -186,7 +186,6 @@ namespace AllScope
             Controls.Add(_heatView);
             Controls.Add(_drvView);
             Controls.Add(_audioView);
-            Controls.Add(_fwView);
             Controls.Add(_sLeft);
             Controls.Add(_appsCard);
             Controls.Add(_tabs);

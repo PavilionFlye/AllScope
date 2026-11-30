@@ -13,7 +13,6 @@ LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
   Drivers           your drivers, how old they are; newer ones, problem devices,
                     old leftover drivers, network adapter power saving
   Audio             sound effects, EQ, presets, visualizer, mic chain + analyzer
-  File watch        (optional add-on) when an unexpected program reads your passwords
   Blocks & changes  every block and change AllScope made, with undo
 
 Drag the tabs into whatever order you like (it's remembered). Home's
@@ -385,39 +384,14 @@ AllScope writes its settings into Equalizer APO's config folder (it keeps
 a copy of the old config.txt as config.before-AllScope.txt).
 
 
-FILE WATCH TAB (OPTIONAL ADD-ON)
---------------------------------
-File watch is a separate download ("AllScope File watch add-on", the file
-AllScope.FileWatch.dll). To watch password and login files it has to carry a
-list of where they are, and antivirus flags any program carrying that list
-as "password-stealing spyware", even one that only watches. Keeping it
-separate (its own zip too: antivirus blocks a whole download if one file
-in it is flagged) keeps AllScope clean for everyone who doesn't want it.
-To add it: copy AllScope.FileWatch.dll next to AllScope.exe and restart
-AllScope. Defender will probably flag it; if you want it, restore it from
-Windows Security > Protection history (or exclude the AllScope folder) and
-report it at https://www.microsoft.com/en-us/wdsi/filesubmission as
-"incorrectly detected".
-
-Info-stealing malware (fake game cheats, cracked installers, "free skins")
-goes straight for a few files: your browsers' saved passwords, cookies and
-the key that unlocks them, the Discord and Telegram login, Steam's
-remembered logins, crypto wallets, SSH keys. File watch tells you when a
-program that doesn't own one of those files reads it.
-- "Watching: on" lists what it found on this PC. The owner of each file
-  (Chrome reading Chrome's passwords, Steam its logins) is expected; so are
-  antivirus scanners and Windows search. Everything else shows up as an
-  UNEXPECTED READ with the program, the file and the time, and a tray
-  notification. Reads that happened while AllScope was closed are caught
-  the next time it starts (Windows keeps them in the Security log).
-- Trust it...: for that file, for all of that app's files, or for every
-  file (a backup or security tool). End task, Open folder or Look it up.
-- How: Windows' own file auditing. AllScope switches on "audit file system:
-  success", adds a read-audit entry to just those files, and reads event
-  4663 from the Security log. No driver, almost no CPU. Turning it off
-  removes the entries and puts the audit setting back as it was.
-- Busy files (Discord's) add events to the Security log; Windows rolls the
-  log over by itself.
+FILE WATCH (REMOVED)
+--------------------
+Versions 1.8 and 1.9 had an optional File watch add-on that told you when an
+unexpected program read your browser passwords and logins. It's gone: good
+antivirus already covers that, and antivirus kept flagging the add-on. If
+you ever turned it on, AllScope 1.10 takes off the audit entries it added
+and puts Windows' audit setting back, once, the first time it starts. You
+can delete AllScope.FileWatch.dll if it's still in the folder.
 
 
 CONNECTION: DOWNLOAD SPEED

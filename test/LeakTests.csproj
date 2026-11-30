@@ -21,7 +21,6 @@
   <ItemGroup>
     <Compile Include="../src/**/*.cs" />
     <Compile Include="../modules/**/*.cs" />
-    <Compile Include="../addon/FileWatch/*.cs" Condition="'$(Test)' == 'FileWatchTest'" />
     <Compile Include="$(Test).cs" />
     <EmbeddedResource Include="../res/geo.bin" LogicalName="AllScope.geo.bin" />
   </ItemGroup>

@@ -11,7 +11,6 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("AllScope")]
 [assembly: AssemblyProduct("AllScope")]
 [assembly: AssemblyDescription("Network privacy, connection drops and memory, 3 in 1")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AllScope.FileWatch")]
 [assembly: AssemblyVersion("1.9.0.0")]
 [assembly: AssemblyFileVersion("1.9.0.0")]
 

@@ -118,11 +118,10 @@ namespace AllScope
         public string SkipVersion;
         public string GlobeHome;          // two-letter country the globe starts from (null = Windows region)
         public bool GeoIpOk;              // the user agreed to download DB-IP's country list
+        // File watch (removed in 1.10): only kept to undo what it changed, once (see FileWatchCleanup.cs)
         public bool FileWatchOn;
         public string FileWatchPrev;    // Windows' audit setting before File watch changed it (put back when it's turned off)
-        public long FileWatchLast;      // UTC ticks of the newest Security-log event handled
         public readonly List<string> FileWatchArmed = new List<string>();   // "F|path" / "D|path" we added audit entries to
-        public readonly HashSet<string> FileWatchTrusted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // "targetKey|exe"
         public readonly HashSet<string> HomeHidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public readonly HashSet<string> Dismissed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>What each hidden suggestion said, so the Blocks &amp; changes tab can list them.</summary>
@@ -181,9 +180,7 @@ namespace AllScope
                         case "GlobeHome": s.GlobeHome = v.Length == 2 ? v.ToUpperInvariant() : null; break;
                         case "GeoIpOk": s.GeoIpOk = v == "1"; break;
                         case "FileWatchPrev": s.FileWatchPrev = v.Length > 0 ? v : null; break;
-                        case "FileWatchLast": long.TryParse(v, out s.FileWatchLast); break;
                         case "FileWatchArmed": if (v.Length > 2) s.FileWatchArmed.Add(v); break;
-                        case "FileWatchTrusted": if (v.Length > 0) s.FileWatchTrusted.Add(v); break;
                         case "EqFreqs":
                             {
                                 var p = v.Split(';'); var d = new double[10]; bool ok = p.Length == 10;
@@ -254,7 +251,7 @@ namespace AllScope
                 sb.AppendLine("WindowMax=" + (WindowMax ? "1" : "0"));
                 foreach (var g in MarkedGames) sb.AppendLine("MarkedGame=" + g);
                 foreach (var g in HomeHidden) sb.AppendLine("HomeHidden=" + g);
-                sb.AppendLine("FileWatchOn=" + (FileWatchOn ? "1" : "0"));
+                if (FileWatchOn) sb.AppendLine("FileWatchOn=1");
                 sb.AppendLine("UpdateChecks=" + (UpdateChecks ? "1" : "0"));
                 sb.AppendLine("RestorePoints=" + (RestorePoints ? "1" : "0"));
                 foreach (var a in AdapterUndo) sb.AppendLine("AdapterUndo=" + a);
@@ -263,9 +260,7 @@ namespace AllScope
                 if (GlobeHome != null) sb.AppendLine("GlobeHome=" + GlobeHome);
                 sb.AppendLine("GeoIpOk=" + (GeoIpOk ? "1" : "0"));
                 if (FileWatchPrev != null) sb.AppendLine("FileWatchPrev=" + FileWatchPrev);
-                sb.AppendLine("FileWatchLast=" + FileWatchLast);
                 foreach (var a in FileWatchArmed) sb.AppendLine("FileWatchArmed=" + a);
-                foreach (var t in FileWatchTrusted) sb.AppendLine("FileWatchTrusted=" + t);
                 if (EqFreqs != null) sb.AppendLine("EqFreqs=" + string.Join(";", EqFreqs.Select(b => b.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))));
                 sb.AppendLine("EqBands=" + string.Join(";", EqBands.Select(b => b.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))));
                 sb.AppendLine("EqPreset=" + (EqPreset ?? ""));

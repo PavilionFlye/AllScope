@@ -54,7 +54,6 @@ namespace AllScope
             _heatView.Visible = t == TabStrip.Heat;
             _drvView.Visible = t == TabStrip.Drivers;
             _audioView.Visible = t == TabStrip.Audio;
-            _fwView.Visible = t == TabStrip.FileWatch;
             AudioTabShown(t == TabStrip.Audio);
             bool side = t == TabStrip.LiveMap || t == TabStrip.Suggestions;   // the apps list belongs to the network tabs
             _appsCard.Visible = side && !_fullScreen;
@@ -68,7 +67,6 @@ namespace AllScope
             else if (t == TabStrip.Heat) RefreshHeatView();
             else if (t == TabStrip.Drivers) { LoadDrivers(); RefreshDriversView(); }
             else if (t == TabStrip.Audio) RefreshAudioView();
-            else if (t == TabStrip.FileWatch) RefreshFileWatchView();
         }
 
         // ------------------------------------------------------------------ everything-snapshot and server usage

@@ -89,7 +89,7 @@ namespace AllScope
             BuildHeatTab();
             BuildDriversTab();
             BuildAudioTab();
-            BuildFileWatchTab();
+            UndoFileWatch();
             BuildDownloadCheck();
             BuildGlobe();
             StartUpdateChecks();
@@ -473,7 +473,7 @@ namespace AllScope
             try { _memView.Begin(); } catch (Exception ex) { Log.Write("Memory start: " + ex); }
             int tab;
             if (_demo && Program.Arg("--demo-blocks") != null) SeedDemoBlocks();
-            if (int.TryParse(Program.Arg("--tab"), out tab) && tab >= 0 && tab <= TabStrip.FileWatch) _tabs.Selected = tab;
+            if (int.TryParse(Program.Arg("--tab"), out tab) && tab >= 0 && tab < TabStrip.Count) _tabs.Selected = tab;
             int page;
             if (int.TryParse(Program.Arg("--page"), out page))
             {
@@ -568,7 +568,6 @@ namespace AllScope
         {
             try { _heat?.Dispose(); } catch { }
             try { _viz?.Dispose(); _talk?.Dispose(); _mic?.Dispose(); } catch { }
-            try { StopFwWatcher(); } catch { }
             try { _connView?.Shutdown(); } catch (Exception ex) { Log.Write("Connection stop: " + ex.Message); }
             try { _memView?.Shutdown(); } catch (Exception ex) { Log.Write("Memory stop: " + ex.Message); }
         }
