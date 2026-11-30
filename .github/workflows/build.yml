@@ -1,0 +1,71 @@
+name: Build and test
+
+# Every push and pull request: build AllScope and the File watch add-on on a real Windows machine
+# and run all the tests there, so Windows-only problems show up before a release.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # nuget.config clears the package sources for offline builds; CI uses nuget.org for the
+      # .NET Framework 4.8 reference assemblies instead of relying on what the runner has installed
+      NUGET: --source https://api.nuget.org/v3/index.json -p:AutomaticallyUseReferenceAssemblyPackages=true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build AllScope.exe
+        run: dotnet build AllScope.csproj -c Release ${{ env.NUGET }}
+
+      - name: Build the File watch add-on
+        run: dotnet build addon/FileWatch/AllScope.FileWatch.csproj -c Release ${{ env.NUGET }}
+
+      - name: App tests (.NET Framework)
+        shell: pwsh
+        run: |
+          $failed = @()
+          foreach ($t in 'CoreTests','BlockTests','SuggestTest','ReportTest','OldWinTest','FileWatchTest','DownloadTest','NetScanTest') {
+            Write-Host "::group::$t"
+            dotnet build test/LeakTests.csproj -c Release -p:Test=$t --source https://api.nuget.org/v3/index.json -p:AutomaticallyUseReferenceAssemblyPackages=true
+            if ($LASTEXITCODE -ne 0) { $failed += "$t (build)"; Write-Host "::endgroup::"; continue }
+            Push-Location "test/bin/$t"
+            & ".\$t.exe"
+            if ($LASTEXITCODE -ne 0) { $failed += $t }
+            Pop-Location
+            Write-Host "::endgroup::"
+          }
+          if ($failed.Count) { Write-Host "::error::Failed: $($failed -join ', ')"; exit 1 }
+
+      - name: Connection engine tests
+        working-directory: tests/EngineTests
+        run: |
+          dotnet build -c Release --source https://api.nuget.org/v3/index.json
+          dotnet bin/Release/net8.0/EngineTests.dll 8
+
+      - name: Memory engine tests
+        working-directory: tests/MemTests
+        run: |
+          dotnet build -c Release --source https://api.nuget.org/v3/index.json
+          dotnet bin/Release/net8.0/MemTests.dll
+
+      - name: Keep the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AllScope-${{ github.sha }}
+          path: |
+            build/bin/AllScope.exe
+            build/addon/AllScope.FileWatch.dll
+          retention-days: 14

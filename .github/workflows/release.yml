@@ -1,0 +1,79 @@
+name: Release
+
+# Push a tag like v1.9.0 and this builds AllScope on Windows, packages the two downloads and
+# publishes a GitHub Release, using that version's section of CHANGELOG.md as the notes.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to release (e.g. v1.9.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NUGET: --source https://api.nuget.org/v3/index.json -p:AutomaticallyUseReferenceAssemblyPackages=true
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        run: |
+          dotnet build AllScope.csproj -c Release ${{ env.NUGET }}
+          dotnet build addon/FileWatch/AllScope.FileWatch.csproj -c Release ${{ env.NUGET }}
+          dotnet build tests/EngineTests -c Release --source https://api.nuget.org/v3/index.json
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          New-Item -ItemType Directory -Force out/AllScope, "out/addon/AllScope File watch add-on" | Out-Null
+          Copy-Item build/bin/AllScope.exe out/AllScope/
+          # the Connection tab's ready-made fix scripts
+          dotnet tests/EngineTests/bin/Release/net8.0/EngineTests.dll emit-fixes out/AllScope/Fixes
+          # Windows line endings for Notepad
+          (Get-Content README.txt -Raw) -replace "`r?`n", "`r`n" | Set-Content -NoNewline -Encoding utf8 out/AllScope/README.txt
+          Copy-Item build/addon/AllScope.FileWatch.dll "out/addon/AllScope File watch add-on/"
+          @"
+          File watch add-on
+          =================
+
+          Copy AllScope.FileWatch.dll next to AllScope.exe and restart AllScope to get the File watch tab.
+
+          Microsoft Defender will probably flag this file as password-stealing spyware. It is not: it only asks Windows
+          to log reads of your password and login files, and never opens them. But it has to carry the list of where
+          those files are, and that list is what antivirus looks for. That is why it is a separate, optional download:
+          AllScope.exe itself stays clean.
+
+          If you want it: restore it from Windows Security > Protection history (or exclude the AllScope folder), and
+          please report it as "incorrectly detected" at https://www.microsoft.com/en-us/wdsi/filesubmission
+          "@ -replace '(?m)^          ', '' | Set-Content -Encoding utf8 "out/addon/AllScope File watch add-on/About the File watch add-on.txt"
+          Compress-Archive -Path out/AllScope -DestinationPath "AllScope-$v.zip"
+          Compress-Archive -Path "out/addon/AllScope File watch add-on" -DestinationPath "AllScope-FileWatch-addon-$v.zip"
+          # release notes: this version's section of CHANGELOG.md
+          $log = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($log, "(?ms)^## \[?$([regex]::Escape($v))\]?[^\n]*\n(.*?)(?=^## |\z)")
+          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "AllScope $v" }
+          $notes + "`n`n---`n**Download AllScope-$v.zip**, unzip it anywhere and run AllScope.exe (Windows 10 1903+ or 11, 64-bit, nothing to install). The File watch add-on is a separate zip because antivirus flags it; see the README." | Set-Content -Encoding utf8 notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          gh release create $env:TAG "AllScope-$v.zip" "AllScope-FileWatch-addon-$v.zip" --title "AllScope $v" --notes-file notes.md --verify-tag
