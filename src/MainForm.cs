@@ -307,44 +307,20 @@ namespace AllScope
             return it;
         }
 
-        ToolStripMenuItem _optIncoming, _optOwners, _optNotify, _optTray, _optKeepClosed, _optUpdates, _optRestore, _optResume;
-
         void BuildMenus()
         {
             _optionsMenu = NewMenu();
-            _optIncoming = Item("Show incoming data on the radar", (s, e) => { _settings.ShowIncoming = !_settings.ShowIncoming; ApplySettingsToUi(); _settings.Save(); });
-            _optOwners = Item("Look up who owns unnamed servers (public RDAP registry)", (s, e) => { _settings.OwnerLookups = !_settings.OwnerLookups; _monitor.Names.OwnerLookups = _settings.OwnerLookups; ApplySettingsToUi(); _settings.Save(); });
-            _optNotify = Item("Notify me about new trackers when minimized", (s, e) => { _settings.Notify = !_settings.Notify; ApplySettingsToUi(); _settings.Save(); });
-            _optKeepClosed = Item("Show apps after they close (history)", (s, e) => SetAppFilter(_settings.AppKind, _settings.AppState == 0 ? 2 : 0));
-            _optTray = Item("Keep watching in the tray when I close the window", (s, e) => { _settings.CloseToTray = !_settings.CloseToTray; ApplySettingsToUi(); _settings.Save(); });
-            _optRestore = Item("Make a System Restore point before changing drivers or Windows files", (s, e) => { _settings.RestorePoints = !_settings.RestorePoints; ApplySettingsToUi(); _settings.Save(); });
-            _optUpdates = Item("Tell me when a new version is out (asks GitHub once a day)", (s, e) => { _settings.UpdateChecks = !_settings.UpdateChecks; ApplySettingsToUi(); _settings.Save(); });
-            _optResume = Item("Pick up where it left off after a restart or update (if closed under " + ResumeHours + " hours)", (s, e) =>
-            {
-                _settings.ResumeData = !_settings.ResumeData;
-                if (!_settings.ResumeData) ForgetSavedSession(); else SaveSession(false);
-                ApplySettingsToUi(); _settings.Save();
-            });
+            var settings = Item("Settings…", (s, e) => ShowSettings());
+            settings.Font = Theme.UiBold;
             _optionsMenu.Items.AddRange(new ToolStripItem[]
             {
-                _optIncoming, _optKeepClosed, _optOwners, _optNotify, _optTray, _optResume, _optUpdates, _optRestore,
-                new ToolStripSeparator(),
-                Item("Appearance (themes, text size, font)...", (s, e) => ShowAppearance()),
+                settings,
+                Item("Appearance (themes, text size, font)…", (s, e) => ShowAppearance()),
                 Item("Blocks & changes", (s, e) => ShowTab(TabStrip.Blocks)),
-                Item("Show hidden suggestions again", (s, e) => { _settings.Dismissed.Clear(); _settings.Save(); BuildSuggestions(); RefreshSuggestionsView(); }),
-                Item("Forget what's normal for each app", (s, e) =>
-                {
-                    if (!DarkDialog.Confirm(this, "Forget learned data use?", "AllScope will forget how much each app usually sends and start learning again.", null, "Forget", Theme.Warn)) return;
-                    _baselines.Clear();
-                    foreach (var a in _activity.Values) { a.SavedMinutes = a.ActiveMinutes; a.SavedSent = a.Sent; a.SavedRecv = a.Recv; Array.Copy(a.CatSent, a.SavedCat, a.CatSent.Length); }
-                    BuildSuggestions();
-                }),
-                Item("Reset all stats", (s, e) => ResetStats()),
-                Item("Open AllScope's data folder", (s, e) => SafeStart("explorer.exe", "\"" + AppPaths.DataDir + "\"")),
-                Item("About AllScope / what it can and can't see", (s, e) => ShowAbout()),
+                new ToolStripSeparator(),
                 Item("Check for updates now", (s, e) => CheckForUpdate(true)),
                 Item("Report a problem…", (s, e) => ReportProblem()),
-                Item("AllScope on GitHub", (s, e) => Shell(UpdateCheck.RepoUrl)),
+                Item("About AllScope / what it can and can't see", (s, e) => ShowAbout()),
                 new ToolStripSeparator(),
                 Item("Exit AllScope", (s, e) => ExitApp()),
             });
@@ -353,16 +329,8 @@ namespace AllScope
 
         void ApplySettingsToUi()
         {
-            _optIncoming.Checked = _settings.ShowIncoming;
-            _optOwners.Checked = _settings.OwnerLookups;
-            _optNotify.Checked = _settings.Notify;
-            _optTray.Checked = _settings.CloseToTray;
-            _optUpdates.Checked = _settings.UpdateChecks;
-            _optRestore.Checked = _settings.RestorePoints;
-            _optResume.Checked = _settings.ResumeData;
             if (_connView != null) _connView.ContinueSessions = _settings.ResumeData;
             if (_memView != null) _memView.ContinueSessions = _settings.ResumeData;
-            _optKeepClosed.Checked = _settings.KeepClosedApps;
             _radar.ShowInbound = _settings.ShowIncoming;
             _globe.ShowInbound = _settings.ShowIncoming;
             _header.Filter.On = _settings.GamesOnly;

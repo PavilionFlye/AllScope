@@ -94,6 +94,7 @@ namespace AllScope
             // settings and help
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Item("Notify me about new trackers", (s, e) => { _settings.Notify = !_settings.Notify; ApplySettingsToUi(); _settings.Save(); }, _settings.Notify));
+            m.Items.Add(Item("Settings…", (s, e) => { ShowFromTray(); ShowSettings(); }));
             m.Items.Add(Item("Check for updates now", (s, e) => { ShowFromTray(); CheckForUpdate(true); }));
             m.Items.Add(Item("Report a problem…", (s, e) => { ShowFromTray(); ReportProblem(); }));
             m.Items.Add(new ToolStripSeparator());

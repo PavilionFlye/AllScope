@@ -37,6 +37,7 @@ namespace AllScope
             {
                 try { using (Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + HostsFile.PathName + "\"") { UseShellExecute = true })) { } } catch { }
             };
+            _blocksView.Firewall.Click += (s, e) => ShowSettings(SettingsSafety);
             // the other tabs report the changes they make
             MemActions.StartupChanged += (it, enabled) =>
             {

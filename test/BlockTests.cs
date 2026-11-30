@@ -48,6 +48,9 @@ static class BlockTests {
     string cc = HostsFile.Rewrite(b, new string[0]);
     Check(cc.Replace("\r\n", "\n").TrimEnd() == orig.Replace("\r\n", "\n").TrimEnd() && !cc.Contains("AllScope"), "empty set removes section, original restored");
     Check(HostsFile.Rewrite(a, new[] { "graph.facebook.com", "launches.appsflyersdk.com" }) == a, "idempotent");
+    var ours = HostsFile.OurLines(a);
+    Check(ours.Count == 4 && ours.Contains("0.0.0.0 graph.facebook.com") && ours.Contains(":: launches.appsflyersdk.com") && !ours.Any(l => l.Contains("localhost")), "OurLines lists only AllScope's section");
+    Check(HostsFile.OurLines(orig).Count == 0 && HostsFile.OurLines(null).Count == 0, "OurLines empty without a section");
     Check(!HostsFile.Rewrite(orig, new[] { "bad host;rm", "x" }).Contains("bad"), "invalid hostnames skipped");
     string legacy = orig + "\r\n# >>> LeakScope blocks (managed by LeakScope - change them in the app)\r\n0.0.0.0 graph.facebook.com\r\n:: graph.facebook.com\r\n# <<< LeakScope blocks\r\n";
     string mig = HostsFile.Rewrite(legacy, new[] { "graph.facebook.com" });

@@ -293,6 +293,20 @@ namespace AllScope
 
         public static string PathName { get { return Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts"); } }
 
+        /// <summary>AllScope's own section of a hosts file, as it is (for showing it). Pure, for tests.</summary>
+        public static List<string> OurLines(string text)
+        {
+            var list = new List<string>();
+            bool inside = false;
+            foreach (var l in (text ?? "").Replace("\r\n", "\n").Split('\n'))
+            {
+                if (l.StartsWith(Begin.Substring(0, 20), StringComparison.Ordinal)) { inside = true; continue; }
+                if (inside && l.StartsWith(End, StringComparison.Ordinal)) break;
+                if (inside && l.Trim().Length > 0) list.Add(l.Trim());
+            }
+            return list;
+        }
+
         /// <summary>Pure function so it can be tested: replaces the AllScope section with entries for the given hosts.</summary>
         public static string Rewrite(string existing, IEnumerable<string> hosts)
         {
@@ -471,6 +485,45 @@ namespace AllScope
         }
 
         // ---- COM (primary) ----
+
+        /// <summary>
+        /// AllScope's rules as Windows Firewall has them right now (read back from the firewall itself, so it's what
+        /// is really in force): one line per rule. Only rules named "AllScope block ..." or in the AllScope group.
+        /// </summary>
+        public static List<string> Describe()
+        {
+            var lines = new List<string>();
+            object policy = null, rules = null;
+            try
+            {
+                policy = NewCom("HNetCfg.FwPolicy2");
+                rules = Get(policy, "Rules");
+                foreach (object rule in (System.Collections.IEnumerable)rules)
+                {
+                    try
+                    {
+                        string name = Get(rule, "Name") as string ?? "";
+                        string group = Get(rule, "Grouping") as string ?? "";
+                        if (!name.StartsWith("AllScope block ", StringComparison.Ordinal) && !name.StartsWith("LeakScope block ", StringComparison.Ordinal) && group != "AllScope") continue;
+                        bool on = Convert.ToBoolean(Get(rule, "Enabled"));
+                        string app = Get(rule, "ApplicationName") as string;
+                        string ips = Get(rule, "RemoteAddresses") as string;
+                        string desc = Get(rule, "Description") as string;
+                        var sb = new StringBuilder();
+                        sb.Append(name).Append(on ? "" : "   (turned off)").Append("\r\n");
+                        sb.Append("    Outbound · Block").Append("\r\n");
+                        sb.Append("    Program: ").Append(string.IsNullOrEmpty(app) ? "any" : app).Append("\r\n");
+                        string ipText = string.IsNullOrEmpty(ips) || ips == "*" ? "any" : ips.Length > 300 ? ips.Substring(0, 300) + "… (" + ips.Split(',').Length + " addresses)" : ips;
+                        sb.Append("    Addresses: ").Append(ipText).Append("\r\n");
+                        if (!string.IsNullOrEmpty(desc)) sb.Append("    ").Append(desc).Append("\r\n");
+                        lines.Add(sb.ToString());
+                    }
+                    finally { Release(rule); }
+                }
+            }
+            finally { Release(rules); Release(policy); }
+            return lines;
+        }
 
         static object Get(object o, string prop) { return o.GetType().InvokeMember(prop, BindingFlags.GetProperty, null, o, null); }
         static void Set(object o, string prop, object v) { o.GetType().InvokeMember(prop, BindingFlags.SetProperty, null, o, new[] { v }); }

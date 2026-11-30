@@ -566,7 +566,17 @@ namespace DropScope.UI
         }
 
         // ================================================================== actions
-        private bool OpenSetup()
+        /// <summary>Where the recordings are saved (for Settings).</summary>
+        public string DataFolder { get { return _cfg.EffectiveDataFolder; } }
+
+        /// <summary>Start monitoring when AllScope starts (also set when you start it by hand).</summary>
+        public bool AutoStart
+        {
+            get { return _cfg.ResumeMonitoringOnLaunch; }
+            set { _cfg.ResumeMonitoringOnLaunch = value; try { if (DemoKey == null) _cfg.Save(_cfgPath); } catch { } }
+        }
+
+        public bool OpenSetup()
         {
             if (DemoKey != null) { LS.DarkDialog.Info(this, "Demo mode", "Setup is turned off in demo mode. Run AllScope normally to set up connection monitoring."); return false; }
             using (var f = new SetupForm(_cfg))

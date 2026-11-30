@@ -502,6 +502,18 @@ namespace AllScope
                 th.Tick += (s2, e2) => { th.Stop(); th.Dispose(); ApplyThemeLive(Program.Arg("--switch-theme"), null, false); };
                 th.Start();
             }
+            if (_demo && Program.Arg("--settings") != null)
+            {
+                // screenshots of the Settings window (--settings N picks the section; --settings-fw also opens the firewall rules)
+                var st = new Timer { Interval = 6000 };
+                st.Tick += (s2, e2) =>
+                {
+                    st.Stop(); st.Dispose();
+                    if (Program.Arg("--settings-fw") != null) { var t2 = new Timer { Interval = 1500 }; t2.Tick += (s3, e3) => { t2.Stop(); t2.Dispose(); ShowFirewallRules(); }; t2.Start(); }
+                    int n; ShowSettings(int.TryParse(Program.Arg("--settings"), out n) ? n : 0);
+                };
+                st.Start();
+            }
             if (_demo && Program.Arg("--traymenu") != null)
             {
                 var tm = new Timer { Interval = 6000 };

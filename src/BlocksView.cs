@@ -264,6 +264,7 @@ namespace AllScope
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
         public readonly FlatButton RemoveAll = new FlatButton("Remove all blocks") { Glyph = "block" };
         public readonly FlatButton HostsFile = new FlatButton("Open hosts file folder") { Glyph = "doc" };
+        public readonly FlatButton Firewall = new FlatButton("Where are they in Windows?") { Glyph = "shield" };
         List<ChangeItem> _items = new List<ChangeItem>();
         string _sig = "";
 
@@ -278,6 +279,7 @@ namespace AllScope
             Pages.SelectedChanged += (s, e) => LayoutColumns();
             _bar.AddRight(RemoveAll);
             _bar.AddRight(HostsFile);
+            _bar.AddRight(Firewall);
             _body.Dock = DockStyle.Fill;
             _body.BackColor = Theme.Panel;
             _body.Padding = new Padding(Theme.S(10), Theme.S(2), Theme.S(6), Theme.S(4));
@@ -298,7 +300,7 @@ namespace AllScope
             bool att = Pages.Selected == 1;
             _attempts.Visible = att;
             _left.Visible = !att;
-            RemoveAll.Visible = HostsFile.Visible = !att;
+            RemoveAll.Visible = HostsFile.Visible = Firewall.Visible = !att;
             _bar.Relayout();
             if (att) { _attempts.SetBounds(r.X, r.Y, r.Width, r.Height); _right.Visible = false; return; }
             if (Wide)
