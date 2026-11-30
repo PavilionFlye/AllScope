@@ -7,7 +7,7 @@ using System.Windows.Forms;
 using DropScope.UI;
 using MemScope.UI;
 using DS = DropScope.Core;
-using MS = MemScope.Core;
+using MSC = MemScope.Core;
 
 namespace AllScope
 {
@@ -246,7 +246,7 @@ namespace AllScope
             var an = _memView.Analysis;
             if (an != null && (!memExample || _demo))
             {
-                int leaks = an.Findings.Count(f => f.Kind == MS.FindingKind.MemoryLeak || f.Kind == MS.FindingKind.HandleLeak || f.Kind == MS.FindingKind.GdiLeak || f.Kind == MS.FindingKind.DriverLeak);
+                int leaks = an.Findings.Count(f => f.Kind == MSC.FindingKind.MemoryLeak || f.Kind == MSC.FindingKind.HandleLeak || f.Kind == MSC.FindingKind.GdiLeak || f.Kind == MSC.FindingKind.DriverLeak);
                 list.Add(new HeaderStat("LEAKS", leaks.ToString(), leaks > 0 ? Theme.Bad : Theme.Good, TabStrip.Memory));
             }
             else list.Add(new HeaderStat("LEAKS", "–", Theme.TextFaint, TabStrip.Memory));
@@ -364,16 +364,16 @@ namespace AllScope
                 double pct = 100.0 * x.InUse / x.TotalPhys;
                 mem.Big = Math.Round(pct) + "% RAM in use";
                 mem.BigColor = pct >= 90 ? Theme.Bad : pct >= 80 ? Theme.Warn : Theme.Text;
-                mem.Sub = MS.TimeUtil.Bytes(x.InUse) + " of " + MS.TimeUtil.Bytes(x.TotalPhys) + "  ·  committed " + Math.Round(x.CommitPct) + "% of the limit";
+                mem.Sub = MSC.TimeUtil.Bytes(x.InUse) + " of " + MSC.TimeUtil.Bytes(x.TotalPhys) + "  ·  committed " + Math.Round(x.CommitPct) + "% of the limit";
                 mem.Spark = _memView.RecentRamPct(240);
             }
             else { mem.Big = _memView.Tracking ? "Collecting…" : "Not tracking"; mem.BigColor = Theme.TextDim; mem.Sub = "One sample every 15 seconds"; }
             var an = _memView.Analysis;
             if (an != null)
             {
-                var top = an.Findings.Where(f => f.Sev <= MS.Severity.Medium).OrderBy(f => f.Sev).FirstOrDefault();
-                if (top != null) { mem.Foot = top.Title; mem.FootColor = top.Sev == MS.Severity.High ? Theme.Bad : Theme.Warn; }
-                else if (an.ReclaimableBytes >= 50L << 20) { mem.Foot = "≈" + MS.TimeUtil.Bytes(an.ReclaimableBytes) + " could be freed (Clean up)"; mem.FootColor = Theme.Accent; }
+                var top = an.Findings.Where(f => f.Sev <= MSC.Severity.Medium).OrderBy(f => f.Sev).FirstOrDefault();
+                if (top != null) { mem.Foot = top.Title; mem.FootColor = top.Sev == MSC.Severity.High ? Theme.Bad : Theme.Warn; }
+                else if (an.ReclaimableBytes >= 50L << 20) { mem.Foot = "≈" + MSC.TimeUtil.Bytes(an.ReclaimableBytes) + " could be freed (Clean up)"; mem.FootColor = Theme.Accent; }
                 else { mem.Foot = an.EnoughForTrends ? "No leaks or idle hogs" : "Leak checks start after 90 minutes"; mem.FootColor = an.EnoughForTrends ? Theme.Good : Theme.TextDim; }
             }
 
@@ -442,9 +442,9 @@ namespace AllScope
             foreach (var av in snap.Apps.OrderByDescending(a => a.UpRate).ThenByDescending(a => a.App.LastSeen).ThenByDescending(a => a.Sent).Take(40))
             {
                 var row = new HomeData.AppNow { Key = av.App.Key, Name = av.App.Name, Grade = GradeOf(av), UpRate = av.UpRate, DownRate = av.DownRate, Sent = av.Sent, Recv = av.Recv, Trackers = av.TrackerCount, Servers = av.Dests.Count };
-                MS.AppGroup g = null;
+                MSC.AppGroup g = null;
                 foreach (var p in av.App.ExePaths()) { g = _memView.GroupForExe(FileNameNoExt(p)); if (g != null) break; }
-                if (g != null) { row.Ram = MS.TimeUtil.Bytes(g.NowPrivate); row.RamWarn = g.Findings.Any(f => f.Sev <= MS.Severity.Medium); }
+                if (g != null) { row.Ram = MSC.TimeUtil.Bytes(g.NowPrivate); row.RamWarn = g.Findings.Any(f => f.Sev <= MSC.Severity.Medium); }
                 d.Apps.Add(row);
             }
             _homeView.SetData(d);
@@ -778,19 +778,19 @@ namespace AllScope
             if (a == null) return;
             bool example = a.Session != null && a.Session.IsExample;
             if (example && !_demo) return;
-            foreach (var f in a.Findings.Where(x => x.Sev != MS.Severity.Info).OrderBy(x => x.Sev).Take(12))
+            foreach (var f in a.Findings.Where(x => x.Sev != MSC.Severity.Info).OrderBy(x => x.Sev).Take(12))
             {
                 var g = f.Group != null ? a.Groups.FirstOrDefault(x => x.Group == f.Group) : null;
                 var s = new Suggestion
                 {
                     Key = "mem:" + f.Kind + ":" + (f.Group ?? f.Tag ?? "") + (example ? ":example" : ""),
-                    Sev = f.Sev == MS.Severity.High ? Severity.High : f.Sev == MS.Severity.Medium ? Severity.Medium : Severity.Low,
+                    Sev = f.Sev == MSC.Severity.High ? Severity.High : f.Sev == MSC.Severity.Medium ? Severity.Medium : Severity.Low,
                     Area = "MEMORY",
                     Subject = example ? "example: " + (g != null ? g.Display : a.Session.Name.Replace("Example: ", "")) : (g != null ? g.Display : f.Tag != null ? "driver tag " + f.Tag : "this PC"),
                     Title = f.Title,
                     Reason = FirstSentence(f.Detail),
                     Detail = f.Detail,
-                    Stat = f.RateMBh >= 1 ? "+" + Math.Round(f.RateMBh) + " MB/h" : f.Bytes >= 1 << 20 ? MS.TimeUtil.Bytes(f.Bytes) : null,
+                    Stat = f.RateMBh >= 1 ? "+" + Math.Round(f.RateMBh) + " MB/h" : f.Bytes >= 1 << 20 ? MSC.TimeUtil.Bytes(f.Bytes) : null,
                     SortBytes = (long)f.Bytes,
                     NormalText = MemoryNormalText(f.Kind),
                 };
@@ -825,21 +825,21 @@ namespace AllScope
             return i > 0 && i < 160 ? s.Substring(0, i + 1) : (s.Length > 160 ? s.Substring(0, 157) + "…" : s);
         }
 
-        static string MemoryNormalText(MS.FindingKind k)
+        static string MemoryNormalText(MSC.FindingKind k)
         {
             switch (k)
             {
-                case MS.FindingKind.MemoryLeak:
-                case MS.FindingKind.HandleLeak:
-                case MS.FindingKind.GdiLeak:
+                case MSC.FindingKind.MemoryLeak:
+                case MSC.FindingKind.HandleLeak:
+                case MSC.FindingKind.GdiLeak:
                     return "No. Normal apps grow while you use them and level off (caches do the same). This one has climbed steadily for hours without coming back down, which is what a leak looks like. Restarting it gives the memory back until the app is fixed.";
-                case MS.FindingKind.DriverLeak:
+                case MSC.FindingKind.DriverLeak:
                     return "No. Driver memory normally stays flat. A tag that only grows is a driver leak; only a driver update (or a reboot) gives it back.";
-                case MS.FindingKind.IdleBackground:
+                case MSC.FindingKind.IdleBackground:
                     return "Common, but avoidable. Launchers and device tools often start with Windows and sit in the background all day without being opened.";
-                case MS.FindingKind.Hog:
+                case MSC.FindingKind.Hog:
                     return "Unusual. It's far bigger than that kind of app normally is.";
-                case MS.FindingKind.Pressure:
+                case MSC.FindingKind.Pressure:
                     return "Not ideal. When RAM runs out, Windows reads pages back from disk, which is what causes stutter in games.";
                 default:
                     return null;
