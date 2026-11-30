@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -175,6 +176,7 @@ namespace AllScope
         // view
         double _lon = 0, _lat = 20, _flyLon, _flyLat, _fromLon, _fromLat;
         float _fly = -1;                // >= 0 while flying to a place
+        double _spin;
         float _scale = 1, _targetScale = 1;
         bool _userMoved;
         double _idle = 99;
@@ -186,7 +188,6 @@ namespace AllScope
         bool _dragging, _pressed;
         double _dragLon, _dragLat;
         string _hover;
-        readonly List<KeyValuePair<string, PointF[]>> _hitPolys = new List<KeyValuePair<string, PointF[]>>();
         readonly List<KeyValuePair<string, RectangleF>> _hitDots = new List<KeyValuePair<string, RectangleF>>();
         RectangleF _attribRect;
 
@@ -310,9 +311,16 @@ namespace AllScope
                 if (_fly >= 1) _fly = -1;
             }
             else if (!Theme.ReducedMotion && !_pressed && _hover == null && _idle > 6 && !Demo)
-                _lon = Norm(_lon + dt * 2.2);   // a slow spin while nobody's using it
+            {
+                // a slow spin while nobody's using it, in steps of about half a pixel so the globe
+                // picture is redrawn ~20 times a second instead of every frame
+                _spin += dt * 2.2;
+                double step = Math.Max(0.05, 0.5 / Math.Max(60, _R) * 180 / Math.PI);
+                if (_spin >= step) { _lon = Norm(_lon + _spin); _spin = 0; }
+            }
             float zs = Math.Min(1, dt * 10);
             _scale += (_targetScale - _scale) * zs;
+            if (Math.Abs(_targetScale - _scale) < 0.002f) _scale = _targetScale;
             Frame();
 
             foreach (var a in _arcs.Values)
@@ -454,6 +462,22 @@ namespace AllScope
         /// <summary>Visible stretches of a ring's outline (for borders): only the parts facing you.</summary>
         void Outline(Graphics g, Pen pen, WorldMap.Ring ring, List<PointF> buf) { Outline(g, pen, ring.V, buf); }
 
+        /// <summary>Adds the parts of a line facing you to a path (one draw call for all of them is much faster).</summary>
+        void AddVisible(GraphicsPath path, double[] v, List<PointF> buf, bool closed)
+        {
+            buf.Clear();
+            int n = v.Length / 3, end = closed ? n : n - 1;
+            for (int i = 0; i <= end; i++)
+            {
+                int k = i % n;
+                double d;
+                var p = Project(v[k * 3], v[k * 3 + 1], v[k * 3 + 2], out d);
+                if (d >= 0) buf.Add(p);
+                else { if (buf.Count >= 2) { path.StartFigure(); path.AddLines(buf.ToArray()); } buf.Clear(); }
+            }
+            if (buf.Count >= 2) { path.StartFigure(); path.AddLines(buf.ToArray()); }
+        }
+
         void Outline(Graphics g, Pen pen, double[] v, List<PointF> buf)
         {
             buf.Clear();
@@ -509,10 +533,9 @@ namespace AllScope
                     double k = 180 / Math.PI / Math.Max(40, _R);
                     _lon = Norm(_dragLon - dx * k);
                     _lat = Clamp(_dragLat + dy * k, -80, 80);
-                    _userMoved = true;
                     Frame();
-                    Cursor = Cursors.SizeAll;
-                    var h = ZoomChanged; if (h != null) h(this, EventArgs.Empty);
+                    if (Cursor != Cursors.SizeAll) Cursor = Cursors.SizeAll;
+                    if (!_userMoved) { _userMoved = true; var h = ZoomChanged; if (h != null) h(this, EventArgs.Empty); }
                 }
             }
             else
@@ -600,7 +623,13 @@ namespace AllScope
         string HitTest(Point p)
         {
             foreach (var kv in _hitDots) if (kv.Value.Contains(p)) return kv.Key;
-            for (int i = _hitPolys.Count - 1; i >= 0; i--) if (Inside(_hitPolys[i].Value, p)) return _hitPolys[i].Key;
+            float dx = p.X - _cx, dy = p.Y - _cy;
+            if (dx * dx + dy * dy > _R * _R) return null;
+            // which country is under the point: only the outlines worked out for this view, on demand
+            foreach (var sh in WorldMap.Countries.Values)
+                foreach (var ring in sh.Rings)
+                    foreach (var poly in Clip(ring))
+                        if (Inside(poly, p)) return sh.Code;
             return null;
         }
 
@@ -636,22 +665,50 @@ namespace AllScope
         static Color Ocean { get { return Theme.Mix(Theme.Bg, Theme.Accent, 0.07f); } }
         static Color LandCol { get { return Theme.Mix(Theme.Mix(Theme.Panel, Theme.Text, 0.13f), Theme.Accent, 0.06f); } }
 
+        // The globe is drawn in two layers. The base (sky glow, ocean, grid, land, borders and the tinted
+        // countries) only changes when the globe turns, zooms or the traffic shading changes, so it's kept
+        // as a picture and reused; arcs, dots, markers and text go on top every frame.
+        Bitmap _back, _base;
+        string _backKey, _baseKey;
+        readonly List<PointF> _buf = new List<PointF>(1024);
+
+        /// <summary>Country shading for the base layer (no per-frame flicker in it, so the picture can be reused).</summary>
+        List<KeyValuePair<WorldMap.Shape, Color>> Fills(out long max)
+        {
+            max = 1;
+            foreach (var a in _arcs.Values) if (a.Place != null && a.Place.Bytes > max) max = a.Place.Bytes;
+            var list = new List<KeyValuePair<WorldMap.Shape, Color>>();
+            foreach (var a in _arcs.Values)
+            {
+                if (a.Place == null || a.Shape.Code == Home || a.Shape.Rings.Count == 0) continue;
+                float f = (float)(Math.Log(1 + a.Place.Bytes) / Math.Log(1 + max));
+                float alpha = (float)Math.Round(a.Alpha * 8) / 8;   // fades in eight steps
+                if (alpha <= 0) continue;
+                list.Add(new KeyValuePair<WorldMap.Shape, Color>(a.Shape, Theme.A(a.Color, (int)((40 + 90 * (float)Math.Round(f * 10) / 10) * alpha))));
+            }
+            WorldMap.Shape home;
+            if (WorldMap.Countries.TryGetValue(Home, out home)) list.Add(new KeyValuePair<WorldMap.Shape, Color>(home, Theme.A(Theme.Accent, 70)));
+            return list;
+        }
+
         void Render(Graphics g, Size sz, bool snapshot)
         {
             Geometry(sz);
+            _hitDots.Clear();
+            if (sz.Width < 4 || sz.Height < 4) return;
+            long max;
+            var fills = Fills(out max);
+            var kb = new StringBuilder(256);
+            kb.Append(sz.Width).Append('x').Append(sz.Height).Append('|').Append(_cx).Append(',').Append(_cy).Append(',').Append(_R.ToString("0.0"))
+              .Append('|').Append(_lon.ToString("0.###")).Append(',').Append(_lat.ToString("0.###")).Append('|').Append(Theme.Accent.ToArgb()).Append(Theme.Bg.ToArgb())
+              .Append(Moving && !snapshot ? "|fast" : "");
+            foreach (var f in fills) kb.Append('|').Append(f.Key.Code).Append(f.Value.ToArgb());
+            string key = kb.ToString();
+            if (_base == null || _base.Width != sz.Width || _base.Height != sz.Height || key != _baseKey) { RenderBase(sz, fills, Moving && !snapshot); _baseKey = key; }
+            g.CompositingMode = CompositingMode.SourceCopy;
+            Blit(g, _base, 0, 0);
+            g.CompositingMode = CompositingMode.SourceOver;
             Theme.Quality(g);
-            g.Clear(Theme.Bg);
-            _hitPolys.Clear(); _hitDots.Clear();
-            var buf = new List<PointF>(512);
-
-            // atmosphere and ocean
-            DrawGlow(g, new PointF(_cx, _cy), _R * 1.18f, Theme.Accent, 46);
-            using (var path = new GraphicsPath())
-            {
-                path.AddEllipse(_cx - _R, _cy - _R, _R * 2, _R * 2);
-                using (var pg = new PathGradientBrush(path) { CenterPoint = new PointF(_cx - _R * 0.3f, _cy - _R * 0.35f), CenterColor = Theme.Mix(Ocean, Theme.Accent, 0.08f), SurroundColors = new[] { Theme.Mix(Theme.Bg, Ocean, 0.6f) } })
-                    g.FillPath(pg, path);
-            }
 
             if (!WorldMap.Loaded)
             {
@@ -660,57 +717,25 @@ namespace AllScope
                 return;
             }
 
-            var oldClip = g.Clip;
-            using (var disk = new GraphicsPath())
-            {
-                disk.AddEllipse(_cx - _R - 1, _cy - _R - 1, _R * 2 + 2, _R * 2 + 2);
-                g.SetClip(disk, CombineMode.Intersect);
-            }
-
-            // graticule
-            var grid = Theme.Pen(Theme.A(Theme.Accent, 26), 1f);
-            for (int lon = -180; lon < 180; lon += 30) Outline(g, grid, Meridian(lon), buf, false);
-            for (int lat = -60; lat <= 60; lat += 30) Outline(g, grid, Parallel(lat), buf, true);
-
-            // land
-            var land = Theme.Brush(LandCol);
-            foreach (var ring in WorldMap.Land)
-                foreach (var poly in Clip(ring)) g.FillPolygon(land, poly);
-
-            // countries: tinted where your data went, outlined everywhere, and remembered for hover
-            long max = 1;
-            foreach (var a in _arcs.Values) if (a.Place != null && a.Place.Bytes > max) max = a.Place.Bytes;
-            foreach (var sh in WorldMap.Countries.Values)
-            {
-                if (sh.Rings.Count == 0) continue;
-                Arc a;
-                _arcs.TryGetValue(sh.Code, out a);
-                bool hot = sh.Code == _hover;
-                Color fill = Color.Empty;
-                if (a != null && a.Place != null)
-                {
-                    float f = (float)(Math.Log(1 + a.Place.Bytes) / Math.Log(1 + max));
-                    fill = Theme.A(a.Color, (int)((40 + 90 * f + 60 * a.Flash) * a.Alpha));
-                }
-                if (sh.Code == Home) fill = Theme.A(Theme.Accent, 70);
-                if (hot) fill = fill.IsEmpty ? Theme.A(Theme.Text, 30) : Theme.A(fill, Math.Min(255, fill.A + 60));
-                foreach (var ring in sh.Rings)
-                    foreach (var poly in Clip(ring))
-                    {
-                        _hitPolys.Add(new KeyValuePair<string, PointF[]>(sh.Code, poly));
-                        if (!fill.IsEmpty) g.FillPolygon(Theme.Brush(fill), poly);
-                    }
-            }
-            var border = Theme.Pen(Theme.A(Theme.Bg, 150), Theme.F(0.8f));
-            foreach (var sh in WorldMap.Countries.Values)
-                foreach (var ring in sh.Rings) Outline(g, border, ring, buf);
+            // the country under the mouse
             if (_hover != null && WorldMap.Countries.ContainsKey(_hover))
             {
-                var hp = Theme.Pen(Theme.A(Theme.Text, 200), Theme.F(1.4f));
-                foreach (var ring in WorldMap.Countries[_hover].Rings) Outline(g, hp, ring, buf);
+                var oldClip = g.Clip;
+                using (var disk = new GraphicsPath())
+                {
+                    disk.AddEllipse(_cx - _R - 1, _cy - _R - 1, _R * 2 + 2, _R * 2 + 2);
+                    g.SetClip(disk, CombineMode.Intersect);
+                }
+                var sh = WorldMap.Countries[_hover];
+                foreach (var ring in sh.Rings) foreach (var poly in Clip(ring)) g.FillPolygon(Theme.Brush(Theme.A(Theme.Text, 34)), poly);
+                using (var path = new GraphicsPath())
+                {
+                    foreach (var ring in sh.Rings) AddVisible(path, ring.V, _buf, true);
+                    g.DrawPath(Theme.Pen(Theme.A(Theme.Text, 200), Theme.F(1.4f)), path);
+                }
+                g.Clip = oldClip;
+                oldClip.Dispose();
             }
-
-            g.Clip = oldClip;
 
             // rim light
             g.DrawEllipse(Theme.Pen(Theme.A(Theme.Accent, 90), Theme.F(1.2f)), _cx - _R, _cy - _R, _R * 2, _R * 2);
@@ -729,7 +754,7 @@ namespace AllScope
                 if (!vis) continue;
                 float sz2 = d.Size;
                 int alpha = d.Inbound ? 150 : 240;
-                DrawGlow(g, p, sz2 * 3.2f, d.Color, d.Inbound ? 50 : 90);
+                Sprite(g, p, sz2 * 3.2f, d.Color, d.Inbound ? 50 : 90);
                 g.FillEllipse(Theme.Brush(Theme.A(Theme.Mix(d.Color, Color.White, d.Inbound ? 0.1f : 0.35f), alpha)), p.X - sz2, p.Y - sz2, sz2 * 2, sz2 * 2);
             }
 
@@ -757,7 +782,7 @@ namespace AllScope
                 float rr = Theme.F(2.5f) + Theme.F(4) * f;
                 if (!a.Domestic)
                 {
-                    DrawGlow(g, p, rr * 3, a.Color, (int)(70 * a.Alpha));
+                    Sprite(g, p, rr * 3, a.Color, (int)(70 * a.Alpha));
                     g.FillEllipse(Theme.Brush(Theme.A(a.Color, (int)(235 * a.Alpha))), p.X - rr, p.Y - rr, rr * 2, rr * 2);
                     g.DrawEllipse(Theme.Pen(Theme.A(Theme.Bg, (int)(200 * a.Alpha)), Theme.F(1)), p.X - rr, p.Y - rr, rr * 2, rr * 2);
                 }
@@ -791,6 +816,78 @@ namespace AllScope
             else if (_arcs.Count == 0)
                 g.DrawString(EmptyMessage, Theme.UiSmall, Theme.Brush(Theme.TextDim), new RectangleF(0, _cy + _R + Theme.F(4), sz.Width, Theme.F(20)), Theme.Center);
             if (_hover != null && !_pressed && !snapshot) DrawTooltip(g, sz);
+        }
+
+        /// <summary>Being dragged, flown or zoomed: thin lines are drawn without smoothing until it settles (several times faster).</summary>
+        bool Moving { get { return _dragging || _fly >= 0 || Math.Abs(_targetScale - _scale) > 0.002f; } }
+
+        void RenderBase(Size sz, List<KeyValuePair<WorldMap.Shape, Color>> fills, bool fast)
+        {
+            if (_base == null || _base.Width != sz.Width || _base.Height != sz.Height)
+            {
+                if (_base != null) _base.Dispose();
+                _base = new Bitmap(sz.Width, sz.Height, PixelFormat.Format32bppPArgb);
+            }
+            // sky glow and ocean: these only change with size and zoom
+            string bk = sz.Width + "x" + sz.Height + "|" + _cx + "," + _cy + "," + _R.ToString("0.0") + "|" + Theme.Accent.ToArgb() + Theme.Bg.ToArgb();
+            if (_back == null || _back.Width != sz.Width || _back.Height != sz.Height || bk != _backKey)
+            {
+                if (_back == null || _back.Width != sz.Width || _back.Height != sz.Height)
+                {
+                    if (_back != null) _back.Dispose();
+                    _back = new Bitmap(sz.Width, sz.Height, PixelFormat.Format32bppPArgb);
+                }
+                using (var g = Graphics.FromImage(_back))
+                {
+                    Theme.Quality(g);
+                    g.Clear(Theme.Bg);
+                    DrawGlow(g, new PointF(_cx, _cy), _R * 1.18f, Theme.Accent, 46);
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddEllipse(_cx - _R, _cy - _R, _R * 2, _R * 2);
+                        using (var pg = new PathGradientBrush(path) { CenterPoint = new PointF(_cx - _R * 0.3f, _cy - _R * 0.35f), CenterColor = Theme.Mix(Ocean, Theme.Accent, 0.08f), SurroundColors = new[] { Theme.Mix(Theme.Bg, Ocean, 0.6f) } })
+                            g.FillPath(pg, path);
+                    }
+                }
+                _backKey = bk;
+            }
+            using (var g = Graphics.FromImage(_base))
+            {
+                g.CompositingMode = CompositingMode.SourceCopy;
+                Blit(g, _back, 0, 0);
+                g.CompositingMode = CompositingMode.SourceOver;
+                if (!WorldMap.Loaded) return;
+                Theme.Quality(g);
+                using (var disk = new GraphicsPath())
+                {
+                    disk.AddEllipse(_cx - _R - 1, _cy - _R - 1, _R * 2 + 2, _R * 2 + 2);
+                    g.SetClip(disk, CombineMode.Intersect);
+                }
+                using (var grid = new GraphicsPath())
+                {
+                    for (int lon = -180; lon < 180; lon += 30) AddVisible(grid, Meridian(lon), _buf, false);
+                    for (int lat = -60; lat <= 60; lat += 30) AddVisible(grid, Parallel(lat), _buf, true);
+                    if (fast) g.SmoothingMode = SmoothingMode.None;
+                    g.DrawPath(Theme.Pen(Theme.A(Theme.Accent, 26), 1f), grid);
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                }
+                var land = Theme.Brush(LandCol);
+                foreach (var ring in WorldMap.Land)
+                    foreach (var poly in Clip(ring)) g.FillPolygon(land, poly);
+                foreach (var f in fills)
+                {
+                    var brush = Theme.Brush(f.Value);
+                    foreach (var ring in f.Key.Rings)
+                        foreach (var poly in Clip(ring)) g.FillPolygon(brush, poly);
+                }
+                using (var borders = new GraphicsPath())
+                {
+                    foreach (var sh in WorldMap.Countries.Values)
+                        foreach (var ring in sh.Rings) AddVisible(borders, ring.V, _buf, true);
+                    if (fast) g.SmoothingMode = SmoothingMode.None;
+                    g.DrawPath(Theme.Pen(Theme.A(Theme.Bg, fast ? 120 : 150), fast ? 1f : Theme.F(0.8f)), borders);
+                }
+            }
         }
 
         void Outline(Graphics g, Pen pen, double[] v, List<PointF> buf, bool closed)
@@ -873,7 +970,7 @@ namespace AllScope
                 float dr = Theme.F(11) + Theme.F(3) * dom.Flash;
                 g.DrawEllipse(Theme.Pen(Theme.A(dom.Color, (int)(200 * dom.Alpha)), Theme.F(2)), p.X - dr, p.Y - dr, dr * 2, dr * 2);
             }
-            DrawGlow(g, p, Theme.F(16), Theme.Accent, 110);
+            Sprite(g, p, Theme.F(16), Theme.Accent, 110);
             g.FillEllipse(Theme.Brush(Theme.Accent), p.X - Theme.F(5), p.Y - Theme.F(5), Theme.F(10), Theme.F(10));
             g.DrawEllipse(Theme.Pen(Color.White, Theme.F(1.5f)), p.X - Theme.F(5), p.Y - Theme.F(5), Theme.F(10), Theme.F(10));
             string you = "You";
@@ -882,6 +979,41 @@ namespace AllScope
             Theme.FillRound(g, Theme.A(Theme.Accent, 220), r, r.Height / 2);
             g.DrawString(you, Theme.TinyBold, Theme.Brush(Theme.Bg), r, Theme.Center);
             _hitDots.Add(new KeyValuePair<string, RectangleF>(Home, new RectangleF(p.X - Theme.F(10), p.Y - Theme.F(10), Theme.F(20), Theme.F(20))));
+        }
+
+        // soft glows are pictures made once per colour and size: drawing a gradient for each dot every frame is slow
+        readonly Dictionary<long, Bitmap> _sprites = new Dictionary<long, Bitmap>();
+
+        void Sprite(Graphics g, PointF c, float radius, Color color, int alpha)
+        {
+            if (radius < 1 || alpha <= 0) return;
+            int r = Math.Max(2, (int)Math.Round(radius));
+            int a = Math.Min(255, alpha) / 8 * 8;
+            if (a <= 0) return;
+            long key = ((long)(color.ToArgb() & 0xFFFFFF) << 20) | ((long)a << 12) | (long)Math.Min(r, 4095);
+            Bitmap bmp;
+            if (!_sprites.TryGetValue(key, out bmp))
+            {
+                if (_sprites.Count > 300) { foreach (var b in _sprites.Values) b.Dispose(); _sprites.Clear(); }
+                bmp = new Bitmap(r * 2 + 2, r * 2 + 2, PixelFormat.Format32bppPArgb);
+                using (var sg = Graphics.FromImage(bmp))
+                {
+                    sg.SmoothingMode = SmoothingMode.AntiAlias;
+                    DrawGlow(sg, new PointF(r + 1, r + 1), r, color, a);
+                }
+                _sprites[key] = bmp;
+            }
+            Blit(g, bmp, (int)Math.Round(c.X) - r - 1, (int)Math.Round(c.Y) - r - 1);
+        }
+
+        /// <summary>Copies a picture pixel for pixel (DrawImageUnscaled would scale it on a high-DPI screen).</summary>
+        static void Blit(Graphics g, Bitmap b, int x, int y)
+        {
+            var im = g.InterpolationMode; var pm = g.PixelOffsetMode;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.DrawImage(b, new Rectangle(x, y, b.Width, b.Height), 0, 0, b.Width, b.Height, GraphicsUnit.Pixel);
+            g.InterpolationMode = im; g.PixelOffsetMode = pm;
         }
 
         void DrawGlow(Graphics g, PointF c, float radius, Color color, int alpha)

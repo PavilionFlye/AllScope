@@ -46,6 +46,14 @@ namespace AllScope
                 catch { }
             };
             if (_demo && Program.Arg("--nogeo") == null) GeoIpStore.Use(DemoGeo());
+            // if the globe has been used before, read its country list in the background shortly after start,
+            // so it's ready the moment the globe is opened
+            if (!_demo && GeoIpStore.HaveFile)
+            {
+                var t = new Timer { Interval = 8000 };
+                t.Tick += (s, e) => { t.Stop(); t.Dispose(); GeoIpStore.Ensure(false); };
+                t.Start();
+            }
         }
 
         void ShowGlobe()

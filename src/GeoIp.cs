@@ -83,11 +83,12 @@ namespace AllScope
             string line;
             while ((line = r.ReadLine()) != null)
             {
-                var f = line.Split(',');
-                if (f.Length < 3) continue;
-                string cc = f[2].Trim().Trim('"').ToUpperInvariant();
+                // "start,end,CC" (fields may be quoted); split by hand, this runs ~700,000 times
+                int c1 = line.IndexOf(','), c2 = c1 < 0 ? -1 : line.IndexOf(',', c1 + 1);
+                if (c2 < 0) continue;
+                string cc = Field(line, c2 + 1, line.Length).ToUpperInvariant();
                 if (cc.Length != 2 || cc == "ZZ") continue;   // ZZ = not known; nothing to keep
-                string a = f[0].Trim().Trim('"'), b = f[1].Trim().Trim('"');
+                string a = Field(line, 0, c1), b = Field(line, c1 + 1, c2);
                 ushort ix;
                 if (!codeIx.TryGetValue(cc, out ix)) { ix = (ushort)codes.Count; codes.Add(cc); codeIx[cc] = ix; }
                 uint va, vb;
@@ -98,9 +99,8 @@ namespace AllScope
                     else if (n == 0 || va > s4[n - 1]) { s4.Add(va); e4.Add(vb); c4.Add(ix); }
                     continue;
                 }
-                IPAddress ia, ib;
-                if (a.IndexOf(':') < 0 || !IPAddress.TryParse(a, out ia) || !IPAddress.TryParse(b, out ib)) continue;
-                ulong ha = High(ia), hb = High(ib);
+                ulong ha, hb;
+                if (!High64(a, out ha) || !High64(b, out hb)) continue;
                 int m = s6.Count;
                 if (m > 0 && c6[m - 1] == ix && (e6[m - 1] == ulong.MaxValue || e6[m - 1] + 1 >= ha)) { if (hb > e6[m - 1]) e6[m - 1] = hb; }
                 else if (m == 0 || ha > s6[m - 1]) { s6.Add(ha); e6.Add(hb); c6.Add(ix); }
@@ -109,12 +109,49 @@ namespace AllScope
             return new GeoIp { _codes = codes.ToArray(), _s4 = s4.ToArray(), _e4 = e4.ToArray(), _c4 = c4.ToArray(), _s6 = s6.ToArray(), _e6 = e6.ToArray(), _c6 = c6.ToArray(), Month = month };
         }
 
-        static ulong High(IPAddress ip)
+        static string Field(string line, int from, int to)
         {
-            var b = ip.GetAddressBytes();
-            ulong h = 0;
-            for (int i = 0; i < 8 && i < b.Length; i++) h = (h << 8) | b[i];
-            return h;
+            while (from < to && (line[from] == ' ' || line[from] == '"')) from++;
+            while (to > from && (line[to - 1] == ' ' || line[to - 1] == '"' || line[to - 1] == '\r')) to--;
+            return line.Substring(from, to - from);
+        }
+
+        /// <summary>The first 64 bits of an IPv6 address written as text (handles "::"; an IPv4 tail only affects the last 32).</summary>
+        internal static bool High64(string s, out ulong high)
+        {
+            high = 0;
+            if (s.IndexOf(':') < 0) return false;
+            var groups = new List<int>(8);
+            int dbl = -1, i = 0, n = s.Length;
+            if (s.StartsWith("::")) { dbl = 0; i = 2; }
+            while (i < n)
+            {
+                int j = i, v = 0;
+                while (j < n && s[j] != ':')
+                {
+                    char ch = s[j];
+                    int d = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'a' && ch <= 'f' ? ch - 'a' + 10 : ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 : ch == '.' ? -2 : -1;
+                    if (d == -2) { groups.Add(0); groups.Add(0); j = n; v = -1; break; }   // dotted IPv4 tail = two groups
+                    if (d < 0 || j - i >= 4) return false;
+                    v = (v << 4) | d;
+                    j++;
+                }
+                if (v >= 0) groups.Add(v);
+                if (j >= n) break;
+                if (j + 1 < n && s[j + 1] == ':') { if (dbl >= 0) return false; dbl = groups.Count; i = j + 2; }
+                else i = j + 1;
+            }
+            if (groups.Count > 8 || (dbl < 0 && groups.Count != 8)) return false;
+            var full = new int[8];
+            if (dbl < 0) for (int k = 0; k < 8; k++) full[k] = groups[k];
+            else
+            {
+                for (int k = 0; k < dbl; k++) full[k] = groups[k];
+                int tail = groups.Count - dbl;
+                for (int k = 0; k < tail; k++) full[8 - tail + k] = groups[dbl + k];
+            }
+            for (int k = 0; k < 4; k++) high = (high << 16) | (uint)full[k];
+            return true;
         }
 
         static bool ParseV4(string s, out uint v)
@@ -141,26 +178,50 @@ namespace AllScope
             string tmp = path + ".tmp";
             using (var w = new BinaryWriter(File.Create(tmp)))
             {
-                w.Write(Magic); w.Write(1); w.Write(Month.Ticks);
+                // version 2: whole arrays at a time, so loading is a few big copies
+                w.Write(Magic); w.Write(2); w.Write(Month.Ticks);
                 w.Write(_codes.Length); foreach (var c in _codes) w.Write(c);
-                w.Write(_s4.Length);
-                for (int i = 0; i < _s4.Length; i++) { w.Write(_s4[i]); w.Write(_e4[i]); w.Write(_c4[i]); }
-                w.Write(_s6.Length);
-                for (int i = 0; i < _s6.Length; i++) { w.Write(_s6[i]); w.Write(_e6[i]); w.Write(_c6[i]); }
+                w.Write(_s4.Length); Bulk(w, _s4, 4); Bulk(w, _e4, 4); Bulk(w, _c4, 2);
+                w.Write(_s6.Length); Bulk(w, _s6, 8); Bulk(w, _e6, 8); Bulk(w, _c6, 2);
             }
             if (File.Exists(path)) File.Delete(path);
             File.Move(tmp, path);
         }
 
+        static void Bulk(BinaryWriter w, Array a, int size)
+        {
+            var b = new byte[a.Length * size];
+            Buffer.BlockCopy(a, 0, b, 0, b.Length);
+            w.Write(b);
+        }
+
+        static T[] Bulk<T>(BinaryReader r, int n, int size) where T : struct
+        {
+            var b = r.ReadBytes(n * size);
+            if (b.Length != n * size) throw new EndOfStreamException();
+            var a = new T[n];
+            Buffer.BlockCopy(b, 0, a, 0, b.Length);
+            return a;
+        }
+
         public static GeoIp Load(string path)
         {
-            using (var r = new BinaryReader(new BufferedStream(File.OpenRead(path), 1 << 16)))
+            using (var r = new BinaryReader(new MemoryStream(File.ReadAllBytes(path))))
             {
-                if (r.ReadInt32() != Magic || r.ReadInt32() != 1) return null;
+                if (r.ReadInt32() != Magic) return null;
+                int version = r.ReadInt32();
+                if (version != 1 && version != 2) return null;
                 var g = new GeoIp { Month = new DateTime(r.ReadInt64()) };
                 g._codes = new string[r.ReadInt32()];
                 for (int i = 0; i < g._codes.Length; i++) g._codes[i] = r.ReadString();
                 int n = r.ReadInt32();
+                if (version == 2)
+                {
+                    g._s4 = Bulk<uint>(r, n, 4); g._e4 = Bulk<uint>(r, n, 4); g._c4 = Bulk<ushort>(r, n, 2);
+                    n = r.ReadInt32();
+                    g._s6 = Bulk<ulong>(r, n, 8); g._e6 = Bulk<ulong>(r, n, 8); g._c6 = Bulk<ushort>(r, n, 2);
+                    return g;
+                }
                 g._s4 = new uint[n]; g._e4 = new uint[n]; g._c4 = new ushort[n];
                 for (int i = 0; i < n; i++) { g._s4[i] = r.ReadUInt32(); g._e4[i] = r.ReadUInt32(); g._c4[i] = r.ReadUInt16(); }
                 n = r.ReadInt32();
@@ -219,7 +280,9 @@ namespace AllScope
                 if (_db == null && !_triedLoad && HaveFile)
                 {
                     _triedLoad = true;
-                    try { _db = GeoIp.Load(CacheFile); }
+                    Status = "Reading the country list…";
+                    Raise();
+                    try { _db = GeoIp.Load(CacheFile); Status = null; }
                     catch (Exception ex) { Log.Write("GeoIp load: " + ex.Message); }
                     Raise();
                 }

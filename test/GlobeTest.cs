@@ -36,6 +36,13 @@ static class GlobeTest {
     Check(g.Ranges4 == 5, "same-country neighbours merged (" + g.Ranges4 + " IPv4 blocks)");
     Check(L(g, "0.0.0.1") == null && L(g, "255.255.255.255") == null, "edges of the address space don't crash");
 
+    ulong hi;
+    Check(GeoIp.High64("2001:db8::1", out hi) && hi == 0x20010db800000000UL, "IPv6 '2001:db8::1' read by hand");
+    Check(GeoIp.High64("2a03:2880:f12f:83:face:b00c:0:25de", out hi) && hi == 0x2a032880f12f0083UL, "full IPv6 address read by hand");
+    Check(GeoIp.High64("2001:4860:ffff:ffff:ffff:ffff:ffff:ffff", out hi) && hi == 0x20014860ffffffffUL, "end of a block read by hand");
+    Check(GeoIp.High64("::ffff:1.2.3.4", out hi) && hi == 0, "IPv4-mapped address read by hand");
+    Check(GeoIp.High64("2c0f:f248::", out hi) && hi == 0x2c0ff24800000000UL, "trailing :: read by hand");
+    Check(!GeoIp.High64("1.2.3.4", out hi) && !GeoIp.High64("2001::db8::1", out hi) && !GeoIp.High64("12345::", out hi), "bad IPv6 text is refused");
     string file = Path.Combine(Path.GetTempPath(), "allscope-geoip-test.dat");
     g.Save(file);
     var g2 = GeoIp.Load(file);
