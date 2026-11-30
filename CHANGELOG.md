@@ -2,6 +2,53 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.11.0] - 2026-11-30
+
+A real Settings window, a way to see exactly where AllScope's blocks live in
+Windows, a legend for the Connection graph, and the Audio tab now tells you
+whether the mic chain is actually doing anything. 1.10.0 wasn't published on its
+own, so this release also includes everything listed under 1.10.0 below
+(picking up where it left off after an update, instant theme switching, the tray
+menu, the smoother globe, AllScope explaining its own connections, and File
+watch's removal).
+
+### New
+
+- **Settings window.** Options > Settings… (or right-click the tray icon >
+  Settings…). Everything that used to be a tick in the Options menu is here, in
+  sections (General, Live Network Map, Connection, Blocks & safety, Updates &
+  help, Your data), each with a plain explanation. Switches take effect straight
+  away. It also shows which edition of the globe's country list you have (with an
+  Update button), your globe home country, the Connection setup and recordings
+  folder, and the data folder.
+- **See where your blocks are in Windows.** Settings > Blocks & safety (or "Where
+  are they in Windows?" on Blocks & changes):
+  - *Show AllScope's rules* reads AllScope's rules straight from Windows Firewall
+    (name, program, addresses, whether it's on), and *Open Windows Firewall* opens
+    Windows Defender Firewall with Advanced Security. The rules are under Outbound
+    Rules, named "AllScope block …" in the group "AllScope".
+  - *Show AllScope's lines* shows AllScope's section of the hosts file, and *Open
+    the folder* opens `drivers\etc` with the file selected.
+- **Connection graph legend.** Click "Show legend" under the lane names (or press
+  L) for a key to every colour, band and mark on the graph: this PC's lanes, each
+  hop's latency band and loss bars, DNS lookups, which layer a problem was blamed
+  on, and the drop, gap and marker lines.
+- **The mic chain checks itself.** Under the mic effects, the Audio tab now says
+  whether Equalizer APO is actually processing your mic. It only works if Equalizer
+  APO is installed on that exact mic and Windows' "Audio enhancements" are on for
+  it; if either isn't true, Windows quietly skips it and the ticks change nothing.
+  It tells you which one, with a click to fix it (opens Equalizer APO's device
+  picker, or turns enhancements back on). The output device gets the same check.
+- **Mic strength.** The mic effects were deliberately gentle (2-3 dB), which can
+  sound like nothing at all. Pick Subtle, Normal or Strong (twice as much), and the
+  checkboxes show the dB actually used.
+
+### Changed
+
+- The Options menu is shorter: Settings…, Appearance, Blocks & changes, Check for
+  updates, Report a problem, About and Exit.
+- Resetting all stats from Settings asks first.
+
 ## [1.10.0] - 2026-11-30
 
 Mostly about not losing your place: updating or restarting AllScope no longer

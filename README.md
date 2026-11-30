@@ -23,9 +23,9 @@ Full details are in [README.txt](README.txt) (also shipped with the app), and wh
 
 Get the latest zip from the [Releases](https://github.com/kylemerhi1/AllScope/releases/latest) page, unzip it anywhere and run `AllScope.exe`. Windows 10 (1903+) or 11, 64-bit. Nothing to install: it uses .NET Framework 4.8, which is part of Windows. It asks for administrator rights because it reads Windows' network events and makes firewall changes when you ask it to.
 
-AllScope tells you when a new version is out (a button next to Options; you can turn that off). To update, exit it from the tray icon and unzip the new version over the old one: it picks up where it left off (apps, servers, trackers already seen, the feed, the Connection recording and more), as long as it was closed for less than 12 hours. Found a bug? **Options > Report a problem…** opens a GitHub issue with your version and recent errors filled in (with your user name taken out of any paths), and you see it all before sending.
+AllScope tells you when a new version is out (a button next to Options; you can turn that off in **Options > Settings…**). To update, exit it from the tray icon and unzip the new version over the old one: it picks up where it left off (apps, servers, trackers already seen, the feed, the Connection recording and more), as long as it was closed for less than 12 hours. Found a bug? **Options > Report a problem…** opens a GitHub issue with your version and recent errors filled in (with your user name taken out of any paths), and you see it all before sending.
 
-Before it changes drivers or Windows files (old Windows removal, driver updates and cleanup, adapter settings), AllScope makes a System Restore point first, if System Restore is on. That's under Options too.
+Before it changes drivers or Windows files (old Windows removal, driver updates and cleanup, adapter settings), AllScope makes a System Restore point first, if System Restore is on. That's in Settings too, along with where AllScope's blocks live in Windows: **Settings > Blocks & safety** lists its Windows Firewall rules (Outbound Rules, named "AllScope block …", group "AllScope") and its lines in the hosts file, with buttons to open Windows Firewall and the hosts file's folder.
 
 ## Building
 
