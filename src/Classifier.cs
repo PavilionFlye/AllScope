@@ -418,10 +418,86 @@ namespace AllScope
             return new Classification { Cat = c, Company = company, Conf = conf, Note = note };
         }
 
+        /// <summary>AllScope.exe's own path, so its own connections can be explained instead of guessed at.</summary>
+        public static string SelfExe;
+
+        static bool IsSelf(Endpoint ep)
+        {
+            var app = ep.App;
+            if (app == null || string.IsNullOrEmpty(SelfExe)) return false;
+            if (string.Equals(app.ExePath, SelfExe, StringComparison.OrdinalIgnoreCase)) return true;
+            foreach (var p in app.ExePaths()) if (string.Equals(p, SelfExe, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        static bool EndsWith(string host, params string[] domains)
+        {
+            if (host == null) return false;
+            foreach (var d in domains) if (host == d || host.EndsWith("." + d, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Everything AllScope itself connects to, in plain words: what it's for, when it happens and how to turn
+        /// it off. Anything else gets flagged as unexpected, so a surprise never hides behind AllScope's name.
+        /// </summary>
+        public static Classification ExplainSelf(string host, string ip, List<int> ports)
+        {
+            host = (host ?? "").ToLowerInvariant().TrimEnd('.');
+            bool dns = ports != null && ports.Contains(0x10000 | 53);
+            string why, note;
+            if (host.Contains("rdap") || EndsWith(host, "arin.net", "ripe.net", "apnic.net", "lacnic.net", "afrinic.net", "rdap.org", "iana.org"))
+            {
+                why = "owner lookup";
+                note = "AllScope asking a public internet registry (RDAP) who owns a server that has no name, so it can show you the company behind it. Only that server's address is sent, nothing about you. Turn it off under Options > \"Look up who owns unnamed servers\".";
+            }
+            else if (EndsWith(host, "ieee.org"))
+            {
+                why = "device-maker list";
+                note = "AllScope downloading the IEEE's public list of network-card makers, to name the devices on your network (Center: This PC > Find the devices on my network). It's downloaded once and kept.";
+            }
+            else if (EndsWith(host, "speed.cloudflare.com"))
+            {
+                why = "speed test";
+                note = "AllScope's download speed test (Connection tab > Download speed): it measures your connection's top speed by downloading test data from Cloudflare. It only runs when you start a check.";
+            }
+            else if (dns || ip == "1.1.1.1" || ip == "1.0.0.1" || ip == "2606:4700:4700::1111" || EndsWith(host, "one.one.one.one", "cloudflare-dns.com"))
+            {
+                why = "DNS timing";
+                note = "AllScope's connection monitoring asking Cloudflare's public DNS (1.1.1.1) for an address now and then, to tell whether slow loading comes from DNS or from your connection. It only runs while connection monitoring is on (Connection tab).";
+            }
+            else if (EndsWith(host, "github.com", "githubusercontent.com"))
+            {
+                why = "update check";
+                note = "AllScope checking GitHub for a newer version, about once a day (or when you choose Check for updates now). Only the version number is fetched; nothing about you is sent. Turn it off under Options > \"Tell me when a new version is out\".";
+            }
+            else if (EndsWith(host, "db-ip.com"))
+            {
+                why = "globe country list";
+                note = "AllScope downloading DB-IP's free list of which country each internet address is in, for the Globe view. It only happens after you said yes on the globe, then about once a month.";
+            }
+            else if (EndsWith(host, "windowsupdate.com", "update.microsoft.com", "delivery.mp.microsoft.com", "download.microsoft.com"))
+            {
+                why = "driver updates";
+                note = "AllScope asking Windows Update for newer drivers (Drivers tab > Find newer or Install all). Only happens when you press one of those.";
+            }
+            else
+            {
+                why = "unexpected";
+                note = "AllScope itself connected here, and it isn't one of the things AllScope is meant to fetch (owner lookups, the update check, the speed test, DNS timing, the device-maker list, the globe's country list or driver updates). If it keeps showing up, please tell us with Options > Report a problem.";
+            }
+            return new Classification { Cat = Category.Services, Company = "AllScope · " + why, Conf = Confidence.Self, Note = note, Why = why };
+        }
+
         public static Classification Classify(Endpoint ep, string appName)
         {
             var ip = ep.Ip;
             if (ip.IsLocal) return Make(Category.Local, "Your network", Confidence.Known, null);
+            if (IsSelf(ep))
+            {
+                var h = ep.Host;
+                return ExplainSelf(h != null ? h.Name : ip.Reverse, ip.Text, ep.Ports());
+            }
 
             var host = ep.Host;
             string hostName = host != null ? host.Name : null;

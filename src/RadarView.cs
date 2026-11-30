@@ -25,6 +25,7 @@ namespace AllScope
         public bool Guess;
         public int Apps;
         public bool Blocked;
+        public bool Self;          // AllScope's own connection: Note says why
         public List<KeyValuePair<string, string>> Users = new List<KeyValuePair<string, string>>();   // app key, "Name  ↑ 3 KB · 2m ago"
     }
 
@@ -799,7 +800,7 @@ namespace AllScope
             if (d == null || n.Alpha <= 0.01f) return;
             var info = Categories.Get(d.Cat);
             bool more = d.Key == "__more";
-            Color col = more ? Theme.TextFaint : info.Color;
+            Color col = more ? Theme.TextFaint : d.Self ? Theme.Accent : info.Color;
             float a = n.Alpha;
             float r = n.R;
             DrawGlow(g, n.Pos, r * 2.7f, col, (int)((70 + n.Flash * 110) * a));
@@ -821,7 +822,7 @@ namespace AllScope
             float gap = r + Theme.F(7) + (Math.Abs(sin) > 0.8f && n.Slot % 2 == 1 ? Theme.F(15) : 0);
             float lx = n.Pos.X + cos * gap, ly = n.Pos.Y + sin * gap;
             string title = d.Label.Length > 24 ? d.Label.Substring(0, 23) + "…" : d.Label;
-            string sub = d.Blocked ? "BLOCKED  ↑ " + Theme.Bytes(d.Sent) : (more ? "" : info.Tag + (d.Guess ? "?" : "") + "  ") + "↑ " + Theme.Bytes(d.Sent);
+            string sub = d.Blocked ? "BLOCKED  ↑ " + Theme.Bytes(d.Sent) : (more ? "" : (d.Self ? "ALLSCOPE" : info.Tag + (d.Guess ? "?" : "")) + "  ") + "↑ " + Theme.Bytes(d.Sent);
             var ts = g.MeasureString(title, Theme.UiSmallBold);
             var ss = g.MeasureString(sub, Theme.Tiny);
             float w = Math.Max(ts.Width, ss.Width);
@@ -976,7 +977,8 @@ namespace AllScope
                 var info = Categories.Get(d.Cat);
                 title = d.Label;
                 accent = d.Key == "__more" ? Theme.TextDim : info.Color;
-                if (d.Key != "__more") lines.Add(new KeyValuePair<string, Color>(info.Label + (d.Guess ? " (best guess)" : ""), accent));
+                if (d.Self) accent = Theme.Accent;
+                if (d.Key != "__more") lines.Add(new KeyValuePair<string, Color>(d.Self ? "AllScope's own connection" : info.Label + (d.Guess ? " (best guess)" : ""), accent));
                 lines.Add(new KeyValuePair<string, Color>("Sent ↑ " + Theme.Bytes(d.Sent) + "   Received ↓ " + Theme.Bytes(d.Recv), Theme.TextDim));
                 if (d.Users.Count > 0)
                 {
@@ -985,7 +987,7 @@ namespace AllScope
                     if (d.Users.Count > 5) lines.Add(new KeyValuePair<string, Color>("   +" + (d.Users.Count - 5) + " more", Theme.TextFaint));
                 }
                 if (!string.IsNullOrEmpty(d.Hosts)) lines.Add(new KeyValuePair<string, Color>(d.Hosts, Theme.TextFaint));
-                desc = d.Key == "__more" ? d.Note : info.Description;
+                desc = d.Key == "__more" || d.Self ? d.Note : info.Description;
             }
             float w = Theme.F(310);
             float pad = Theme.F(12);

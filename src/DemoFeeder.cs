@@ -43,6 +43,7 @@ namespace AllScope
             _paths[9104] = @"C:\Program Files (x86)\Steam\steam.exe";
             _paths[9105] = @"C:\Program Files (x86)\EasyAntiCheat_EOS\EasyAntiCheat_EOS.exe";
             _paths[9106] = @"C:\Program Files\Google\Chrome\Application\chrome.exe";
+            _paths[9107] = SelfPath;
             _m.Processes.PathOverride = pid => { string p; return _paths.TryGetValue(pid, out p) ? p : null; };
 
             // Galaxy Raiders: a free shooter
@@ -76,7 +77,13 @@ namespace AllScope
             // Browser (only shown in "All apps")
             F(9106, "www.google.com", "192.0.2.100", 443, false, 1, 300, 5000);
             F(9106, "www.youtube.com", "192.0.2.101", 443, false, 3, 500, 90000);
+            // AllScope itself (shown with what each connection is for)
+            F(9107, "rdap.arin.net", "192.0.2.120", 443, false, 4, 0, 0, 20, 1500);
+            F(9107, "api.github.com", "192.0.2.121", 443, false, 6, 0, 0, 60, 4000);
         }
+
+        /// <summary>Where demo mode pretends AllScope.exe lives (its own connections are explained, not guessed).</summary>
+        public const string SelfPath = @"C:\Users\Public\AllScope\AllScope.exe";
 
         void F(int pid, string host, string ip, int port, bool udp, double start, double up, double down, double burstEvery = 0, int burstBytes = 0, string[] aliases = null, string owner = null)
         {

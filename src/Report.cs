@@ -94,7 +94,7 @@ namespace AllScope
                 foreach (var d in av.Dests.Values.OrderByDescending(x => x.Sent).ThenByDescending(x => x.Recv))
                 {
                     var info = d.Class.Info;
-                    sb.Append("<tr><td class=\"h\">" + H(d.Display) + "</td><td>" + H(d.Class.Company) + "</td><td><span class=\"dot\" style=\"background:" + Css(info.Color) + "\"></span>" + H(info.Label + (d.Class.IsGuess ? " (guess)" : "")) + "</td>");
+                    sb.Append("<tr><td class=\"h\">" + H(d.Display) + "</td><td>" + H(d.Class.Company) + "</td><td><span class=\"dot\" style=\"background:" + Css(info.Color) + "\"></span>" + H(d.Class.Self ? "AllScope's own connection: " + d.Class.Note : info.Label + (d.Class.IsGuess ? " (guess)" : "")) + "</td>");
                     sb.Append("<td class=\"n\">" + H(Theme.Bytes(d.Sent)) + "</td><td class=\"n\">" + H(Theme.Bytes(d.Recv)) + "</td></tr>");
                 }
                 sb.Append("</table></section>");

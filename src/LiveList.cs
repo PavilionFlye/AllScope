@@ -278,14 +278,14 @@ namespace AllScope
                     g.DrawString(text, font ?? Theme.Mono, Theme.Brush(Theme.A(Theme.Text, ta)), nr, Theme.LeftMid);
                 // what it is
                 var c1 = cell(1);
-                string tag = dv.Blocked ? "BLOCKED" : info.Short + (dv.Class.IsGuess ? " ?" : "");
-                Color tc = dv.Blocked ? Theme.Good : info.Color;
+                string tag = dv.Blocked ? "BLOCKED" : dv.Class.Self ? "AllScope" : info.Short + (dv.Class.IsGuess ? " ?" : "");
+                Color tc = dv.Blocked ? Theme.Good : dv.Class.Self ? Theme.Accent : info.Color;
                 float tw = Math.Min(c1.Width, Theme.W(g, tag, Theme.TinyBold) + Theme.F(12));
                 var tr = new RectangleF(c1.X, cy - Theme.F(9), tw, Theme.F(18));
                 Theme.FillRound(g, Theme.A(tc, 40), tr, Theme.F(4));
                 g.DrawString(tag, Theme.TinyBold, Theme.Brush(tc), tr, Theme.CenterMid);
                 if (c1.Width - tw > Theme.F(30))
-                    g.DrawString(dv.Class.Company ?? "", Theme.UiSmall, Theme.Brush(Theme.TextFaint), new RectangleF(tr.Right + Theme.F(6), r.Y, c1.Right - tr.Right - Theme.F(6), r.Height), Theme.LeftMid);
+                    g.DrawString(dv.Class.Self ? dv.Class.Why : dv.Class.Company ?? "", Theme.UiSmall, Theme.Brush(Theme.TextFaint), new RectangleF(tr.Right + Theme.F(6), r.Y, c1.Right - tr.Right - Theme.F(6), r.Height), Theme.LeftMid);
             }
 
             // live rate with a small bar

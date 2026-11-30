@@ -142,6 +142,19 @@ static class CoreTests
         var d9 = GameDetector.Describe(108, @"C:\Windows\System32\svchost.exe", null);
         Check(d9.Kind == AppKind.App, "svchost -> app " + d9.Name);
 
+        Console.WriteLine("AllScope's own connections:");
+        var sx = Classifier.ExplainSelf("rdap.arin.net", "192.0.2.1", null);
+        Check(sx.Self && sx.Why == "owner lookup" && sx.Note.Contains("Options") && sx.Company.StartsWith("AllScope"), "rdap.arin.net -> " + sx.Company);
+        Check(Classifier.ExplainSelf("api.github.com", "192.0.2.2", null).Why == "update check", "api.github.com -> update check");
+        Check(Classifier.ExplainSelf("standards-oui.ieee.org", "192.0.2.3", null).Why == "device-maker list", "ieee -> device-maker list");
+        Check(Classifier.ExplainSelf("speed.cloudflare.com", "192.0.2.4", null).Why == "speed test", "cloudflare speed test");
+        Check(Classifier.ExplainSelf(null, "1.1.1.1", null).Why == "DNS timing", "1.1.1.1 -> DNS timing");
+        Check(Classifier.ExplainSelf(null, "9.9.9.9", new List<int> { 0x10000 | 53 }).Why == "DNS timing", "any UDP 53 -> DNS timing");
+        Check(Classifier.ExplainSelf("download.db-ip.com", "192.0.2.5", null).Why == "globe country list", "db-ip -> globe country list");
+        var odd = Classifier.ExplainSelf("tracker.example.com", "192.0.2.6", null);
+        Check(odd.Why == "unexpected" && odd.Note.Contains("Report a problem"), "anything else is flagged as unexpected");
+        Check(Classifier.ExplainSelf("notgithub.com", "192.0.2.7", null).Why == "unexpected", "look-alike domains aren't trusted");
+
         Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED");
         return fails == 0 ? 0 : 1;
     }

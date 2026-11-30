@@ -11,7 +11,7 @@ namespace AllScope
 
     internal enum Category { Advertising, Attribution, Analytics, Telemetry, Crash, AntiCheat, Services, Gameplay, Cloud, Unknown, Local }
 
-    internal enum Confidence { Known, Cname, Guess, Reverse, Owner, Pattern, FirstParty, None }
+    internal enum Confidence { Known, Cname, Guess, Reverse, Owner, Pattern, FirstParty, None, Self }
 
     internal sealed class CategoryInfo
     {
@@ -56,6 +56,12 @@ namespace AllScope
 
         public static CategoryInfo Get(Category c) { return All[(int)c]; }
 
+        /// <summary>What to tell people about a server: why AllScope itself went there, or what this kind of company does.</summary>
+        public static string Explain(Classification c)
+        {
+            return c.Self && !string.IsNullOrEmpty(c.Note) ? c.Note : c.Info.Description;
+        }
+
         public static string ConfidenceText(Confidence c)
         {
             switch (c)
@@ -67,6 +73,7 @@ namespace AllScope
                 case Confidence.Owner: return "From the IP owner registry (RDAP)";
                 case Confidence.Pattern: return "From the traffic pattern";
                 case Confidence.FirstParty: return "Domain matches the app's name";
+                case Confidence.Self: return "AllScope's own connection";
                 default: return "";
             }
         }
@@ -78,6 +85,8 @@ namespace AllScope
         public string Company;
         public Confidence Conf;
         public string Note;
+        public string Why;            // AllScope's own connections: what it was for, in two or three words
+        public bool Self { get { return Conf == Confidence.Self; } }
         public CategoryInfo Info { get { return Categories.Get(Cat); } }
         public string GroupKey { get { return ((int)Cat).ToString() + "|" + Company; } }
         public bool IsGuess { get { return Conf == Confidence.Guess; } }

@@ -186,6 +186,7 @@ namespace AllScope
         public bool IsBlocked;
         public string Text;
         public string GroupKey;   // the server group, so clicking the item can show it
+        public bool Self;         // AllScope's own connection (Company then says what it was for)
     }
 
     /// <summary>Right column: newest-first log of first contacts and new trackers.</summary>
@@ -231,7 +232,7 @@ namespace AllScope
         {
             var it = Items[index];
             var info = Categories.Get(it.Cat);
-            Color col = it.IsInfo ? Theme.Accent : it.IsBlocked ? Theme.Good : info.Color;
+            Color col = it.IsInfo ? Theme.Accent : it.IsBlocked ? Theme.Good : it.Self ? Theme.Accent : info.Color;
             if (it.IsTracker) g.FillRectangle(Theme.Brush(Theme.A(Theme.Bad, 18)), r);
             else if (it.IsBlocked) g.FillRectangle(Theme.Brush(Theme.A(Theme.Good, 12)), r);
             else if (hover) g.FillRectangle(Theme.Brush(Theme.PanelHover), r);
@@ -261,7 +262,7 @@ namespace AllScope
             ax += Theme.F(16);
             g.DrawString(it.Dest, Theme.UiSmall, Theme.Brush(Theme.Text), new RectangleF(ax, y1, Math.Max(0, tx + w - ax), Theme.F(16)), Theme.Left);
 
-            string tag = it.IsBlocked ? "BLOCKED" : it.IsTracker ? "NEW TRACKER" : info.Tag;
+            string tag = it.IsBlocked ? "BLOCKED" : it.IsTracker ? "NEW TRACKER" : it.Self ? "ALLSCOPE" : info.Tag;
             var ts = g.MeasureString(tag, Theme.TinyBold);
             var tagRect = new RectangleF(tx, y2, ts.Width + Theme.F(6), Theme.F(15));
             Theme.FillRound(g, Theme.A(it.IsTracker ? Theme.Bad : col, 45), tagRect, Theme.F(3));
@@ -433,9 +434,10 @@ namespace AllScope
                     case Col.Cat:
                         {
                             float d = Theme.F(7);
-                            g.FillEllipse(Theme.Brush(info.Color), rc.X, rc.Y + (rc.Height - d) / 2, d, d);
-                            string label = info.Label + (row.Class.IsGuess ? " ?" : "");
-                            g.DrawString(label, Theme.UiSmallBold, Theme.Brush(info.Color), new RectangleF(rc.X + d + Theme.F(6), rc.Y, rc.Width - d - Theme.F(6), rc.Height), Theme.LeftMid);
+                            Color lc = row.Class.Self ? Theme.Accent : info.Color;
+                            g.FillEllipse(Theme.Brush(lc), rc.X, rc.Y + (rc.Height - d) / 2, d, d);
+                            string label = row.Class.Self ? "AllScope: " + row.Class.Why : info.Label + (row.Class.IsGuess ? " ?" : "");
+                            g.DrawString(label, Theme.UiSmallBold, Theme.Brush(lc), new RectangleF(rc.X + d + Theme.F(6), rc.Y, rc.Width - d - Theme.F(6), rc.Height), Theme.LeftMid);
                             break;
                         }
                     case Col.Sent:
@@ -517,16 +519,24 @@ namespace AllScope
                 return;
             }
             var info = _row.Class.Info;
-            string tag = info.Tag;
+            bool self = _row.Class.Self;
+            string tag = self ? "ALLSCOPE" : info.Tag;
+            Color tagCol = self ? Theme.Accent : info.Color;
             var ts = g.MeasureString(tag, Theme.TinyBold);
             var tagRect = new RectangleF(x, Theme.F(7), ts.Width + Theme.F(8), Theme.F(16));
-            Theme.FillRound(g, Theme.A(info.Color, 50), tagRect, Theme.F(3));
-            g.DrawString(tag, Theme.TinyBold, Theme.Brush(info.Color), tagRect, Theme.CenterMid);
+            Theme.FillRound(g, Theme.A(tagCol, 50), tagRect, Theme.F(3));
+            g.DrawString(tag, Theme.TinyBold, Theme.Brush(tagCol), tagRect, Theme.CenterMid);
             string head = (_row.Class.Company ?? "") + "  ·  " + _row.Display;
             string how = Categories.ConfidenceText(_row.Class.Conf);
             if (!string.IsNullOrEmpty(_row.Class.Note)) how = string.IsNullOrEmpty(how) ? _row.Class.Note : how + ": " + _row.Class.Note;
             float right = Actions.Visible ? Actions.Left - Theme.F(12) : Width - x;
             g.DrawString(head + (_row.Blocked ? "   (blocked)" : ""), Theme.UiSmallBold, Theme.Brush(Theme.Text), new RectangleF(tagRect.Right + Theme.F(8), Theme.F(6), Math.Max(0, right - tagRect.Right - Theme.F(8)), Theme.F(18)), Theme.Left);
+            if (self)
+            {
+                // AllScope's own connection: say plainly why it happened (two lines; who-used-it is just AllScope)
+                g.DrawString(_row.Class.Note, Theme.UiSmall, Theme.Brush(Theme.TextDim), new RectangleF(x, Theme.F(25), Math.Max(0, right - x), Theme.F(36)), new StringFormat { Trimming = StringTrimming.EllipsisWord });
+                return;
+            }
             string body = info.Description + (string.IsNullOrEmpty(how) ? "" : "   [" + how + "]");
             g.DrawString(body, Theme.UiSmall, Theme.Brush(Theme.TextDim), new RectangleF(x, Theme.F(25), Math.Max(0, right - x), Theme.F(18)), Theme.Left);
             if (!string.IsNullOrEmpty(UsedBy))

@@ -494,6 +494,20 @@ namespace AllScope
             if (_demo && Program.Arg("--fullscreen") != null) BeginInvoke((Action)ToggleFullScreen);
             if (_demo && Program.Arg("--list") != null) _mapMode.Selected = 2;
             if (_demo && Program.Arg("--globe") != null) _mapMode.Selected = 1;
+            if (_demo && Program.Arg("--allapps") != null) SetAppFilter(2, 2);
+            if (_demo && Program.Arg("--focus") != null)
+            {
+                // screenshots: pick an app by name once it has shown up, and its first server
+                var ft = new Timer { Interval = 9000 };
+                ft.Tick += (s2, e2) =>
+                {
+                    ft.Stop(); ft.Dispose();
+                    int i = _appList.Apps.FindIndex(a => a.App.Name.IndexOf(Program.Arg("--focus"), StringComparison.OrdinalIgnoreCase) >= 0);
+                    if (i >= 0) _appList.SelectedIndex = i + 1;
+                    if (_table.Count > 0) _table.SelectedIndex = 0;
+                };
+                ft.Start();
+            }
             if (_demo && Program.Arg("--devices") != null) BeginInvoke((Action)(() => { ShowDevices(true); ScanDevices(); if (Program.Arg("--devices") == "one") { _devSel = _devices[6]; ShowDevices(true); } }));
             if (_demo && Program.Arg("--dlcheck") != null) BeginInvoke((Action)(() => { _connView.ShowExtraPage(); RunDownloadCheck(); }));
             if (_demo && Program.Arg("--oldwin") != null)

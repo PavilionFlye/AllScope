@@ -62,6 +62,7 @@ namespace AllScope
             }
             _monitor = new TrafficMonitor();
             _monitor.Names.OwnerLookups = _settings.OwnerLookups;
+            Classifier.SelfExe = demo ? DemoFeeder.SelfPath : Application.ExecutablePath;
 
             Text = "AllScope";
             AutoScaleMode = AutoScaleMode.None;
@@ -590,7 +591,7 @@ namespace AllScope
                     RadarDest rd;
                     if (!groups.TryGetValue(key, out rd))
                     {
-                        rd = new RadarDest { Key = key, Label = dv.Class.Company, Cat = dv.Class.Cat, FirstAppKey = av.App.Key, Note = dv.Class.Note, Guess = dv.Class.IsGuess, Blocked = true };
+                        rd = new RadarDest { Key = key, Label = dv.Class.Company, Cat = dv.Class.Cat, FirstAppKey = av.App.Key, Note = dv.Class.Note, Guess = dv.Class.IsGuess, Blocked = true, Self = dv.Class.Self };
                         groups[key] = rd;
                         hostSets[key] = new List<string>();
                         appSets[key] = new HashSet<string>();
@@ -705,7 +706,7 @@ namespace AllScope
                     if (!ready) continue;
                     _announced.Add(key);
                     bool tracker = c.Info.IsTracker && !c.IsGuess && _trackersAnnounced.Add(av.App.Key + "\n" + c.GroupKey);
-                    _feed.Add(new FeedItem { App = av.App.Name, Dest = c.Cat == Category.Gameplay ? "game server" : dv.Display, Company = c.Company, Cat = c.Cat, IsTracker = tracker, GroupKey = c.GroupKey });
+                    _feed.Add(new FeedItem { App = av.App.Name, Dest = c.Cat == Category.Gameplay ? "game server" : dv.Display, Company = c.Company, Cat = c.Cat, IsTracker = tracker, GroupKey = c.GroupKey, Self = c.Self });
                     if (tracker)
                     {
                         _radar.ShowBanner("NEW TRACKER DETECTED", av.App.Name + "  →  " + c.Company + "  (" + c.Info.Label + ")", c.Info.Color);
