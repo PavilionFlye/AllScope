@@ -1,13 +1,17 @@
 # AllScope
 
-A Windows check-up tool in one small `.exe`: who your games and apps send data to, where connection drops and lag come from, where your RAM goes, and a few more PC check-ups.
+[![Support AllScope on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/F7Y82BL96M)
+
+A Windows check-up tool in one small `.exe`: who your games and apps send data to, where connection drops and lag come from, where your RAM goes, and a few more PC check-ups. Free, no ads, no tracking.
+
+**Basic or Advanced:** Basic mode puts every tab in plain words with the obvious buttons, for anyone who isn't a PC person; Advanced shows everything.
 
 | Tab | What it does |
 |---|---|
 | **Home** | The essentials from every tab as cards you can drag, swap and resize; bigger cards show more |
 | **Live Network Map** | Every server each game/app talks to, how much it sends, what kind of company runs it (ads, trackers, analytics, anti-cheat…), a privacy grade, one-click blocks. Shown as a map, a globe (which countries your data goes to) or a list. Also scans the devices on your network. AllScope's own connections show up too, each with a plain reason |
-| **Suggestions** | One list of everything worth a look |
-| **Connection** | Live ping graph and diagnosis of where drops and lag start (PC, cable, Wi-Fi, mesh, router, ISP), plus a Steam/Epic download speed check |
+| **Suggestions** | One list of everything worth a look. Spikes that stop move to *Earlier* with what was going on at the time, instead of piling up |
+| **Connection** | Live ping graph and diagnosis of where drops and lag start (PC, cable, Wi-Fi, mesh, router, ISP), and a "why is my download slow?" check for Steam, Epic, Battle.net and EA. Steps that ignore pings aren't counted as drops, and a mesh node that gets a new address is followed |
 | **Memory** | Where your RAM goes, leaks, idle apps, stutter |
 | **Heat & fans** | What makes the PC work hard and the fans spin up |
 | **Disk space** | Big games/programs you haven't used, Windows leftovers, other Windows installs |
@@ -26,6 +30,10 @@ Get the latest zip from the [Releases](https://github.com/PavilionFlye/AllScope/
 AllScope tells you when a new version is out (a button next to Options; you can turn that off in **Options > Settings…**). To update, click that button and **Update now**: AllScope downloads the new zip from this repository's releases, checks it against the SHA-256 checksum GitHub lists for it, swaps the files in (no installer; the old files are put back if anything fails) and restarts. It picks up where it left off (apps, servers, trackers already seen, the feed, the Connection recording and more). Updating is always your call; it never installs anything on its own. You can also exit AllScope and unzip a new version over the old one yourself (1.11 and older have to be updated that way once). Found a bug? **Options > Report a problem…** opens a GitHub issue with your version and recent errors filled in (with your user name taken out of any paths), and you see it all before sending.
 
 Before it changes drivers or Windows files (old Windows removal, driver updates and cleanup, adapter settings), AllScope makes a System Restore point first, if System Restore is on. That's in Settings too, along with where AllScope's blocks live in Windows: **Settings > Blocks & safety** lists its Windows Firewall rules (Outbound Rules, named "AllScope block …", group "AllScope") and its lines in the hosts file, with buttons to open Windows Firewall and the hosts file's folder.
+
+## Support
+
+AllScope is free and always will be. If it helped you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/F7Y82BL96M). The first goal is a code-signing certificate, so Windows stops warning about the download. A star, a bug report or telling a friend helps just as much.
 
 ## Building
 

@@ -52,7 +52,7 @@ jobs:
           $log = Get-Content CHANGELOG.md -Raw
           $m = [regex]::Match($log, "(?ms)^## \[?$([regex]::Escape($v))\]?[^\n]*\n(.*?)(?=^## |\z)")
           $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "AllScope $v" }
-          $notes + "`n`n---`n**Download AllScope-$v.zip**, unzip it anywhere and run AllScope.exe (Windows 10 1903+ or 11, 64-bit, nothing to install). To update, exit AllScope from its tray icon and unzip the new one over the old one: settings, blocks and what it was tracking carry over." | Set-Content -Encoding utf8 notes.md
+          $notes + "`n`n---`n**Download AllScope-$v.zip**, unzip it anywhere and run AllScope.exe (Windows 10 1903+ or 11, 64-bit, nothing to install). To update, exit AllScope from its tray icon and unzip the new one over the old one: settings, blocks and what it was tracking carry over.`n`nAllScope is free, with no ads or tracking. If it helped you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/F7Y82BL96M) :coffee:" | Set-Content -Encoding utf8 notes.md
 
       - name: Publish the release
         env:
