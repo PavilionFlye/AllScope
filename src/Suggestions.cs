@@ -115,6 +115,26 @@ namespace AllScope
         }
 
         public bool ActiveWithin(int minutes) { return _minute >= 0 && NowMinute - _minute < minutes; }
+
+        // picking up a saved session (Resume.cs)
+        public void Write(BinaryWriter w)
+        {
+            w.Write(ActiveMinutes); w.Write(Sent); w.Write(Recv);
+            w.Write(SavedMinutes); w.Write(SavedSent); w.Write(SavedRecv);
+            w.Write(CatSent.Length); for (int i = 0; i < CatSent.Length; i++) { w.Write(CatSent[i]); w.Write(SavedCat[i]); }
+            w.Write(_minute);
+            for (int i = 0; i < 60; i++) { w.Write(_slotMinute[i]); w.Write(_slotSent[i]); }
+        }
+
+        public static AppActivity Read(BinaryReader r)
+        {
+            var a = new AppActivity { ActiveMinutes = r.ReadDouble(), Sent = r.ReadInt64(), Recv = r.ReadInt64(), SavedMinutes = r.ReadDouble(), SavedSent = r.ReadInt64(), SavedRecv = r.ReadInt64() };
+            int n = r.ReadInt32();
+            for (int i = 0; i < n; i++) { long c = r.ReadInt64(), sc = r.ReadInt64(); if (i < a.CatSent.Length) { a.CatSent[i] = c; a.SavedCat[i] = sc; } }
+            a._minute = r.ReadInt64();
+            for (int i = 0; i < 60; i++) { a._slotMinute[i] = r.ReadInt64(); a._slotSent[i] = r.ReadInt64(); }
+            return a;
+        }
     }
 
     internal sealed class AppBaseline
@@ -211,6 +231,15 @@ namespace AllScope
                 File.WriteAllLines(FilePath, lines, new UTF8Encoding(false));
             }
             catch (Exception ex) { Log.Write("Baselines save: " + ex.Message); }
+        }
+
+        /// <summary>The history as it was when AllScope started (saved with the session, so a restart doesn't move it).</summary>
+        public List<AppBaseline> AtStart() { return _atStart.Values.Select(Clone).ToList(); }
+
+        public void SetAtStart(List<AppBaseline> list)
+        {
+            _atStart.Clear();
+            foreach (var b in list) if (b.Key != null) _atStart[b.Key] = Clone(b);
         }
 
         public void Clear()

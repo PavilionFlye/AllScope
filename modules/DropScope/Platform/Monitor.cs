@@ -74,7 +74,31 @@ namespace DropScope.Platform
 
         public long IssuedRounds { get { return Interlocked.Read(ref _issued); } }
 
-        public void Start(string appVersion)
+        /// <summary>
+        /// Whether a saved session can be carried on: recorded recently, with the same adapter and the same targets
+        /// in the same order (the samples file has one column per target). Gaps while AllScope was closed are fine:
+        /// the analysis already treats them like sleep.
+        /// </summary>
+        public static bool CanContinue(SessionData s, AppSettings cfg, string nicId, double maxGapHours, double maxAgeDays, out string why)
+        {
+            why = null;
+            if (s == null || s.TickCount == 0) { why = "nothing recorded"; return false; }
+            long now = TimeUtil.NowMs();
+            if (now - s.TimeMs[s.TickCount - 1] > maxGapHours * 3600000) { why = "last recorded too long ago"; return false; }
+            if (now - s.StartMs > maxAgeDays * 86400000) { why = "session is getting long"; return false; }
+            if (!string.IsNullOrEmpty(nicId) && !string.IsNullOrEmpty(s.Nic.Id) && !string.Equals(s.Nic.Id, nicId, StringComparison.OrdinalIgnoreCase)) { why = "different network adapter"; return false; }
+            var want = cfg.Targets.Where(t => t.Enabled).ToList();
+            if (want.Count != s.Targets.Count) { why = "targets changed"; return false; }
+            for (int i = 0; i < want.Count; i++)
+                if (want[i].Id != s.Targets[i].Id || !string.Equals(want[i].Address, s.Targets[i].Address, StringComparison.OrdinalIgnoreCase)) { why = "targets changed"; return false; }
+            if (s.IntervalMs != cfg.IntervalMs) { why = "interval changed"; return false; }
+            return true;
+        }
+
+        public void Start(string appVersion) { Start(appVersion, null); }
+
+        /// <summary>Starts recording; with <paramref name="resume"/>, carries on that session (same folder, files appended).</summary>
+        public void Start(string appVersion, SessionData resume)
         {
             // Probes for unreachable targets wait out their timeout; make sure the pool never makes new rounds queue behind them.
             int w, io;
@@ -83,7 +107,7 @@ namespace DropScope.Platform
             var ni = NetDiscovery.FindById(_nicId);
             if (ni == null) throw new InvalidOperationException("The selected network adapter was not found. Open Setup and pick the adapter again.");
             var now = DateTime.Now;
-            var s = new SessionData
+            var s = resume ?? new SessionData
             {
                 Name = "Session " + now.ToString("yyyy-MM-dd HH:mm"),
                 AppVersion = appVersion,
@@ -96,7 +120,15 @@ namespace DropScope.Platform
                 SystemDnsServer = NetDiscovery.FirstDnsServer(ni),
                 Targets = _cfg.Targets.Where(t => t.Enabled).Select(t => new TargetInfo(t.Id, t.Role, t.Label, t.Address)).ToList()
             };
-            s.KnownSoftware = NetDiscovery.DetectKnownSoftware();
+            if (resume == null) s.KnownSoftware = NetDiscovery.DetectKnownSoftware();
+            else
+            {
+                s.AppVersion = appVersion;
+                // don't write events it already has again
+                lock (_seenEvents)
+                    foreach (var e in s.EventsSnapshot())
+                        _seenEvents.Add(e.TimeMs + "|" + e.Provider + "|" + e.Id + "|" + (e.Message.Length > 40 ? e.Message.Substring(0, 40) : e.Message));
+            }
             Session = s;
             _addrs = s.Targets.Select(t => NetDiscovery.Resolve(t.Address)).ToArray();
             IPAddress dns;
@@ -105,10 +137,16 @@ namespace DropScope.Platform
             _liveMedian = new float[s.Targets.Count];
 
             string root = _cfg.EffectiveDataFolder;
-            Folder = Path.Combine(root, SessionIO.NewFolderName(now));
+            Folder = resume != null ? resume.FolderPath : Path.Combine(root, SessionIO.NewFolderName(now));
             s.FolderPath = Folder;
             _writer = new SessionWriter(s, Folder);
             _lastEventQueryUtc = DateTime.UtcNow.AddMinutes(-2);
+            if (resume != null && s.TickCount > 0)
+            {
+                // also pick up what Windows logged while AllScope was closed (adapter resets, sleep...)
+                var last = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(s.TimeMs[s.TickCount - 1]).AddMinutes(-1);
+                if (last < _lastEventQueryUtc && DateTime.UtcNow - last < TimeSpan.FromHours(13)) _lastEventQueryUtc = last;
+            }
 
             Running = true;
             _loop = new Thread(Loop) { IsBackground = true, Name = "DropScope probe loop", Priority = ThreadPriority.AboveNormal };
@@ -116,7 +154,7 @@ namespace DropScope.Platform
             if (!IsMono)
             {
                 _eventTimer = new Timer(_ => PollEvents(false), null, 15000, 30000);
-                Task.Run(() => HistoryScan());
+                if (!s.HistoryScanned) Task.Run(() => HistoryScan());
             }
             SetStatus("Monitoring " + s.Targets.Count + " targets every " + (s.IntervalMs / 1000.0).ToString("0.##") + " s");
         }

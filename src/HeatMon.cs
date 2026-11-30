@@ -22,6 +22,35 @@ namespace AllScope
         public double PageReads = double.NaN;
         public List<KeyValuePair<string, double>> TopCpu = new List<KeyValuePair<string, double>>();
         public List<KeyValuePair<string, double>> TopGpu = new List<KeyValuePair<string, double>>();
+
+        // picking up a saved session (Resume.cs)
+        internal static void WriteList(System.IO.BinaryWriter w, List<KeyValuePair<string, double>> l)
+        {
+            w.Write(l.Count); foreach (var kv in l) { w.Write(kv.Key ?? ""); w.Write(kv.Value); }
+        }
+
+        internal static List<KeyValuePair<string, double>> ReadList(System.IO.BinaryReader r)
+        {
+            int n = r.ReadInt32(); var l = new List<KeyValuePair<string, double>>(n);
+            for (int i = 0; i < n; i++) { string k = r.ReadString(); l.Add(new KeyValuePair<string, double>(k, r.ReadDouble())); }
+            return l;
+        }
+
+        public void Write(System.IO.BinaryWriter w)
+        {
+            w.Write(When.ToBinary()); w.Write(Cpu); w.Write(Clock); w.Write(Gpu); w.Write(Temp); w.Write(GpuTemp); w.Write(GpuFan); w.Write(CpuTemp); w.Write(PageReads);
+            WriteList(w, Fans); WriteList(w, TopRead); WriteList(w, TopCpu); WriteList(w, TopGpu);
+        }
+
+        public static HeatSample Read(System.IO.BinaryReader r)
+        {
+            return new HeatSample
+            {
+                When = DateTime.FromBinary(r.ReadInt64()), Cpu = r.ReadDouble(), Clock = r.ReadDouble(), Gpu = r.ReadDouble(), Temp = r.ReadDouble(), GpuTemp = r.ReadDouble(),
+                GpuFan = r.ReadDouble(), CpuTemp = r.ReadDouble(), PageReads = r.ReadDouble(),
+                Fans = ReadList(r), TopRead = ReadList(r), TopCpu = ReadList(r), TopGpu = ReadList(r),
+            };
+        }
     }
 
     /// <summary>A stretch where the PC worked hard (fans usually follow), with who was doing it.</summary>
@@ -34,6 +63,25 @@ namespace AllScope
         public readonly Dictionary<string, double> GpuByApp = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         public int Samples;
         public bool Open;
+
+        public void Write(System.IO.BinaryWriter w)
+        {
+            w.Write(Start.ToBinary()); w.Write(End.ToBinary()); w.Write(PeakCpu); w.Write(PeakGpu); w.Write(PeakTemp); w.Write(PeakGpuTemp); w.Write(PeakFan);
+            w.Write(Marked); w.Write(Samples);
+            HeatSample.WriteList(w, CpuByApp.ToList()); HeatSample.WriteList(w, GpuByApp.ToList());
+        }
+
+        public static LoudMoment Read(System.IO.BinaryReader r)
+        {
+            var m = new LoudMoment
+            {
+                Start = DateTime.FromBinary(r.ReadInt64()), End = DateTime.FromBinary(r.ReadInt64()), PeakCpu = r.ReadDouble(), PeakGpu = r.ReadDouble(),
+                PeakTemp = r.ReadDouble(), PeakGpuTemp = r.ReadDouble(), PeakFan = r.ReadDouble(), Marked = r.ReadBoolean(), Samples = r.ReadInt32(),
+            };
+            foreach (var kv in HeatSample.ReadList(r)) m.CpuByApp[kv.Key] = kv.Value;
+            foreach (var kv in HeatSample.ReadList(r)) m.GpuByApp[kv.Key] = kv.Value;
+            return m;
+        }
         public List<KeyValuePair<string, double>> Top(Dictionary<string, double> d, int n) { return d.Where(k => k.Value > 0).OrderByDescending(k => k.Value).Take(n).Select(k => new KeyValuePair<string, double>(k.Key, k.Value / Math.Max(1, Samples))).ToList(); }
     }
 

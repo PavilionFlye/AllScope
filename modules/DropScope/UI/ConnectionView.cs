@@ -154,7 +154,43 @@ namespace DropScope.UI
         {
             if (DemoKey != null) { LoadExample(DemoKey); return; }
             if (!AcquireStandaloneGuard()) return;
-            if (SetupDone && _cfg.ResumeMonitoringOnLaunch) StartMonitoring();
+            if (SetupDone && _cfg.ResumeMonitoringOnLaunch) ContinueMonitoring();
+        }
+
+        /// <summary>Set by AllScope's "pick up where it left off" option.</summary>
+        public bool ContinueSessions = true;
+        public const double ContinueWithinHours = 12, ContinueSessionDays = 7;
+
+        /// <summary>
+        /// At start-up: carries on the last session when it was recorded recently with the same setup, so an update or
+        /// restart doesn't throw away the history the diagnosis needs. Otherwise starts a new one.
+        /// </summary>
+        private void ContinueMonitoring()
+        {
+            string folder = _cfg.LastSessionFolder;
+            if (!ContinueSessions || string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) { StartMonitoring(); return; }
+            _report.Text = "Picking up the last session…";
+            string nic = _cfg.AdapterId;
+            Task.Run(() =>
+            {
+                SessionData s = null; string why = null;
+                try
+                {
+                    s = SessionIO.Load(folder);
+                    if (!ProbeMonitor.CanContinue(s, _cfg, nic, ContinueWithinHours, ContinueSessionDays, out why)) s = null;
+                }
+                catch (Exception ex) { why = ex.Message; s = null; }
+                try
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        if (Monitoring) return;
+                        if (s == null) LS.Log.Write("Connection: starting a new session (" + why + ")");
+                        StartMonitoring(s);
+                    }));
+                }
+                catch { }
+            });
         }
 
         public void Shutdown()
@@ -546,7 +582,9 @@ namespace DropScope.UI
             }
         }
 
-        public void StartMonitoring()
+        public void StartMonitoring() { StartMonitoring(null); }
+
+        private void StartMonitoring(SessionData resume)
         {
             if (Monitoring) return;
             if (DemoKey != null) { LS.DarkDialog.Info(this, "Demo mode", "Monitoring is turned off in demo mode. The graph shows a simulated day."); return; }
@@ -564,7 +602,7 @@ namespace DropScope.UI
             {
                 var mon = new ProbeMonitor(_cfg, _cfg.AdapterId);
                 mon.Ticked += () => _newData = true;
-                mon.Start(EngineVersion + " (AllScope 1.0)");
+                mon.Start(EngineVersion + " (AllScope " + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + ")", resume);
                 _mon = mon;
                 _session = mon.Session;
                 _result = null;
@@ -575,9 +613,13 @@ namespace DropScope.UI
                 _cfg.LastSessionFolder = mon.Folder;
                 _cfg.ResumeMonitoringOnLaunch = true;   // keep going next time AllScope opens (turn off in Setup)
                 try { _cfg.Save(_cfgPath); } catch { }
-                _report.Text = "Monitoring started. The diagnosis refreshes every 2 minutes; it becomes meaningful after a bad period has been captured."; _report.Tag = null;
+                _report.Text = resume != null
+                    ? "Carried on from the last session (" + resume.ToLocal(resume.StartMs).ToString("ddd HH:mm", IC) + "), so nothing recorded so far is lost. The gap while AllScope was closed isn't counted as a problem."
+                    : "Monitoring started. The diagnosis refreshes every 2 minutes; it becomes meaningful after a bad period has been captured.";
+                _report.Tag = null;
                 _inc.Rows.Clear();
                 _tabs.Selected = 0;
+                if (resume != null) RunDiagnosis(new AnalysisOptions { Sensitivity = _cfg.Sensitivity }, false);
             }
             catch (Exception ex)
             {

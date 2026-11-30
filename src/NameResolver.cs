@@ -83,6 +83,18 @@ namespace AllScope
             }
         }
 
+        /// <summary>Picking up a saved session: what was already known about an address, so it isn't looked up again.</summary>
+        public IpInfo Restore(NetAddr a, string dns, string[] aliases, string reverse, string owner)
+        {
+            var info = _ips.GetOrAdd(a, x => new IpInfo(x));
+            if (info.Dns == null && !string.IsNullOrEmpty(dns)) info.Dns = new HostInfo(dns, aliases);
+            if (info.Reverse == null && reverse != null) info.Reverse = reverse;
+            if (info.Owner == null && owner != null) info.Owner = owner;
+            // a name or owner is already known: no reverse lookup needed (an unnamed one still gets its normal lookups)
+            if (info.Dns != null || info.Owner != null || info.Reverse != null) Interlocked.CompareExchange(ref info.Scheduled, 1, 0);
+            return info;
+        }
+
         public void SetOwner(NetAddr a, string owner)
         {
             var info = _ips.GetOrAdd(a, x => new IpInfo(x));

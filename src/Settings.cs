@@ -116,6 +116,7 @@ namespace AllScope
         public readonly List<string> AdapterUndo = new List<string>();   // "adapter|keyword|display|old value" to put back
         public long LastUpdateCheck;
         public string SkipVersion;
+        public bool ResumeData = true;    // pick up where it left off after a restart or update
         public string GlobeHome;          // two-letter country the globe starts from (null = Windows region)
         public bool GeoIpOk;              // the user agreed to download DB-IP's country list
         // File watch (removed in 1.10): only kept to undo what it changed, once (see FileWatchCleanup.cs)
@@ -179,6 +180,7 @@ namespace AllScope
                         case "SkipVersion": s.SkipVersion = v.Length > 0 ? v : null; break;
                         case "GlobeHome": s.GlobeHome = v.Length == 2 ? v.ToUpperInvariant() : null; break;
                         case "GeoIpOk": s.GeoIpOk = v == "1"; break;
+                        case "ResumeData": s.ResumeData = v != "0"; break;
                         case "FileWatchPrev": s.FileWatchPrev = v.Length > 0 ? v : null; break;
                         case "FileWatchArmed": if (v.Length > 2) s.FileWatchArmed.Add(v); break;
                         case "EqFreqs":
@@ -259,6 +261,7 @@ namespace AllScope
                 if (SkipVersion != null) sb.AppendLine("SkipVersion=" + SkipVersion);
                 if (GlobeHome != null) sb.AppendLine("GlobeHome=" + GlobeHome);
                 sb.AppendLine("GeoIpOk=" + (GeoIpOk ? "1" : "0"));
+                sb.AppendLine("ResumeData=" + (ResumeData ? "1" : "0"));
                 if (FileWatchPrev != null) sb.AppendLine("FileWatchPrev=" + FileWatchPrev);
                 foreach (var a in FileWatchArmed) sb.AppendLine("FileWatchArmed=" + a);
                 if (EqFreqs != null) sb.AppendLine("EqFreqs=" + string.Join(";", EqFreqs.Select(b => b.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))));

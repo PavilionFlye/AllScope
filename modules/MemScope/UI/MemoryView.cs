@@ -161,8 +161,11 @@ namespace MemScope.UI
         {
             if (DemoKey != null) { LoadExample(DemoKey); return; }
             if (MemMonitor.IsMono) { UpdateStatus(); return; }
-            StartTracking(true);
+            StartTracking(ContinueSessions);
         }
+
+        /// <summary>Set by AllScope's "pick up where it left off" option: carry on the last session if it's from since Windows started.</summary>
+        public bool ContinueSessions = true;
 
         public void Shutdown()
         {

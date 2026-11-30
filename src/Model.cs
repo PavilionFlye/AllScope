@@ -142,11 +142,25 @@ namespace AllScope
         public Classification Class;
         public int ClassStamp = -1;
 
-        public Endpoint(AppGroup app, IpInfo ip)
+        public Endpoint(AppGroup app, IpInfo ip) : this(app, ip, DateTime.UtcNow.Ticks) { }
+
+        public Endpoint(AppGroup app, IpInfo ip, long firstSeen)
         {
             App = app;
             Ip = ip;
-            FirstSeen = LastSeen = DateTime.UtcNow.Ticks;
+            FirstSeen = LastSeen = firstSeen;
+        }
+
+        /// <summary>Picking up a saved session: the ports this connection used (as NotePort stores them).</summary>
+        public void RestorePorts(IEnumerable<int> keys)
+        {
+            lock (_ports)
+                foreach (int key in keys)
+                {
+                    if (_ports.Count == 0) FirstPortKey = key;
+                    if (!_ports.Contains(key) && _ports.Count < 8) _ports.Add(key);
+                    if ((key & 0x10000) != 0) HasUdp = true; else HasTcp = true;
+                }
         }
 
         public HostInfo Host { get { return PidHost ?? Ip.Dns; } }
@@ -216,10 +230,26 @@ namespace AllScope
             lock (_exePaths) return new List<string>(_exePaths);
         }
 
-        public AppGroup(AppDescriptor d)
+        public AppGroup(AppDescriptor d) : this(d, DateTime.UtcNow.Ticks) { }
+
+        public AppGroup(AppDescriptor d, long firstSeen)
         {
             Key = d.Key; Name = d.Name; Kind = d.Kind; ExePath = d.ExePath; Store = d.Store;
-            FirstSeen = LastSeen = DateTime.UtcNow.Ticks;
+            FirstSeen = LastSeen = firstSeen;
+        }
+
+        /// <summary>Picking up a saved session: puts back one server with its byte counts (no live pulses).</summary>
+        public Endpoint Restore(IpInfo ip, long sent, long recv, long firstSeen, long lastSeen)
+        {
+            lock (_eps)
+            {
+                Endpoint ep;
+                if (_eps.TryGetValue(ip.Addr, out ep)) return ep;
+                ep = new Endpoint(this, ip, firstSeen) { Sent = sent, Recv = recv, LastSeen = lastSeen };
+                _eps[ip.Addr] = ep;
+                _list.Add(ep);
+                return ep;
+            }
         }
 
         public Endpoint TryGet(NetAddr a)

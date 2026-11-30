@@ -41,6 +41,12 @@ namespace AllScope
 
         public List<AppGroup> Apps() { return new List<AppGroup>(_apps.Values); }
 
+        /// <summary>Picking up a saved session: the app comes back (not running) and joins up with its processes when they start.</summary>
+        public AppGroup Restore(AppDescriptor d, long firstSeen)
+        {
+            return _apps.GetOrAdd(d.Key, k => new AppGroup(d, firstSeen));
+        }
+
         public void ResetAll()
         {
             foreach (var a in _apps.Values) a.Reset();

@@ -84,7 +84,9 @@ namespace AllScope
             ApplySettingsToUi();
 
             _radar.Demo = demo;
-            _feed.Add(new FeedItem { IsInfo = true, Text = demo ? "Demo mode: made-up games and sample traffic." : "AllScope started. Keeping an eye out..." });
+            // pick up where the last run left off (before monitoring starts adding to it)
+            RestoreSession();
+            _feed.Add(new FeedItem { IsInfo = true, Text = _resumeNote ?? (demo ? "Demo mode: made-up games and sample traffic." : "AllScope started. Keeping an eye out...") });
 
             if (demo)
             {
@@ -305,7 +307,7 @@ namespace AllScope
             return it;
         }
 
-        ToolStripMenuItem _optIncoming, _optOwners, _optNotify, _optTray, _optKeepClosed, _optUpdates, _optRestore;
+        ToolStripMenuItem _optIncoming, _optOwners, _optNotify, _optTray, _optKeepClosed, _optUpdates, _optRestore, _optResume;
 
         void BuildMenus()
         {
@@ -317,9 +319,15 @@ namespace AllScope
             _optTray = Item("Keep watching in the tray when I close the window", (s, e) => { _settings.CloseToTray = !_settings.CloseToTray; ApplySettingsToUi(); _settings.Save(); });
             _optRestore = Item("Make a System Restore point before changing drivers or Windows files", (s, e) => { _settings.RestorePoints = !_settings.RestorePoints; ApplySettingsToUi(); _settings.Save(); });
             _optUpdates = Item("Tell me when a new version is out (asks GitHub once a day)", (s, e) => { _settings.UpdateChecks = !_settings.UpdateChecks; ApplySettingsToUi(); _settings.Save(); });
+            _optResume = Item("Pick up where it left off after a restart or update (if closed under " + ResumeHours + " hours)", (s, e) =>
+            {
+                _settings.ResumeData = !_settings.ResumeData;
+                if (!_settings.ResumeData) ForgetSavedSession(); else SaveSession(false);
+                ApplySettingsToUi(); _settings.Save();
+            });
             _optionsMenu.Items.AddRange(new ToolStripItem[]
             {
-                _optIncoming, _optKeepClosed, _optOwners, _optNotify, _optTray, _optUpdates, _optRestore,
+                _optIncoming, _optKeepClosed, _optOwners, _optNotify, _optTray, _optResume, _optUpdates, _optRestore,
                 new ToolStripSeparator(),
                 Item("Appearance (themes, text size, font)...", (s, e) => ShowAppearance()),
                 Item("Blocks & changes", (s, e) => ShowTab(TabStrip.Blocks)),
@@ -351,6 +359,9 @@ namespace AllScope
             _optTray.Checked = _settings.CloseToTray;
             _optUpdates.Checked = _settings.UpdateChecks;
             _optRestore.Checked = _settings.RestorePoints;
+            _optResume.Checked = _settings.ResumeData;
+            if (_connView != null) _connView.ContinueSessions = _settings.ResumeData;
+            if (_memView != null) _memView.ContinueSessions = _settings.ResumeData;
             _optKeepClosed.Checked = _settings.KeepClosedApps;
             _radar.ShowInbound = _settings.ShowIncoming;
             _globe.ShowInbound = _settings.ShowIncoming;
@@ -455,6 +466,7 @@ namespace AllScope
                 }
                 if (now - _lastSuggest >= 2) { _lastSuggest = now; BuildSuggestions(); if (showing && _suggestView.Visible) RefreshSuggestionsView(); }
                 if (now - _lastBaselineSave >= 300) { _lastBaselineSave = now; SaveBaselines(); }
+                if (now - _lastResumeSave >= 120) { _lastResumeSave = now; SaveSession(false); }
                 if (!_demo && now - _lastDnsSeed >= 120) { _lastDnsSeed = now; ThreadPool.QueueUserWorkItem(_ => _monitor.Names.SeedFromWindowsDnsCache()); }
 
                 if (showing && now - _lastCoverCheck > 1) { _lastCoverCheck = now; _covered = CoveredByFullscreenApp(); }
@@ -780,6 +792,7 @@ namespace AllScope
             _trackersAnnounced.Clear();
             _up.Clear();
             _down.Clear();
+            ForgetSavedSession();
             _feed.Add(new FeedItem { IsInfo = true, Text = "Stats reset." });
             RefreshViews();
         }
@@ -963,6 +976,7 @@ namespace AllScope
         {
             _timer.Stop();
             SaveBaselines();
+            SaveSession(true);
             ShutdownModules();
             try { if (_etw != null) _etw.Dispose(); } catch { }
             try { if (_demoFeeder != null) _demoFeeder.Dispose(); } catch { }
