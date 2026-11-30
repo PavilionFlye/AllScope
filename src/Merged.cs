@@ -495,6 +495,12 @@ namespace AllScope
             if (_demo && Program.Arg("--list") != null) _mapMode.Selected = 2;
             if (_demo && Program.Arg("--globe") != null) _mapMode.Selected = 1;
             if (_demo && Program.Arg("--allapps") != null) SetAppFilter(2, 2);
+            if (_demo && Program.Arg("--traymenu") != null)
+            {
+                var tm = new Timer { Interval = 6000 };
+                tm.Tick += (s2, e2) => { tm.Stop(); tm.Dispose(); FillTrayMenu(); _trayMenu.Show(this, new Point(Width - Theme.S(420), Theme.S(120))); };
+                tm.Start();
+            }
             if (_demo && Program.Arg("--focus") != null)
             {
                 // screenshots: pick an app by name once it has shown up, and its first server

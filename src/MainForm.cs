@@ -369,16 +369,8 @@ namespace AllScope
             try
             {
                 _trayMenu = NewMenu();
-                _trayMenu.Items.AddRange(new ToolStripItem[]
-                {
-                    Item("Open AllScope", (s, e) => ShowFromTray()),
-                    Item("Pause / resume network monitoring", (s, e) => TogglePause()),
-                    new ToolStripSeparator(),
-                    Item("Mark a connection drop now", (s, e) => { if (_connView.Monitoring) _connView.MarkDrop(); else { ShowFromTray(); ShowTab(TabStrip.Connection); _connView.MarkDrop(); } }),
-                    Item("Clean up memory…", (s, e) => { ShowFromTray(); ShowTab(TabStrip.Memory); _memView.ShowCleanup(); }),
-                    new ToolStripSeparator(),
-                    Item("Exit AllScope", (s, e) => ExitApp()),
-                });
+                _trayMenu.Items.Add(Item("Open AllScope", (s, e) => ShowFromTray()));   // filled in properly each time it opens
+                _trayMenu.Opening += (s, e) => { try { FillTrayMenu(); } catch (Exception ex) { Log.Write("Tray menu: " + ex); } };
                 _tray = new NotifyIcon { Icon = _icon ?? SystemIcons.Application, Text = "AllScope", ContextMenuStrip = _trayMenu, Visible = true };
                 _tray.DoubleClick += (s, e) => ShowFromTray();
                 _tray.BalloonTipClicked += (s, e) => ShowFromTray();
