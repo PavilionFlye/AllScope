@@ -12,6 +12,12 @@ namespace AllScope
         public string ThemeName, Accent, TextSize, FontFamily;
         public bool BoldText, ReducedMotion;
         public bool Applied;
+        /// <summary>Text size, font or bold changed: those need a restart (colours switch straight away).</summary>
+        public bool NeedsRestart { get { return TextSize != _origSize || FontFamily != _origFont || BoldText != _origBold; } }
+        readonly string _origSize, _origFont;
+        readonly bool _origBold;
+        DarkButton _apply;
+        Label _note;
 
         readonly ThemePicker _themes;
         readonly AccentPicker _accents;
@@ -23,6 +29,7 @@ namespace AllScope
         {
             ThemeName = s.ThemeName; Accent = s.Accent; TextSize = s.TextSize; FontFamily = s.FontFamily;
             BoldText = s.BoldText; ReducedMotion = s.ReducedMotion;
+            _origSize = TextSize; _origFont = FontFamily; _origBold = BoldText;
 
             Text = "AllScope – Appearance";
             AutoScaleMode = AutoScaleMode.None;
@@ -77,9 +84,11 @@ namespace AllScope
             Controls.Add(_preview);
             y += _preview.Height + Theme.S(14);
 
-            var note = new Label { Text = "AllScope restarts to apply it; monitoring carries on.", ForeColor = Theme.TextDim, Font = Theme.UiSmall, AutoSize = true, Location = new Point(pad, y + Theme.S(8)), BackColor = Theme.Panel };
+            var note = new Label { Text = "", ForeColor = Theme.TextDim, Font = Theme.UiSmall, AutoSize = true, Location = new Point(pad, y + Theme.S(2)), BackColor = Theme.Panel };
+            _note = note;
             Controls.Add(note);
-            var apply = new DarkButton("Apply and restart", true) { Size = new Size(Theme.S(160), Theme.S(34)) };
+            var apply = new DarkButton("Apply", true) { Size = new Size(Theme.S(160), Theme.S(34)) };
+            _apply = apply;
             var cancel = new DarkButton("Cancel") { Size = new Size(Theme.S(96), Theme.S(34)) };
             var reset = new DarkButton("Defaults") { Size = new Size(Theme.S(96), Theme.S(34)) };
             apply.Location = new Point(W - pad - apply.Width, y);
@@ -111,6 +120,12 @@ namespace AllScope
         new void Update()
         {
             _preview.Set(Palette.Find(ThemeName), Accent, FontFamily, Palette.TextScaleOf(TextSize), BoldText);
+            if (_apply == null) return;
+            _apply.Text = NeedsRestart ? "Apply and restart" : "Apply";
+            _apply.Invalidate();
+            _note.Text = NeedsRestart
+                ? "Text size and font changes restart AllScope. It picks up right where it left off."
+                : "Colours and motion change straight away.";
         }
 
         // ------------------------------------------------------------------ pickers and preview

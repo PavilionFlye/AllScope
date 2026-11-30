@@ -6,36 +6,35 @@ namespace MemScope.UI
     /// <summary>MemScope's colors, remapped to AllScope's dark palette for the Memory tab.</summary>
     internal static class Theme
     {
-        public static readonly Color Bg = AllScope.Theme.Panel;
-        public static readonly Color Panel = AllScope.Theme.Deep;
-        public static readonly Color Card = AllScope.Theme.Field;
-        public static readonly Color Border = AllScope.Theme.Border;
-        public static readonly Color Grid = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Border, 0.6f);
-        public static readonly Color Text = AllScope.Theme.Text;
-        public static readonly Color Muted = AllScope.Theme.TextDim;
-        public static readonly Color Accent = AllScope.Theme.Accent;
-        public static readonly Color InUse = AllScope.Theme.Accent;
-        public static readonly Color InUseFill = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Accent, 0.25f);
-        public static readonly Color Standby = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Border, 0.8f);
-        public static readonly Color Commit = Color.FromArgb(178, 140, 255);
-        public static readonly Color Limit = AllScope.Theme.TextFaint;
-        public static readonly Color Pressure = AllScope.Theme.Bad;
-        public static readonly Color Paging = AllScope.Theme.Warn;
-        public static readonly Color Good = AllScope.Theme.Good;
-        public static readonly Color Warn = AllScope.Theme.Warn;
-        public static readonly Color Bad = AllScope.Theme.Bad;
-        public static readonly Color Marker = Color.FromArgb(45, 212, 191);
-        public static readonly Color Header = AllScope.Theme.Text;
-        public static readonly Color Series = AllScope.Theme.Accent;
-        public static readonly Color SeriesFill = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Accent, 0.22f);
-        public static readonly Color Trend = AllScope.Theme.Bad;
-        public static readonly Color CaveatBg = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Warn, 0.14f);
-        public static readonly Color CaveatText = AllScope.Theme.Mix(AllScope.Theme.Warn, AllScope.Theme.Text, 0.3f);
-        public static readonly Color ErrorBg = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Bad, 0.15f);
-        public static readonly Color InfoBg = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Accent, 0.12f);
-        public static readonly Color HoverBg = AllScope.Theme.A(AllScope.Theme.PanelAlt, 245);
-        public static readonly Color GoodBg = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Good, 0.15f);
-
+        public static Color Bg { get { return AllScope.Theme.Panel; } }
+        public static Color Panel { get { return AllScope.Theme.Deep; } }
+        public static Color Card { get { return AllScope.Theme.Field; } }
+        public static Color Border { get { return AllScope.Theme.Border; } }
+        public static Color Grid { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Border, 0.6f); } }
+        public static Color Text { get { return AllScope.Theme.Text; } }
+        public static Color Muted { get { return AllScope.Theme.TextDim; } }
+        public static Color Accent { get { return AllScope.Theme.Accent; } }
+        public static Color InUse { get { return AllScope.Theme.Accent; } }
+        public static Color InUseFill { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Accent, 0.25f); } }
+        public static Color Standby { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Border, 0.8f); } }
+        public static Color Commit { get { return Color.FromArgb(178, 140, 255); } }
+        public static Color Limit { get { return AllScope.Theme.TextFaint; } }
+        public static Color Pressure { get { return AllScope.Theme.Bad; } }
+        public static Color Paging { get { return AllScope.Theme.Warn; } }
+        public static Color Good { get { return AllScope.Theme.Good; } }
+        public static Color Warn { get { return AllScope.Theme.Warn; } }
+        public static Color Bad { get { return AllScope.Theme.Bad; } }
+        public static Color Marker { get { return Color.FromArgb(45, 212, 191); } }
+        public static Color Header { get { return AllScope.Theme.Text; } }
+        public static Color Series { get { return AllScope.Theme.Accent; } }
+        public static Color SeriesFill { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Accent, 0.22f); } }
+        public static Color Trend { get { return AllScope.Theme.Bad; } }
+        public static Color CaveatBg { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Warn, 0.14f); } }
+        public static Color CaveatText { get { return AllScope.Theme.Mix(AllScope.Theme.Warn, AllScope.Theme.Text, 0.3f); } }
+        public static Color ErrorBg { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Bad, 0.15f); } }
+        public static Color InfoBg { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Accent, 0.12f); } }
+        public static Color HoverBg { get { return AllScope.Theme.A(AllScope.Theme.PanelAlt, 245); } }
+        public static Color GoodBg { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Good, 0.15f); } }
         public static Color Sev(Severity s)
         {
             switch (s)

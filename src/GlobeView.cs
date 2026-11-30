@@ -818,6 +818,16 @@ namespace AllScope
             if (_hover != null && !_pressed && !snapshot) DrawTooltip(g, sz);
         }
 
+        /// <summary>The colour theme changed: everything kept as a picture is drawn again.</summary>
+        public void ThemeChanged()
+        {
+            _baseKey = _backKey = null;
+            foreach (var b in _sprites.Values) b.Dispose();
+            _sprites.Clear();
+            DownloadButton.BackColor = Theme.PanelAlt;
+            Invalidate();
+        }
+
         /// <summary>Being dragged, flown or zoomed: thin lines are drawn without smoothing until it settles (several times faster).</summary>
         bool Moving { get { return _dragging || _fly >= 0 || Math.Abs(_targetScale - _scale) > 0.002f; } }
 

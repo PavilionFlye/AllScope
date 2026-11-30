@@ -6,31 +6,30 @@ namespace DropScope.UI
     /// <summary>DropScope's colors, remapped to AllScope's dark palette for the Connection tab.</summary>
     internal static class Theme
     {
-        public static readonly Color Bg = AllScope.Theme.Panel;
-        public static readonly Color LaneAlt = AllScope.Theme.RowAlt;
-        public static readonly Color Grid = AllScope.Theme.Border;
-        public static readonly Color Text = AllScope.Theme.Text;
-        public static readonly Color Muted = AllScope.Theme.TextDim;
-        public static readonly Color Accent = AllScope.Theme.Accent;
-        public static readonly Color Line = AllScope.Theme.Accent;
-        public static readonly Color Range = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Accent, 0.32f);
-        public static readonly Color Loss = AllScope.Theme.Bad;
-        public static readonly Color Spike = AllScope.Theme.Warn;
-        public static readonly Color Ignored = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.TextFaint, 0.5f);
-        public static readonly Color IgnoredLoss = AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Bad, 0.38f);
-        public static readonly Color Good = AllScope.Theme.Good;
-        public static readonly Color Warn = AllScope.Theme.Warn;
-        public static readonly Color Bad = AllScope.Theme.Bad;
-        public static readonly Color LinkUp = AllScope.Theme.Good;
-        public static readonly Color LinkSlow = Color.FromArgb(178, 120, 255);
-        public static readonly Color Missing = Color.FromArgb(96, 106, 122);
-        public static readonly Color Rx = Color.FromArgb(45, 212, 191);
-        public static readonly Color Tx = Color.FromArgb(251, 146, 60);
-        public static readonly Color Cpu = Color.FromArgb(167, 139, 250);
-        public static readonly Color Marker = Color.FromArgb(96, 165, 250);
-        public static readonly Color Header = AllScope.Theme.Text;
-        public static readonly Color HoverBg = AllScope.Theme.A(AllScope.Theme.PanelAlt, 245);
-
+        public static Color Bg { get { return AllScope.Theme.Panel; } }
+        public static Color LaneAlt { get { return AllScope.Theme.RowAlt; } }
+        public static Color Grid { get { return AllScope.Theme.Border; } }
+        public static Color Text { get { return AllScope.Theme.Text; } }
+        public static Color Muted { get { return AllScope.Theme.TextDim; } }
+        public static Color Accent { get { return AllScope.Theme.Accent; } }
+        public static Color Line { get { return AllScope.Theme.Accent; } }
+        public static Color Range { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Accent, 0.32f); } }
+        public static Color Loss { get { return AllScope.Theme.Bad; } }
+        public static Color Spike { get { return AllScope.Theme.Warn; } }
+        public static Color Ignored { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.TextFaint, 0.5f); } }
+        public static Color IgnoredLoss { get { return AllScope.Theme.Mix(AllScope.Theme.Panel, AllScope.Theme.Bad, 0.38f); } }
+        public static Color Good { get { return AllScope.Theme.Good; } }
+        public static Color Warn { get { return AllScope.Theme.Warn; } }
+        public static Color Bad { get { return AllScope.Theme.Bad; } }
+        public static Color LinkUp { get { return AllScope.Theme.Good; } }
+        public static Color LinkSlow { get { return Color.FromArgb(178, 120, 255); } }
+        public static Color Missing { get { return Color.FromArgb(96, 106, 122); } }
+        public static Color Rx { get { return Color.FromArgb(45, 212, 191); } }
+        public static Color Tx { get { return Color.FromArgb(251, 146, 60); } }
+        public static Color Cpu { get { return Color.FromArgb(167, 139, 250); } }
+        public static Color Marker { get { return Color.FromArgb(96, 165, 250); } }
+        public static Color Header { get { return AllScope.Theme.Text; } }
+        public static Color HoverBg { get { return AllScope.Theme.A(AllScope.Theme.PanelAlt, 245); } }
         public static Color Layer(FaultLayer l)
         {
             switch (l)

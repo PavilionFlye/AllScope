@@ -68,8 +68,7 @@ namespace AllScope
             Theme.BoldText = BoldText;
             Theme.ReducedMotion = ReducedMotion;
             Theme.ApplyPalette(Palette.Find(ThemeName), Accent);
-            if (Theme.IsLight)
-                foreach (var c in Categories.All) c.Color = Theme.Mix(c.Color, Color.Black, 0.32f);   // keep category colours readable on white
+            Categories.Tint(Theme.IsLight);   // keep category colours readable on white
             Theme.Init(dpi);
         }
 

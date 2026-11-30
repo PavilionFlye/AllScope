@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Net;
 using System.Text;
@@ -55,6 +56,15 @@ namespace AllScope
         };
 
         public static CategoryInfo Get(Category c) { return All[(int)c]; }
+
+        static Color[] _base;
+
+        /// <summary>Category colours for the theme: the bright originals on dark themes, darker ones that stay readable on white.</summary>
+        public static void Tint(bool light)
+        {
+            if (_base == null) _base = All.Select(c => c.Color).ToArray();
+            for (int i = 0; i < All.Length; i++) All[i].Color = light ? Theme.Mix(_base[i], Color.Black, 0.32f) : _base[i];
+        }
 
         /// <summary>What to tell people about a server: why AllScope itself went there, or what this kind of company does.</summary>
         public static string Explain(Classification c)

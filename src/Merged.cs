@@ -495,6 +495,13 @@ namespace AllScope
             if (_demo && Program.Arg("--list") != null) _mapMode.Selected = 2;
             if (_demo && Program.Arg("--globe") != null) _mapMode.Selected = 1;
             if (_demo && Program.Arg("--allapps") != null) SetAppFilter(2, 2);
+            if (_demo && Program.Arg("--switch-theme") != null)
+            {
+                // screenshots/testing of switching themes while running
+                var th = new Timer { Interval = 7000 };
+                th.Tick += (s2, e2) => { th.Stop(); th.Dispose(); ApplyThemeLive(Program.Arg("--switch-theme"), null, false); };
+                th.Start();
+            }
             if (_demo && Program.Arg("--traymenu") != null)
             {
                 var tm = new Timer { Interval = 6000 };
@@ -581,6 +588,11 @@ namespace AllScope
                 _settings.ThemeName = f.ThemeName; _settings.Accent = f.Accent; _settings.TextSize = f.TextSize;
                 _settings.FontFamily = f.FontFamily; _settings.BoldText = f.BoldText; _settings.ReducedMotion = f.ReducedMotion;
                 _settings.Save();
+                if (!f.NeedsRestart)
+                {
+                    try { ApplyThemeLive(f.ThemeName, f.Accent, f.ReducedMotion); return; }
+                    catch (Exception ex) { Log.Write("Live theme switch: " + ex); }   // fall back to restarting
+                }
                 try { Program.Restart(); }
                 catch (Exception ex) { DarkDialog.Info(this, "Couldn't restart", "Your new look is saved and will apply next time AllScope starts. (" + ex.Message + ")"); return; }
                 ExitApp();

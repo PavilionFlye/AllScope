@@ -213,11 +213,20 @@ namespace AllScope
             foreach (Control k in c.Controls) Hook(k);
         }
 
+        /// <summary>After switching between a light and a dark theme: Windows' scrollbars follow.</summary>
+        public static void RethemeScrollbars(Control root)
+        {
+            if (_noTheme || root == null) return;
+            ApplyTheme(root);
+            foreach (Control k in root.Controls) RethemeScrollbars(k);
+        }
+
         static void ApplyTheme(Control c)
         {
             if (_noTheme) return;
             if (!(c is ScrollBar || c is TextBoxBase || c is ListBox || c is ListView || c is DataGridView || c is ScrollableControl && ((ScrollableControl)c).AutoScroll)) return;
-            try { SetWindowTheme(c.Handle, "DarkMode_Explorer", null); }
+            if (!c.IsHandleCreated) return;
+            try { SetWindowTheme(c.Handle, Theme.IsLight ? "Explorer" : "DarkMode_Explorer", null); }
             catch (DllNotFoundException) { _noTheme = true; }
             catch (EntryPointNotFoundException) { _noTheme = true; }
             catch { }
