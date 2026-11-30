@@ -8,7 +8,7 @@ static class ReportTest {
     var snap = ViewModel.Build(m, s, up, down);
     foreach (var av in snap.Apps) if (av.App.Name == "Idle Farm Tycoon") Console.WriteLine(Report.TextSummary(av, TimeSpan.FromMinutes(42)));
     Console.WriteLine(Report.TextSummaryAll(snap, TimeSpan.FromMinutes(42)));
-    File.WriteAllText("/tmp/report.html", Report.Html(snap, TimeSpan.FromMinutes(42), true));
+    File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "report.html"), Report.Html(snap, TimeSpan.FromMinutes(42), true));
     demo.Dispose(); m.Dispose(); return 0;
   }
 }

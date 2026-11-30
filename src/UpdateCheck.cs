@@ -141,7 +141,7 @@ namespace AllScope
 
         void StartUpdateChecks()
         {
-            _header.Update.Click += (s, e) => UpdateMenu();
+            _header.UpdateButton.Click += (s, e) => UpdateMenu();
             if (_demo)
             {
                 if (Program.Arg("--update") != null) { _update = new UpdateCheck.Release { Version = new Version(9, 9, 0), Tag = "v9.9.0", Url = UpdateCheck.RepoUrl + "/releases" }; ShowUpdate(); }
@@ -176,8 +176,8 @@ namespace AllScope
 
         void ShowUpdate()
         {
-            _header.Update.Text = (_update.Version != null ? _update.Version.ToString(3) : _update.Tag) + " is out";
-            _header.Update.On = true; _header.Update.OnColor = Theme.Good;
+            _header.UpdateButton.Text = (_update.Version != null ? _update.Version.ToString(3) : _update.Tag) + " is out";
+            _header.UpdateButton.On = true; _header.UpdateButton.OnColor = Theme.Good;
             _header.UpdateShown = true;
         }
 
@@ -188,7 +188,7 @@ namespace AllScope
             m.Items.Add(DarkMenus.Item("See what's new and download " + _update.Tag, () => Shell(_update.Url)));
             m.Items.Add(DarkMenus.Item("Remind me later", () => { _header.UpdateShown = false; }));
             m.Items.Add(DarkMenus.Item("Skip this version", () => { _settings.SkipVersion = _update.Tag; _settings.Save(); _header.UpdateShown = false; }));
-            m.Show(_header.Update, new Point(0, _header.Update.Height + Theme.S(4)));
+            m.Show(_header.UpdateButton, new Point(0, _header.UpdateButton.Height + Theme.S(4)));
         }
 
         void ReportProblem()

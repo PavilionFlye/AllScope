@@ -366,6 +366,12 @@ namespace AllScope
 
         static string Q(string s) { return "'" + (s ?? "").Replace("'", "''") + "'"; }
 
+        /// <summary>RunVisibleScript for changes to drivers or Windows: makes a System Restore point first (Options can turn that off).</summary>
+        string RunChangeScript(string title, string script, string restoreWhat)
+        {
+            return RunVisibleScript(title, (_settings.RestorePoints && !string.IsNullOrEmpty(restoreWhat) ? RestorePoint.Script(restoreWhat) : "") + script, true);
+        }
+
         void DiskUninstall(SpaceItem it)
         {
             if (DemoNote()) return;
@@ -514,7 +520,7 @@ namespace AllScope
                 }
             }
             sb.AppendLine("Write-Host ''; Write-Host 'Done. Press Scan again in AllScope to see the space you got back.' -ForegroundColor Green");
-            string err = RunVisibleScript("Cleaning up Windows' leftovers", sb.ToString(), true);
+            string err = RunChangeScript("Cleaning up Windows' leftovers", sb.ToString(), "before cleaning up Windows files");
             if (!string.IsNullOrEmpty(err)) DarkDialog.Info(this, "Couldn't start PowerShell", err);
         }
 

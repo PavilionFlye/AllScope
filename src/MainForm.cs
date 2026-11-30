@@ -304,7 +304,7 @@ namespace AllScope
             return it;
         }
 
-        ToolStripMenuItem _optIncoming, _optOwners, _optNotify, _optTray, _optKeepClosed, _optUpdates;
+        ToolStripMenuItem _optIncoming, _optOwners, _optNotify, _optTray, _optKeepClosed, _optUpdates, _optRestore;
 
         void BuildMenus()
         {
@@ -314,10 +314,11 @@ namespace AllScope
             _optNotify = Item("Notify me about new trackers when minimized", (s, e) => { _settings.Notify = !_settings.Notify; ApplySettingsToUi(); _settings.Save(); });
             _optKeepClosed = Item("Show apps after they close (history)", (s, e) => SetAppFilter(_settings.AppKind, _settings.AppState == 0 ? 2 : 0));
             _optTray = Item("Keep watching in the tray when I close the window", (s, e) => { _settings.CloseToTray = !_settings.CloseToTray; ApplySettingsToUi(); _settings.Save(); });
+            _optRestore = Item("Make a System Restore point before changing drivers or Windows files", (s, e) => { _settings.RestorePoints = !_settings.RestorePoints; ApplySettingsToUi(); _settings.Save(); });
             _optUpdates = Item("Tell me when a new version is out (asks GitHub once a day)", (s, e) => { _settings.UpdateChecks = !_settings.UpdateChecks; ApplySettingsToUi(); _settings.Save(); });
             _optionsMenu.Items.AddRange(new ToolStripItem[]
             {
-                _optIncoming, _optKeepClosed, _optOwners, _optNotify, _optTray, _optUpdates,
+                _optIncoming, _optKeepClosed, _optOwners, _optNotify, _optTray, _optUpdates, _optRestore,
                 new ToolStripSeparator(),
                 Item("Appearance (themes, text size, font)...", (s, e) => ShowAppearance()),
                 Item("Blocks & changes", (s, e) => ShowTab(TabStrip.Blocks)),
@@ -348,6 +349,7 @@ namespace AllScope
             _optNotify.Checked = _settings.Notify;
             _optTray.Checked = _settings.CloseToTray;
             _optUpdates.Checked = _settings.UpdateChecks;
+            _optRestore.Checked = _settings.RestorePoints;
             _optKeepClosed.Checked = _settings.KeepClosedApps;
             _radar.ShowInbound = _settings.ShowIncoming;
             _header.Filter.On = _settings.GamesOnly;

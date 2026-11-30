@@ -249,7 +249,7 @@ namespace AllScope
         void LoadDrivers()
         {
             if (_drivers != null || _drvLoading) return;
-            if (_demo) { _drivers = DriverScan.Demo(); _board = "Contoso B650 GAMING"; _pcMaker = "Contoso"; RefreshDriversView(); return; }
+            if (_demo) { _drivers = DriverScan.Demo(); _board = "Contoso B650 GAMING"; _pcMaker = "Contoso"; _problems = DriverHealth.DemoProblems(); _packages = DriverHealth.DemoPackages(); _adapterPower = AdapterHealth.Demo(); RefreshDriversView(); return; }
             _drvLoading = true;
             RefreshDriversView();
             Task.Run(() =>
@@ -257,6 +257,7 @@ namespace AllScope
                 List<DriverInfo> d = null; string err = null, board = null;
                 string maker = null;
                 try { d = DriverScan.Installed(); board = DriverScan.Board(); maker = DriverScan.PcMaker(); } catch (Exception ex) { err = ex.Message; }
+                LoadDriverHealth();
                 try { BeginInvoke((Action)(() => { _drvLoading = false; _drivers = d ?? new List<DriverInfo>(); _drvError = err; _board = board; _pcMaker = maker; RefreshDriversView(); })); } catch { }
             });
         }
@@ -326,6 +327,13 @@ namespace AllScope
             var th = new System.Threading.Thread(() =>
             {
                 bool reboot = false; string err = null;
+                if (_settings.RestorePoints)
+                {
+                    _drvProgress = "Making a System Restore point first…"; try { BeginInvoke((Action)RefreshDriversView); } catch { }
+                    string rp = RestorePoint.TryCreate("before driver updates");
+                    _drvProgress = rp == null ? "Restore point made. Starting…" : "No restore point (" + rp + "). Starting…";
+                    try { BeginInvoke((Action)RefreshDriversView); } catch { }
+                }
                 try { reboot = DriverScan.Install(list, m => { _drvProgress = m; try { BeginInvoke((Action)RefreshDriversView); } catch { } }); }
                 catch (Exception ex) { err = (ex.InnerException ?? ex).Message; }
                 try
@@ -466,7 +474,7 @@ namespace AllScope
                 sb.AppendLine("winget install --id " + wingetId + " -e --accept-source-agreements --accept-package-agreements --silent");
             }
             sb.AppendLine(script);
-            string err = RunVisibleScript(name, sb.ToString(), true);
+            string err = RunChangeScript(name, sb.ToString(), "before " + name + " updates");
             if (!string.IsNullOrEmpty(err)) DarkDialog.Info(this, "Couldn't start PowerShell", err);
         }
 
@@ -495,7 +503,7 @@ namespace AllScope
                     });
                 }
 
-            if (_drivers != null) AddVendorUpdaters(items);
+            if (_drivers != null) { AddDriverHealth(items); AddVendorUpdaters(items); }
 
             if (_drivers == null)
             {

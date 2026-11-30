@@ -112,6 +112,8 @@ namespace AllScope
         public readonly List<string> UserPresets = new List<string>();
         public readonly HashSet<int> MicFilters = new HashSet<int> { 0 };
         public bool UpdateChecks = true;
+        public bool RestorePoints = true;
+        public readonly List<string> AdapterUndo = new List<string>();   // "adapter|keyword|display|old value" to put back
         public long LastUpdateCheck;
         public string SkipVersion;
         public bool FileWatchOn;
@@ -170,6 +172,8 @@ namespace AllScope
                         case "HomeHidden": if (v.Length > 0) s.HomeHidden.Add(v); break;
                         case "FileWatchOn": s.FileWatchOn = v == "1"; break;
                         case "UpdateChecks": s.UpdateChecks = v != "0"; break;
+                        case "RestorePoints": s.RestorePoints = v != "0"; break;
+                        case "AdapterUndo": if (v.Length > 0) s.AdapterUndo.Add(v); break;
                         case "LastUpdateCheck": long.TryParse(v, out s.LastUpdateCheck); break;
                         case "SkipVersion": s.SkipVersion = v.Length > 0 ? v : null; break;
                         case "FileWatchPrev": s.FileWatchPrev = v.Length > 0 ? v : null; break;
@@ -248,6 +252,8 @@ namespace AllScope
                 foreach (var g in HomeHidden) sb.AppendLine("HomeHidden=" + g);
                 sb.AppendLine("FileWatchOn=" + (FileWatchOn ? "1" : "0"));
                 sb.AppendLine("UpdateChecks=" + (UpdateChecks ? "1" : "0"));
+                sb.AppendLine("RestorePoints=" + (RestorePoints ? "1" : "0"));
+                foreach (var a in AdapterUndo) sb.AppendLine("AdapterUndo=" + a);
                 sb.AppendLine("LastUpdateCheck=" + LastUpdateCheck);
                 if (SkipVersion != null) sb.AppendLine("SkipVersion=" + SkipVersion);
                 if (FileWatchPrev != null) sb.AppendLine("FileWatchPrev=" + FileWatchPrev);
