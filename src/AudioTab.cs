@@ -124,6 +124,84 @@ namespace AllScope
             return ip != null ? Path.Combine(ip, "config") : null;
         }
 
+        internal enum ApoState { Unknown, Active, NotOnDevice, EnhancementsOff }
+
+        const string DisableSysFx = "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5";   // Windows' "Audio enhancements" switch (1 = off)
+        static readonly Dictionary<string, bool> _eapoClsid = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Whether Equalizer APO actually runs on a device: it has to be installed on that device (its Configurator
+        /// does that per device), and Windows' "Audio enhancements" must be on for it, or Windows skips every
+        /// effect, Equalizer APO included. Read from the registry; changes nothing.
+        /// </summary>
+        public static ApoState DeviceState(string guid, bool capture)
+        {
+            if (string.IsNullOrEmpty(guid)) return ApoState.Unknown;
+            try
+            {
+                using (var hk = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (var dev = hk.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\" + (capture ? "Capture" : "Render") + "\\" + guid))
+                {
+                    if (dev == null) return ApoState.Unknown;
+                    bool eapo = false, off = false;
+                    foreach (var sub in new[] { "FxProperties", "Properties" })
+                        using (var k = dev.OpenSubKey(sub))
+                        {
+                            if (k == null) continue;
+                            foreach (var name in k.GetValueNames())
+                            {
+                                var v = k.GetValue(name);
+                                if (name.Equals(DisableSysFx, StringComparison.OrdinalIgnoreCase)) { try { if (Convert.ToInt32(v) == 1) off = true; } catch { } }
+                                if (sub != "FxProperties") continue;
+                                var arr = v as string[] ?? (v is string ? new[] { (string)v } : new string[0]);
+                                foreach (var x in arr) if (IsEapo(hk, x)) eapo = true;
+                            }
+                        }
+                    // Equalizer APO keeps what it replaced on each device it's installed on, to put back on uninstall
+                    using (var child = hk.OpenSubKey(@"SOFTWARE\EqualizerAPO\Child APOs\" + guid)) if (child != null) eapo = true;
+                    if (!eapo) return ApoState.NotOnDevice;
+                    return off ? ApoState.EnhancementsOff : ApoState.Active;
+                }
+            }
+            catch { return ApoState.Unknown; }
+        }
+
+        static bool IsEapo(RegistryKey hklm, string clsid)
+        {
+            if (string.IsNullOrEmpty(clsid) || clsid[0] != '{' || clsid.Length < 38) return false;
+            clsid = clsid.Substring(0, 38);
+            bool yes;
+            lock (_eapoClsid)
+                if (_eapoClsid.TryGetValue(clsid, out yes)) return yes;
+            yes = false;
+            try
+            {
+                using (var k = hklm.OpenSubKey(@"SOFTWARE\Classes\CLSID\" + clsid + @"\InprocServer32"))
+                {
+                    var dll = k != null ? k.GetValue(null) as string : null;
+                    yes = dll != null && dll.IndexOf("EqualizerAPO", StringComparison.OrdinalIgnoreCase) >= 0;
+                }
+            }
+            catch { }
+            lock (_eapoClsid) _eapoClsid[clsid] = yes;
+            return yes;
+        }
+
+        /// <summary>Turns Windows' "Audio enhancements" back on for a device (admin; takes effect when audio restarts).</summary>
+        public static bool EnableEnhancements(string guid, bool capture)
+        {
+            bool changed = false;
+            using (var hk = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                foreach (var sub in new[] { "FxProperties", "Properties" })
+                    using (var k = hk.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\" + (capture ? "Capture" : "Render") + "\\" + guid + "\\" + sub, true))
+                    {
+                        if (k == null || k.GetValue(DisableSysFx) == null) continue;
+                        k.SetValue(DisableSysFx, 0, RegistryValueKind.DWord);
+                        changed = true;
+                    }
+            return changed;
+        }
+
         public static List<AudioDevice> Devices()
         {
             var list = new List<AudioDevice>();
@@ -492,6 +570,10 @@ namespace AllScope
         public readonly FlatButton InOn = new FlatButton("Mic chain: off") { Glyph = "dot" };
         public readonly FlatButton InDevice = new FlatButton("Input: …") { Glyph = "filter" };
         public readonly FlatButton Talk = new FlatButton("Talkback: off") { Glyph = "dot" };
+        public readonly FlatButton MicStrength = new FlatButton("Strength: Normal ▾") { Glyph = "filter" };
+        /// <summary>Whether the mic chain is really being applied, and what to do if not (clickable when there's a fix).</summary>
+        public readonly Label MicStatus = new Label { Dock = DockStyle.Top, Height = 40, BackColor = Color.Transparent, Padding = new Padding(4, 2, 0, 0) };
+        public Action MicFix;
         public readonly CheckBox[] MicChecks;
         public static readonly string[] MicNames = { "Cut rumble (high-pass 80 Hz)", "Less boom (−3 dB ~200 Hz)", "Less mud (−2 dB ~400 Hz)", "More clarity (+3 dB ~4.5 kHz)", "Tame harshness / esses (−2 dB ~7.5 kHz)", "Air (+2 dB above 10 kHz)" };
         public readonly Label Tips = new Label { ForeColor = Theme.TextDim, BackColor = Color.Transparent };
@@ -545,12 +627,17 @@ namespace AllScope
             var micPanel = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Theme.S(34), BackColor = Theme.Panel, Padding = new Padding(Theme.S(4), 0, 0, 0) };
             MicChecks = MicNames.Select(n => new CheckBox { Text = n, AutoSize = true, ForeColor = Theme.Text, Font = Theme.UiSmall, BackColor = Theme.Panel, Margin = new Padding(0, Theme.S(4), Theme.S(18), Theme.S(4)) }).ToArray();
             foreach (var c in MicChecks) micPanel.Controls.Add(c);
+            MicStrength.Height = Theme.S(26); MicStrength.Width = MicStrength.PreferredWidth() + Theme.S(30); MicStrength.BackColor = Theme.Panel;
+            MicStrength.Margin = new Padding(0, Theme.S(1), Theme.S(8), Theme.S(1));
+            micPanel.Controls.Add(MicStrength);
             Tips.Dock = DockStyle.Fill; Tips.Font = Theme.UiSmall; Tips.Padding = new Padding(Theme.S(4), Theme.S(6), 0, 0);
 
             // bottom: mic controls + tips on the left, the mic analyzer on the right
             var bottom = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Panel };
             var left = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Panel };
-            left.Controls.Add(Tips); left.Controls.Add(micPanel); left.Controls.Add(MicBar);
+            MicStatus.Font = Theme.UiSmall;
+            MicStatus.Click += (s, e) => { if (MicFix != null) MicFix(); };
+            left.Controls.Add(Tips); left.Controls.Add(MicStatus); left.Controls.Add(micPanel); left.Controls.Add(MicBar);
             var scopeHost = new Panel { Dock = DockStyle.Right, Width = Theme.S(560), BackColor = Theme.Panel, Padding = new Padding(Theme.S(14), 0, 0, 0) };
             ScopeBar = new ButtonRow { Dock = DockStyle.Top, Height = Theme.S(44) };
             ScopeBar.AddLeft(new Label { Text = "MIC ANALYZER", Font = Theme.TinyBold, ForeColor = Theme.TextDim, AutoSize = true, BackColor = Color.Transparent });
@@ -566,12 +653,30 @@ namespace AllScope
                 mid.Height = Math.Max(Theme.S(22 + 5 * 50 + 8), Math.Min(Theme.S(440), (int)(body.Height * 0.38)));
                 fx.Width = Math.Max(Theme.S(300), Math.Min(Theme.S(460), body.Width / 3));
                 scopeHost.Width = Math.Max(Theme.S(420), (int)((body.ClientSize.Width - body.Padding.Horizontal) * 0.46));
-                int mh = micPanel.GetPreferredSize(new Size(Math.Max(1, body.ClientSize.Width - body.Padding.Horizontal - scopeHost.Width), 0)).Height;
+                int lw = Math.Max(1, body.ClientSize.Width - body.Padding.Horizontal - scopeHost.Width);
+                int mh = micPanel.GetPreferredSize(new Size(lw, 0)).Height;
                 if (mh > 0 && micPanel.Height != mh + Theme.S(4)) micPanel.Height = mh + Theme.S(4);
+                FitMicStatus(lw);
             };
             _card.Controls.Add(body);
             _card.Controls.Add(Bar);
             Controls.Add(_card);
+        }
+
+        public void SetMicStatus(string text, Color color, Action fix)
+        {
+            MicFix = fix;
+            MicStatus.Cursor = fix != null ? Cursors.Hand : Cursors.Default;
+            if (MicStatus.Text != text) MicStatus.Text = text;
+            MicStatus.ForeColor = color;
+            FitMicStatus(MicStatus.Width);
+        }
+
+        void FitMicStatus(int width)
+        {
+            if (width <= 0) return;
+            int h = TextRenderer.MeasureText(MicStatus.Text + " ", MicStatus.Font, new Size(Math.Max(50, width - Theme.S(8)), 0), TextFormatFlags.WordBreak).Height + Theme.S(8);
+            if (MicStatus.Height != h) MicStatus.Height = h;
         }
 
         public void SetStatus(string t, Color c) { if (_status.Text != t) { _status.Text = t; Bar.Relayout(); } _status.ForeColor = c; }
@@ -646,6 +751,117 @@ namespace AllScope
             new[] { new EqFilter { Type = "HSC", Fc = 10000, Gain = 2, Q = 0.71 } },
         };
 
+        static readonly string[] StrengthNames = { "Subtle", "Normal", "Strong" };
+        static readonly double[] StrengthScale = { 0.6, 1.0, 2.0 };
+        static readonly string[] MicBaseNames = { "Cut rumble", "Less boom", "Less mud", "More clarity", "Tame harshness / esses", "Air" };
+
+        double MicScale { get { return StrengthScale[Math.Max(0, Math.Min(2, _settings.MicStrength))]; } }
+
+        /// <summary>The mic filters at the chosen strength (the rumble cut stays as it is; only boosts and cuts scale).</summary>
+        IEnumerable<EqFilter> MicChain(int k)
+        {
+            double s = MicScale;
+            foreach (var f in MicFilters[k])
+                yield return new EqFilter { Type = f.Type, Fc = f.Fc, Q = f.Q, Gain = f.Gain * s };
+        }
+
+        /// <summary>"Less boom (−3 dB ~200 Hz)", with the dB the current strength really uses.</summary>
+        string MicLabel(int k)
+        {
+            var f = MicChain(k).First();
+            string hz = f.Fc >= 1000 ? (f.Fc / 1000).ToString("0.#", CultureInfo.InvariantCulture) + " kHz" : f.Fc.ToString("0") + " Hz";
+            if (f.Type == "HP") return MicBaseNames[k] + " (high-pass " + hz + ")";
+            string db = (f.Gain > 0 ? "+" : "−") + Math.Abs(f.Gain).ToString("0.#", CultureInfo.InvariantCulture) + " dB";
+            return MicBaseNames[k] + " (" + db + (f.Type == "HSC" ? " above " : " ~") + hz + ")";
+        }
+
+        void MicStrengthMenu()
+        {
+            var m = DarkMenus.New();
+            string[] help = { "half as much: barely there", "the default", "twice as much: easy to hear, can sound processed" };
+            for (int i = 0; i < 3; i++)
+            {
+                int k = i;
+                var it = DarkMenus.Item(StrengthNames[i] + "   (" + help[i] + ")", () => { _settings.MicStrength = k; _settings.Save(); QueueAudioWrite(); RefreshAudioView(); });
+                it.Checked = _settings.MicStrength == i;
+                m.Items.Add(it);
+            }
+            m.Show(_audioView.MicStrength, new Point(0, _audioView.MicStrength.Height));
+        }
+
+        // whether Equalizer APO really runs on the chosen mic/output (registry reads, cached for a few seconds)
+        EqApo.ApoState _micState, _outState;
+        string _stateKey;
+        DateTime _stateAt;
+
+        void CheckApoStates()
+        {
+            string key = _settings.EqInDevice + "|" + _settings.EqOutDevice;
+            if (key == _stateKey && (DateTime.UtcNow - _stateAt).TotalSeconds < 5) return;
+            _stateKey = key; _stateAt = DateTime.UtcNow;
+            _micState = _demo ? EqApo.ApoState.Active : EqApo.DeviceState(_settings.EqInDevice, true);
+            _outState = _demo ? EqApo.ApoState.Active : EqApo.DeviceState(_settings.EqOutDevice, false);
+        }
+
+        void OpenApoConfigurator()
+        {
+            string ip = EqApo.InstallPath();
+            string exe = ip != null ? Path.Combine(ip, "Configurator.exe") : null;
+            if (exe == null || !File.Exists(exe)) { DarkDialog.Info(this, "Configurator not found", "Equalizer APO's Configurator.exe wasn't found. Reinstalling Equalizer APO puts it back."); return; }
+            try { System.Diagnostics.Process.Start(exe); } catch (Exception ex) { DarkDialog.Info(this, "Couldn't open the Configurator", ex.Message); }
+        }
+
+        void TurnOnEnhancements(string guid, bool capture, string name)
+        {
+            if (!DarkDialog.Confirm(this, "Turn audio enhancements on for " + name + "?",
+                "Windows has \"Audio enhancements\" turned off for this device, and that switches off every effect on it, Equalizer APO included.\n\n" +
+                "AllScope will turn them back on and restart Windows' audio service. Sound cuts out for a second or two, and apps that are using audio may need a moment to pick it up again.",
+                null, "Turn on and restart audio", Theme.Accent)) return;
+            try
+            {
+                if (!EqApo.EnableEnhancements(guid, capture)) throw new Exception("the setting wasn't where AllScope expected it");
+                string err;
+                DriverHealth.PowerShell("Restart-Service -Name Audiosrv -Force", 30000, out err);
+                _stateKey = null;
+                RefreshAudioView();
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Enable enhancements: " + ex.Message);
+                DarkDialog.Info(this, "Couldn't change it from here", "Windows didn't let AllScope change this (" + ex.Message + "). You can do it yourself: Sound settings > " + name + " > Audio enhancements: Device default effects. The Recording tab of the classic Sound panel opens next.");
+                try { System.Diagnostics.Process.Start("control.exe", "mmsys.cpl,,1"); } catch { }
+            }
+        }
+
+        /// <summary>The line under the mic effects: is the chain really doing something, and if not, why (and a fix).</summary>
+        void UpdateMicStatus(bool installed)
+        {
+            var v = _audioView;
+            var inDev = _audioDevices.FirstOrDefault(d => d.Guid == _settings.EqInDevice);
+            string name = inDev != null ? inDev.Name : "your mic";
+            if (!installed) { v.SetMicStatus("Install Equalizer APO first (button at the top). It's what applies these effects.", Theme.TextDim, null); return; }
+            if (!_settings.EqInOn) { v.SetMicStatus("The mic chain is off, so the ticks above don't change anything yet. Turn it on with \"Mic chain\".", Theme.TextDim, null); return; }
+            if (_settings.MicFilters.Count == 0) { v.SetMicStatus("Nothing is ticked, so the chain is on but leaves your voice as it is.", Theme.TextDim, null); return; }
+            CheckApoStates();
+            string guid = _settings.EqInDevice;
+            switch (_micState)
+            {
+                case EqApo.ApoState.NotOnDevice:
+                    v.SetMicStatus("Not applied: Equalizer APO isn't set up on " + name + ", so Windows never runs it there. Click here to open its Configurator, tick " + name + " under Capture devices, OK, then restart Windows.", Theme.Warn, OpenApoConfigurator);
+                    break;
+                case EqApo.ApoState.EnhancementsOff:
+                    v.SetMicStatus("Not applied: Windows has \"Audio enhancements\" turned off for " + name + ", which switches Equalizer APO off on it. Click here to turn them back on.", Theme.Warn, () => TurnOnEnhancements(guid, true, name));
+                    break;
+                case EqApo.ApoState.Active:
+                    v.SetMicStatus("Working: Equalizer APO is processing " + name + ". Apps hear the changed voice, except ones that take the mic in exclusive mode or through ASIO. " +
+                        (_settings.MicStrength == 2 ? "" : "The changes are gentle on purpose; Strength: Strong makes them easy to hear, and Compare in the analyzer shows the difference."), Theme.Good, null);
+                    break;
+                default:
+                    v.SetMicStatus("Couldn't check whether Equalizer APO is active on " + name + ". If nothing changes, open \"Equalizer APO devices\" and make sure it's ticked under Capture devices.", Theme.TextDim, OpenApoConfigurator);
+                    break;
+            }
+        }
+
         IEnumerable<SoundPreset> AllPresets() { return SoundPreset.BuiltIn.Concat(_settings.UserPresets.Select(SoundPreset.Parse).Where(p => p != null)); }
 
         void BuildAudioTab()
@@ -663,6 +879,7 @@ namespace AllScope
             v.Power.Click += (s, e) => { if (!AudioReady()) return; _settings.EqOutOn = !_settings.EqOutOn; QueueAudioWrite(); RefreshAudioView(); };
             v.Preset.Click += (s, e) => PresetMenu();
             v.InOn.Click += (s, e) => { if (!AudioReady()) return; _settings.EqInOn = !_settings.EqInOn; QueueAudioWrite(); RefreshAudioView(); };
+            v.MicStrength.Click += (s, e) => MicStrengthMenu();
             v.OutDevice.Click += (s, e) => PickAudioDevice(v.OutDevice, false);
             v.InDevice.Click += (s, e) => PickAudioDevice(v.InDevice, true);
             v.Talk.Click += (s, e) => ToggleTalkback();
@@ -714,7 +931,7 @@ namespace AllScope
                 "Tips\n" +
                 "• Equalizer APO only changes devices you tick in its Configurator (\"Equalizer APO devices\" above): tick the output you listen on and the mic you use.\n" +
                 "• Talkback plays your mic, with the chain above, into your headphones so you hear changes as you make them. Use headphones: speakers will feed back.\n" +
-                "• The mic changes are small on purpose (2-3 dB), so they're easier to see than hear. Mic analyzer: talk, press Compare, tick or untick a filter, keep talking: the yellow strip shows how much each frequency moved, the dashed line what the filter should do.\n" +
+                "• The mic changes are small on purpose (2-3 dB at Normal strength), so they're easier to see than hear; Strength: Strong doubles them. Mic analyzer: talk, press Compare, tick or untick a filter, keep talking: the yellow strip shows how much each frequency moved, the dashed line what the filter should do.\n" +
                 "• Set your mic gain so loud speech peaks around −12 dB (the meter stays out of the red). Quiet dynamic mics often use an inline booster (Cloudlifter, FetHead); those need 48V phantom power switched on.\n" +
                 "• Level: \"Loud\" (default) keeps boosts louder like FxSound. FxSound also has a built-in limiter that stops the loudest moments from crackling; Equalizer APO doesn't, so if a loud song crackles pick \"Balanced\" or lower the boosts.\n" +
                 "• High-impedance headphones (250 Ω and up) need a strong headphone output; if they sound thin or quiet at full volume, the output may be the limit, not the EQ.";
@@ -996,7 +1213,7 @@ namespace AllScope
                 if (_settings.EqInOn && !string.IsNullOrEmpty(_settings.EqInDevice))
                 {
                     sb.AppendLine("Device: " + _settings.EqInDevice);
-                    foreach (int k in _settings.MicFilters.Where(x => x >= 0 && x < MicFilters.Length).OrderBy(x => x)) foreach (var f in MicFilters[k]) sb.AppendLine(f.ToApo());
+                    foreach (int k in _settings.MicFilters.Where(x => x >= 0 && x < MicFilters.Length).OrderBy(x => x)) foreach (var f in MicChain(k)) sb.AppendLine(f.ToApo());
                 }
                 sb.AppendLine("Device: all");
                 File.WriteAllText(Path.Combine(dir, "AllScope.txt"), sb.ToString());
@@ -1032,7 +1249,7 @@ namespace AllScope
         {
             if (!_settings.EqInOn) return 0;
             double d = 0;
-            foreach (int k in _settings.MicFilters) if (k >= 0 && k < MicFilters.Length) foreach (var flt in MicFilters[k]) d += flt.DbAt(f);
+            foreach (int k in _settings.MicFilters) if (k >= 0 && k < MicFilters.Length) foreach (var flt in MicChain(k)) d += flt.DbAt(f);
             return d;
         }
 
@@ -1109,6 +1326,10 @@ namespace AllScope
             v.Preset.Text = "Preset: " + (_settings.EqPreset ?? "Flat") + " ▾";
             v.InOn.Text = "Mic chain: " + (_settings.EqInOn ? "on" : "off"); v.InOn.On = _settings.EqInOn; v.InOn.OnColor = Theme.Good;
             v.Talk.Text = "Talkback: " + (_talk != null ? "on" : "off"); v.Talk.On = _talk != null; v.Talk.OnColor = Theme.Warn;
+            v.MicStrength.Text = "Strength: " + StrengthNames[Math.Max(0, Math.Min(2, _settings.MicStrength))] + " ▾";
+            v.MicStrength.Width = v.MicStrength.PreferredWidth() + Theme.S(10);
+            for (int i = 0; i < v.MicChecks.Length && i < MicFilters.Length; i++) { string t = MicLabel(i); if (v.MicChecks[i].Text != t) v.MicChecks[i].Text = t; }
+            UpdateMicStatus(installed);
             v.Meter.Visible = _talk != null;
             v.OutDevice.Text = "Output: " + (outDev != null ? outDev.Display : "pick one");
             v.InDevice.Text = "Input: " + (inDev != null ? inDev.Display : "pick one");
@@ -1119,10 +1340,12 @@ namespace AllScope
             v.Curve.Enabled2 = _settings.EqOutOn;
             foreach (var sl in new[] { v.Clarity, v.Bass, v.Loudness, v.Stereo, v.Boost }) { sl.Active = _settings.EqOutOn; sl.Invalidate(); }
             v.Curve.Invalidate();
-            foreach (var b in new[] { v.Power, v.Preset, v.InOn, v.Talk, v.OutDevice, v.InDevice, v.Correction, v.Level }) b.Invalidate();
+            foreach (var b in new[] { v.Power, v.Preset, v.InOn, v.Talk, v.OutDevice, v.InDevice, v.Correction, v.Level, v.MicStrength }) b.Invalidate();
             v.Bar.Relayout(); v.MicBar.Relayout(); v.EqBar.Relayout();
             if (!installed) v.SetStatus("Equalizer APO isn't installed yet (the free audio component that does the processing)", Theme.Warn);
             else if (_audioError != null) v.SetStatus("Couldn't write the settings: " + _audioError, Theme.Bad);
+            else if (_settings.EqOutOn && _outState == EqApo.ApoState.NotOnDevice) v.SetStatus("Not applied: Equalizer APO isn't set up on " + (outDev != null ? outDev.Name : "this output") + ". Open \"Equalizer APO devices\" and tick it under Playback devices.", Theme.Warn);
+            else if (_settings.EqOutOn && _outState == EqApo.ApoState.EnhancementsOff) v.SetStatus("Not applied: Windows has audio enhancements turned off for " + (outDev != null ? outDev.Name : "this output") + " (Sound settings > the device > Audio enhancements).", Theme.Warn);
             else v.SetStatus(_demo ? "demo: nothing is changed" : "", Theme.TextDim);
         }
     }

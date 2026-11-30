@@ -110,6 +110,7 @@ namespace AllScope
         public int EqLevelMode;
         public readonly List<string> UserPresets = new List<string>();
         public readonly HashSet<int> MicFilters = new HashSet<int> { 0 };
+        public int MicStrength = 1;        // 0 subtle, 1 normal, 2 strong
         public bool UpdateChecks = true;
         public bool RestorePoints = true;
         public readonly List<string> AdapterUndo = new List<string>();   // "adapter|keyword|display|old value" to put back
@@ -209,6 +210,7 @@ namespace AllScope
                             }
                             break;
                         case "UserPreset": if (v.Length > 0) s.UserPresets.Add(v); break;
+                        case "MicStrength": int.TryParse(v, out s.MicStrength); break;
                         case "MicFilters":
                             s.MicFilters.Clear();
                             foreach (var x in v.Split(',')) { int n; if (int.TryParse(x, out n)) s.MicFilters.Add(n); }
@@ -277,6 +279,7 @@ namespace AllScope
                 sb.AppendLine("Fx=" + string.Join(";", new[] { FxClarity, FxBass, FxLoudness, FxWidth, FxBoost }.Select(x => x.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))));
                 foreach (var up in UserPresets) sb.AppendLine("UserPreset=" + up);
                 sb.AppendLine("MicFilters=" + string.Join(",", MicFilters));
+                sb.AppendLine("MicStrength=" + MicStrength);
                 foreach (var d in Dismissed) sb.AppendLine("Dismissed=" + d);
                 foreach (var kv in DismissedTitles) if (Dismissed.Contains(kv.Key)) sb.AppendLine("DismissedTitle=" + kv.Key + "\t" + (kv.Value ?? "").Replace("\r", " ").Replace("\n", " "));
                 File.WriteAllText(FilePath, sb.ToString(), Encoding.UTF8);
