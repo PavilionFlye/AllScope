@@ -265,7 +265,8 @@ namespace AllScope
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(Parent != null ? Parent.BackColor : Theme.Panel);
+            if (Scenes.On && Parent is HeaderBar) Scenes.Backdrop(g, this);   // sits on the scene like the bar does
+            else g.Clear(Parent != null ? Parent.BackColor : Theme.Panel);
             Theme.Quality(g);
             var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             bool hover = _hover && Enabled;

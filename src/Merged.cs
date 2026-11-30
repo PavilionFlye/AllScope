@@ -60,10 +60,12 @@ namespace AllScope
             };
 
             _homeView = new HomeView { Dock = DockStyle.Fill, Visible = false };
-            _homeView.OpenTab += t => ShowTab(t);
+            _homeView.OpenTab += t => { if (t == TrackersStat) ShowTrackers(); else ShowTab(t); };
             _homeView.Hidden = _settings.HomeHidden;
             _homeView.CardLayout = _settings.HomeLayout;
             _homeView.LayoutChanged += () => { _settings.HomeLayout = _homeView.CardLayout; _settings.Save(); };
+            _homeView.ModeChanged += SetBasicMode;
+            _homeView.BasicMode = _settings.BasicMode;
             _homeView.CustomizeClicked += () =>
             {
                 using (var f = new CustomizeHomeForm(_settings.HomeHidden, () => { _homeView.VisibilityChanged(); _settings.HomeLayout = _homeView.CardLayout; _settings.Save(); }, () => _homeView.ResetLayout())) f.ShowDialog(this);
@@ -246,7 +248,7 @@ namespace AllScope
             var list = new List<HeaderStat>
             {
                 new HeaderStat("SENT ↑", Theme.Bytes(snap.Sent), Theme.Text, TabStrip.LiveMap, true),
-                new HeaderStat("TRACKERS", snap.TrackerCompanies.ToString(), snap.TrackerCompanies > 0 ? Theme.Bad : Theme.Good, TabStrip.LiveMap),
+                new HeaderStat("TRACKERS", snap.TrackerCompanies.ToString(), snap.TrackerCompanies > 0 ? Theme.Bad : Theme.Good, TrackersStat),
                 new HeaderStat("BLOCKS", ActiveBlocks.ToString("N0"), ActiveBlocks > 0 ? Theme.Good : Theme.TextFaint, TabStrip.Blocks),
                 new HeaderStat("ATTEMPTS", _blockedTotal.ToString("N0"), _blockedTotal > 0 ? Theme.Bad : Theme.TextFaint, AttemptsStat),
             };
@@ -296,6 +298,7 @@ namespace AllScope
             }
             if (_drvUpdates != null) list.Add(new HeaderStat("DRIVERS", _drvUpdates.Count(u => !u.Installed) + " new", _drvUpdates.Any(u => !u.Installed) ? Theme.Good : Theme.TextDim, TabStrip.Drivers));
             else if (_drivers != null) { int old = _drivers.Count(d => !d.Inbox && d.AgeDays > 3 * 365); list.Add(new HeaderStat("DRIVERS", old + " old", old > 0 ? Theme.Warn : Theme.Good, TabStrip.Drivers)); }
+            if (_settings.BasicMode) list.RemoveAll(st => BasicHiddenStats.Contains(st.Label));
             _header.Stats = list;
         }
 
@@ -585,12 +588,15 @@ namespace AllScope
                 if (g != null) { row.Ram = MSC.TimeUtil.Bytes(g.NowPrivate); row.RamWarn = g.Findings.Any(f => f.Sev <= MSC.Severity.Medium); }
                 d.Apps.Add(row);
             }
+            BuildBasicCards(d);
             _homeView.SetData(d);
         }
 
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if (_demo && Program.Arg("--basic") != null) _settings.BasicMode = true;
+            if (_settings.BasicMode) ApplyMode();
             SwitchTab();   // opens on Home
             try { _connView.Begin(); } catch (Exception ex) { Log.Write("Connection start: " + ex); }
             try { _memView.Begin(); } catch (Exception ex) { Log.Write("Memory start: " + ex); }
@@ -605,6 +611,7 @@ namespace AllScope
             }
             if (Program.Arg("--zoom-incident") != null) _connView.ZoomToTopIncident();
             if (_demo && Program.Arg("--attempts") != null) ShowAttempts();
+            if (_demo && Program.Arg("--trackers") != null) { var tt = new Timer { Interval = 5000 }; tt.Tick += (s2, e2) => { tt.Stop(); tt.Dispose(); ShowTrackers(); }; tt.Start(); }
             if (_demo && Program.Arg("--wu") != null) CheckDriverUpdates();
             if (_demo && Program.Arg("--reads") != null) BeginInvoke((Action)ShowReadsExplanation);
             {
@@ -722,6 +729,8 @@ namespace AllScope
                 if (!f.Applied) return;
                 _settings.ThemeName = f.ThemeName; _settings.Accent = f.Accent; _settings.TextSize = f.TextSize;
                 _settings.FontFamily = f.FontFamily; _settings.BoldText = f.BoldText; _settings.ReducedMotion = f.ReducedMotion;
+                _settings.DisplayFont = f.DisplayFont == "Same as text" ? "" : f.DisplayFont; _settings.Scene = f.Scene; _settings.CardOpacity = f.CardOpacity;
+                Scenes.Current = f.Scene ?? "None"; Scenes.Opacity = Math.Max(40, Math.Min(100, f.CardOpacity)); Scenes.Reset();
                 _settings.Save();
                 if (!f.NeedsRestart)
                 {

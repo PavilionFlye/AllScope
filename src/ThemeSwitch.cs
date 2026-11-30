@@ -54,6 +54,7 @@ namespace AllScope
             }
             finally { ResumeLayout(true); }
             Invalidate(true);
+            TitleBar.ApplyAll();
             RefreshViews();
             SwitchTab();   // rebuilds the open tab's lists with the new colours
             Log.Write("Theme switched to " + themeName + (accent != null ? " / " + accent : ""));

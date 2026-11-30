@@ -68,7 +68,9 @@ namespace AllScope
             {
                 Id = p[1], Scope = scope, Label = p[3], Cat = (Category)Math.Max(0, Math.Min(cat, (int)Category.Local)),
                 AppKey = p[5], AppName = p[6], GroupKey = p[7], Hosts = S(p[8]), Ips = S(p[9]), Programs = S(p[10]),
-                AutoExtend = p[11] == "1", Created = created == default(DateTime) ? DateTime.Now : created
+                // server blocks always keep up with new addresses (before 1.14 only tracker-type ones did, so a block on a
+                // big provider like Google let every new address through)
+                AutoExtend = p[11] == "1" || scope != BlockScope.WholeApp, Created = created == default(DateTime) ? DateTime.Now : created
             };
         }
     }

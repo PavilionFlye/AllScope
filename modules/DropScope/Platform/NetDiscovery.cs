@@ -114,6 +114,11 @@ namespace DropScope.Platform
                             foreach (var name in EeeKeys)
                             {
                                 var v = k.GetValue(name);
+                                if (v == null)
+                                {
+                                    // a setting the driver offers but nobody has changed yet only exists as Ndi\Params\<name>, with its default
+                                    try { using (var p = k.OpenSubKey("Ndi\\Params\\" + name)) if (p != null) v = p.GetValue("default"); } catch { }
+                                }
                                 if (v == null) continue;
                                 string sv = Convert.ToString(v);
                                 info.AdvancedSettings[name] = sv;
@@ -122,6 +127,7 @@ namespace DropScope.Platform
                                 if (int.TryParse(sv, out iv) && iv != 0) eeeOn = true;
                             }
                             if (anyEee) info.EeeEnabled = eeeOn;
+                            info.EeeAvailable = anyEee;
                             foreach (var name in InterestingAdv)
                             {
                                 var v = k.GetValue(name);

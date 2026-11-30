@@ -93,6 +93,7 @@ namespace DropScope.Core
         public double StartSpeedMbps;
         public bool IsWireless;
         public bool? EeeEnabled;            // Energy Efficient Ethernet / Green Ethernet
+        public bool? EeeAvailable;          // false: this adapter's driver has no such setting at all (nothing to turn off)
         public bool? PowerSavingAllowed;    // "Allow the computer to turn off this device to save power"
         public string SpeedDuplexSetting = "";
         public Dictionary<string, string> AdvancedSettings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

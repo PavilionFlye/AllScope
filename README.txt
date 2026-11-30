@@ -1,4 +1,4 @@
-AllScope 1.13.1 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.14.0 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -14,6 +14,14 @@ LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
                     old leftover drivers, network adapter power saving
   Audio             sound effects, EQ, presets, visualizer, mic chain + analyzer
   Blocks & changes  every block and change AllScope made, with undo
+
+Basic or Advanced (top of Home, or Settings > General): Basic shows how
+things are in plain words (internet, privacy, memory, temperature, storage,
+blocks) and the few suggestions worth doing, and leaves out the Drivers and
+Audio tabs and the technical numbers. Advanced is everything below.
+
+Click TRACKERS along the top for the tracking companies your apps sent data
+to, with Show and Block for each.
 
 Drag the tabs into whatever order you like (it's remembered). Home is a
 board of cards: drag a card to move it (drop it on the middle of another
@@ -478,8 +486,16 @@ Options > Appearance... picks how AllScope looks:
     High contrast, or Daylight (light)
   - Accent colour (or the theme's own)
   - Text size: Normal, Large, Larger, Largest
-  - Font: Segoe UI, Segoe UI Variable (Windows 11's own UI font; only
+  - Text font: Segoe UI, Segoe UI Variable (Windows 11's own UI font; only
     offered where it's installed), Verdana, Tahoma, Calibri, Bahnschrift
+  - Headings & numbers: the same as the text, or one of the fonts bundled in
+    AllScope (Inter, Outfit, Space Grotesk, Exo 2, Rajdhani; SIL Open Font
+    License), Bahnschrift or Segoe UI Variable
+  - Background scene: Aurora, Nebula, Synthwave, Circuit, Deep sea or Dunes,
+    behind the top bar, tabs and Home, with Home's cards see-through by the
+    Card opacity you pick (text stays solid)
+  - The window's title bar follows the theme (exact colours on Windows 11,
+    dark or light on Windows 10)
   - Bolder text, and Reduce motion (no radar sweep, fewer particles)
 A preview shows the choice before you apply it. Themes, accent colours and
 Reduce motion change straight away. Text size, font and bolder text need a

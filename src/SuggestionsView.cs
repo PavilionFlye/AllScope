@@ -68,6 +68,17 @@ namespace AllScope
 
         public static string NameOf(int id) { return Names[id]; }
 
+        /// <summary>Tabs left out (Basic mode hides the technical ones). The order still remembers where they go.</summary>
+        public readonly HashSet<int> Hidden = new HashSet<int>();
+        int[] Vis { get { return _order.Where(id => !Hidden.Contains(id)).ToArray(); } }
+
+        public void SetHidden(IEnumerable<int> ids)
+        {
+            Hidden.Clear();
+            foreach (var id in ids) if (id != Home) Hidden.Add(id);
+            Invalidate();
+        }
+
         public void SetTag(int id, string text, Color color, Color dot)
         {
             if (Tags[id] == text && TagColors[id] == color && Dots[id] == dot) return;
@@ -85,7 +96,7 @@ namespace AllScope
             for (_squeeze = 0; _squeeze < 3; _squeeze++)
             {
                 float x = Theme.F(10);
-                foreach (int id in _order) x += TabWidth(g, id) + Theme.F(8);
+                foreach (int id in Vis) x += TabWidth(g, id) + Theme.F(8);
                 if (x <= Width) return;
             }
         }
@@ -113,7 +124,7 @@ namespace AllScope
         float StartX(Graphics g)
         {
             float total = -Theme.F(8);
-            foreach (int id in _order) total += TabWidth(g, id) + Theme.F(8);
+            foreach (int id in Vis) total += TabWidth(g, id) + Theme.F(8);
             return Math.Max(Theme.F(10), (Width - total) / 2f);
         }
 
@@ -134,7 +145,7 @@ namespace AllScope
         /// <summary>The order the tabs would have if the dragged tab were dropped now.</summary>
         int[] DragOrder(Graphics g)
         {
-            var rest = _order.Where(id => id != _dragId).ToList();
+            var rest = Vis.Where(id => id != _dragId).ToList();
             float center = _dragX + TabWidth(g, _dragId) / 2;
             float x = StartX(g);
             int at = rest.Count;
@@ -153,8 +164,8 @@ namespace AllScope
             using (var g = CreateGraphics())
             {
                 Fit(g);
-                var rects = TabRects(g, _order);
-                for (int i = 0; i < rects.Length; i++) if (rects[i].Contains(p)) return i;
+                var rects = TabRects(g, Vis);
+                for (int i = 0; i < rects.Length; i++) if (!Hidden.Contains(i) && rects[i].Contains(p)) return i;
             }
             return -1;
         }
@@ -174,7 +185,7 @@ namespace AllScope
             if (_pressId >= 0 && _dragId < 0 && Math.Abs(e.X - _pressAt.X) > Theme.S(6))
             {
                 _dragId = _pressId;
-                using (var g = CreateGraphics()) _grabOffset = _pressAt.X - TabRects(g, _order)[_dragId].X;
+                using (var g = CreateGraphics()) _grabOffset = _pressAt.X - TabRects(g, Vis)[_dragId].X;
                 Capture = true;
             }
             if (_dragId >= 0)
@@ -202,7 +213,7 @@ namespace AllScope
             if (_dragId >= 0)
             {
                 int[] newOrder;
-                using (var g = CreateGraphics()) newOrder = DragOrder(g);
+                using (var g = CreateGraphics()) newOrder = DragOrder(g).Concat(_order.Where(id => Hidden.Contains(id))).ToArray();
                 bool changed = !newOrder.SequenceEqual(_order);
                 _order = newOrder;
                 _dragId = -1;
@@ -220,13 +231,13 @@ namespace AllScope
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(BackColor);
+            Scenes.Backdrop(g, this);
             Theme.Quality(g);
             Fit(g);
-            var rects = TabRects(g, _dragId >= 0 ? DragOrder(g) : _order);
+            var rects = TabRects(g, _dragId >= 0 ? DragOrder(g) : Vis);
             for (int id = 0; id < Names.Length; id++)
             {
-                if (id == _dragId) continue;
+                if (id == _dragId || Hidden.Contains(id)) continue;
                 DrawTab(g, id, rects[id], false);
             }
             if (_dragId >= 0)
@@ -238,7 +249,7 @@ namespace AllScope
             }
             if (!string.IsNullOrEmpty(Hint) && _dragId < 0)
             {
-                float right = rects.Max(r => r.Right);
+                float right = rects.Where((r, i) => !Hidden.Contains(i)).Max(r => r.Right);
                 // only when it fits whole (a cut-off "4 worth a look (3 hig" helps nobody)
                 if (Theme.W(g, Hint, Theme.UiSmall) <= Width - right - Theme.F(24))
                     g.DrawString(Hint, Theme.UiSmall, Theme.Brush(Theme.TextFaint), new RectangleF(right + Theme.F(16), Theme.F(4), Width - right - Theme.F(24), Height - Theme.F(14)), Theme.LeftMid);

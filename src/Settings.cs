@@ -63,7 +63,15 @@ namespace AllScope
         /// <summary>Puts the saved look (theme, accent, text size, font) into effect. Call before any window is created.</summary>
         public void ApplyAppearance(float dpi)
         {
+            BundledFonts.Load();
+            // screenshot hooks
+            if (Program.Arg("--scene") != null) Scene = Program.Arg("--scene");
+            if (Program.Arg("--display-font") != null) DisplayFont = Program.Arg("--display-font");
+            if (Program.Arg("--opacity") != null) { int o; if (int.TryParse(Program.Arg("--opacity"), out o)) CardOpacity = o; }
             Theme.Family = string.IsNullOrEmpty(FontFamily) ? "Segoe UI" : FontFamily;
+            Theme.DisplayFamily = DisplayFont == "Same as text" ? "" : DisplayFont ?? "";
+            Scenes.Current = string.IsNullOrEmpty(Scene) ? "None" : Scene;
+            Scenes.Opacity = Math.Max(40, Math.Min(100, CardOpacity));
             Theme.TextScale = Palette.TextScaleOf(TextSize);
             Theme.BoldText = BoldText;
             Theme.ReducedMotion = ReducedMotion;
@@ -92,9 +100,13 @@ namespace AllScope
         public int[] TabOrder;
         /// <summary>Live Network Map shown as a list instead of the radar.</summary>
         public bool LiveList;
-        public bool ActiveOnly;   // map and globe: only servers that moved data in the last few seconds
+        public bool ActiveOnly;
+        public bool BasicMode;    // Basic: plain Home, fewer tabs and numbers; Advanced: everything   // map and globe: only servers that moved data in the last few seconds
         // appearance (applied at startup)
         public string ThemeName = "Midnight", Accent = "Theme default", TextSize = "Normal", FontFamily = "Segoe UI";
+        /// <summary>Headings and numbers ("" = same as the text font), the background scene, and how solid cards are over it.</summary>
+        public string DisplayFont = "", Scene = "None";
+        public int CardOpacity = 82;
         public bool BoldText, ReducedMotion;
         /// <summary>Where the window was and whether it was maximized, so a big window stays big.</summary>
         public Rectangle WindowRect;
@@ -163,10 +175,14 @@ namespace AllScope
                             break;
                         case "LiveList": s.LiveList = v == "1"; break;
                         case "ActiveOnly": s.ActiveOnly = v == "1"; break;
+                        case "BasicMode": s.BasicMode = v == "1"; break;
                         case "Theme": if (v.Length > 0) s.ThemeName = v; break;
                         case "Accent": if (v.Length > 0) s.Accent = v; break;
                         case "TextSize": if (v.Length > 0) s.TextSize = v; break;
                         case "Font": if (v.Length > 0) s.FontFamily = v; break;
+                        case "DisplayFont": s.DisplayFont = v; break;
+                        case "Scene": s.Scene = v.Length > 0 ? v : "None"; break;
+                        case "CardOpacity": { int o; if (int.TryParse(v, out o)) s.CardOpacity = o; } break;
                         case "BoldText": s.BoldText = v == "1"; break;
                         case "ReducedMotion": s.ReducedMotion = v == "1"; break;
                         case "Window":
@@ -249,10 +265,14 @@ namespace AllScope
                 if (TabOrder != null) sb.AppendLine("TabOrder=" + string.Join(",", TabOrder));
                 sb.AppendLine("LiveList=" + (LiveList ? "1" : "0"));
                 sb.AppendLine("ActiveOnly=" + (ActiveOnly ? "1" : "0"));
+                sb.AppendLine("BasicMode=" + (BasicMode ? "1" : "0"));
                 sb.AppendLine("Theme=" + ThemeName);
                 sb.AppendLine("Accent=" + Accent);
                 sb.AppendLine("TextSize=" + TextSize);
                 sb.AppendLine("Font=" + FontFamily);
+                sb.AppendLine("DisplayFont=" + DisplayFont);
+                sb.AppendLine("Scene=" + Scene);
+                sb.AppendLine("CardOpacity=" + CardOpacity);
                 sb.AppendLine("BoldText=" + (BoldText ? "1" : "0"));
                 sb.AppendLine("ReducedMotion=" + (ReducedMotion ? "1" : "0"));
                 if (!WindowRect.IsEmpty) sb.AppendLine("Window=" + WindowRect.X + "," + WindowRect.Y + "," + WindowRect.Width + "," + WindowRect.Height);

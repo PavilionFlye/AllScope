@@ -2,6 +2,60 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.14.0] - 2026-11-30
+
+### New
+
+- **Basic and Advanced.** A switch at the top of Home (and in Settings > General).
+  Basic is AllScope for everyone: Home says how things are in plain words, with a
+  Good / Check / Problem card each for internet, privacy, memory, temperature,
+  storage and blocks, and the few suggestions worth doing. The Drivers and Audio
+  tabs and the more technical numbers along the top are left out. Advanced is
+  everything, as before.
+- **Background scenes.** Appearance > Background scene: Aurora, Nebula, Synthwave,
+  Circuit, Deep sea or Dunes (painted by AllScope itself, no image files). They show
+  behind the top bar, the tabs and Home, with Home's cards see-through by the
+  amount you pick (Card opacity). Text stays solid. Other tabs keep a plain
+  background so tables and graphs stay easy to read.
+- **New fonts for headings and numbers.** Appearance > Headings & numbers: Inter,
+  Outfit, Space Grotesk, Exo 2 or Rajdhani, bundled in AllScope (SIL Open Font
+  License, credited in res/fonts/LICENSES.txt), plus Bahnschrift and Segoe UI
+  Variable where Windows has them. Body text stays a Windows font so every symbol
+  draws.
+- **The title bar matches the theme.** On Windows 11 the bar with minimise and
+  close takes the theme's exact colours; on Windows 10 it switches to dark for
+  dark themes. Every AllScope window, dialogs included, and it changes with the
+  theme.
+- **A trackers list.** Clicking TRACKERS along the top (or the Privacy card in
+  Basic) lists each tracking company your apps sent data to: what kind it is,
+  which apps, how much, whether it's blocked, with Show (on the map) and Block.
+
+### Fixed
+
+- **Blocking a big provider let new addresses through.** Firefox (and Chrome with
+  secure DNS) look names up privately, so AllScope blocks their servers by
+  address. Google, for example, uses thousands of addresses (all named …1e100.net),
+  and only tracker-type blocks kept adding the new ones, so a block on 1e100.net let
+  every new Google address through. Every server block now keeps up (existing
+  blocks too), cutting new TCP connections as it adds them. Blocking Google's
+  network or another big cloud now warns that it can take a lot more with it
+  (Search, YouTube, Gmail…).
+- **"Turn off Energy Efficient Ethernet" kept being suggested for adapters that
+  don't have it.** AllScope now reads which power-saving settings the adapter's
+  driver actually offers (including ones still at their default) and only
+  suggests it when EEE is there and on.
+
+### Changed
+
+- **The connection diagnosis says what it means and what to do, right under each
+  suspect.** A plain-English explanation, the evidence merged into readable lines
+  (how many outages, how long each, how often), then the steps to try in order.
+  For a mesh node with wireless backhaul going silent: check its backhaul and
+  event log in the mesh app, restart and update it, a swap test to tell a faulty
+  unit from a weak spot, a stronger or wired backhaul, and a once-only test that
+  rules out the PC. It also explains that the percentages are how the evidence
+  splits, not certainty.
+
 ## [1.13.1] - 2026-11-30
 
 ### Changed

@@ -149,6 +149,7 @@ namespace DropScope.Core
             kv("nic.driver_provider", n.DriverProvider); kv("nic.driver_version", n.DriverVersion); kv("nic.driver_date", n.DriverDate);
             kv("nic.service", n.ServiceName); kv("nic.start_speed", n.StartSpeedMbps.ToString("0.#", IC)); kv("nic.wireless", n.IsWireless ? "1" : "0");
             kv("nic.eee", n.EeeEnabled.HasValue ? (n.EeeEnabled.Value ? "1" : "0") : "");
+            kv("nic.eeeavail", n.EeeAvailable.HasValue ? (n.EeeAvailable.Value ? "1" : "0") : "");
             kv("nic.pm", n.PowerSavingAllowed.HasValue ? (n.PowerSavingAllowed.Value ? "1" : "0") : "");
             kv("nic.speed_duplex", n.SpeedDuplexSetting);
             foreach (var a in n.AdvancedSettings) kv("nic.adv." + a.Key, a.Value);
@@ -204,6 +205,7 @@ namespace DropScope.Core
             if (double.TryParse(g("nic.start_speed"), NumberStyles.Float, IC, out d)) n.StartSpeedMbps = d;
             n.IsWireless = g("nic.wireless") == "1";
             n.EeeEnabled = g("nic.eee") == "" ? (bool?)null : g("nic.eee") == "1";
+            n.EeeAvailable = g("nic.eeeavail") == "" ? (bool?)null : g("nic.eeeavail") == "1";
             n.PowerSavingAllowed = g("nic.pm") == "" ? (bool?)null : g("nic.pm") == "1";
             n.SpeedDuplexSetting = g("nic.speed_duplex");
             s.Targets = targets.Values.ToList();

@@ -50,31 +50,32 @@ namespace DropScope.Core
             // ---------------- suspects
             if (r.Culprits.Count > 0 && !(r.Healthy && r.Culprits.Sum(c => c.Score) < 5))
             {
-                add(LineStyle.Heading, r.Healthy ? "Minor findings" : "Suspects (ranked)");
+                add(LineStyle.Heading, r.Healthy ? "Minor findings" : "Suspects (ranked): what it means and what to try");
+                int rank = 0;
                 foreach (var c in r.Culprits.Take(5))
                 {
+                    rank++;
                     L.Add(new ReportLine(LineStyle.Bar, c.Name) { Value = c.Share, Label = Math.Round(c.Share * 100).ToString(IC) + "%" });
+                    // the top suspects get a plain explanation and their steps right here, not further down
+                    bool detail = !r.Healthy && (rank == 1 || (rank == 2 && c.Share >= 0.2));
+                    string meaning = detail ? Texts.Meaning(c.Culprit, t) : null;
+                    if (meaning != null) add(LineStyle.Text, meaning);
                     foreach (var e in c.Evidence.Take(5)) add(LineStyle.Bullet, e);
+                    if (detail && c.NextSteps.Count > 0)
+                    {
+                        add(LineStyle.Text, "Try, in this order:");
+                        int n = 1;
+                        foreach (var st in c.NextSteps) add(LineStyle.Step, (n++).ToString(IC) + ". " + st);
+                    }
+                    if (detail) add(LineStyle.Text, "");
                 }
-                add(LineStyle.Text, "");
-            }
-
-            // ---------------- next steps
-            if (!r.Healthy && r.Culprits.Count > 0)
-            {
-                add(LineStyle.Heading, "What to do next");
-                int n = 1;
-                foreach (var c in r.Culprits.Take(2))
-                {
-                    if (c != r.Culprits[0] && c.Share < 0.2) break;
-                    add(LineStyle.Text, (c == r.Culprits[0] ? "For the top suspect" : "Also worth checking") + " (" + Texts.ShortCulpritName(c.Culprit, t) + "):");
-                    foreach (var st in c.NextSteps) add(LineStyle.Step, (n++).ToString(IC) + ". " + st);
-                }
+                if (!r.Healthy && r.Culprits.Count > 1 && r.Culprits[0].Share < 0.5)
+                    add(LineStyle.Muted, "The percentages are how the evidence splits between suspects, not certainty. Under 50% means it can't fully tell them apart from your PC alone; the swap and A/B tests in the steps are what settle it.");
                 var fx = Fixes.RecommendedFor(r);
-                if (fx.Count > 0) add(LineStyle.Muted, "The Fixes tab can apply these for you (shows the exact PowerShell first): " + string.Join("; ", fx.Select(f => f.Title)) + ".");
+                if (fx.Count > 0) add(LineStyle.Muted, "The Fixes tab can apply some of this for you (it shows the exact PowerShell first): " + string.Join("; ", fx.Select(f => f.Title)) + ".");
                 add(LineStyle.Text, "");
             }
-            else if (r.Healthy)
+            if (r.Healthy)
             {
                 add(LineStyle.Heading, "What to do next");
                 add(LineStyle.Step, "1. Leave AllScope's connection monitoring running (it keeps going from the tray) until a bad day happens.");

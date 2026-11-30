@@ -45,6 +45,15 @@ namespace AllScope
             public bool RamWarn;
         }
 
+        /// <summary>A plain-language status card for Basic mode.</summary>
+        public sealed class Status
+        {
+            public string Id, Title, Headline, Detail, Action;
+            public int Level;   // -1 off / not checked, 0 good, 1 worth a look, 2 problem
+            public int Tab;
+        }
+        public List<Status> Basic = new List<Status>();
+
         public Tile Network = new Tile(), Connection = new Tile(), Memory = new Tile(), Blocks = new Tile();
         public Tile Heat = new Tile(), Disk = new Tile(), Drivers = new Tile(), Audio = new Tile();
         public List<Suggestion> Top = new List<Suggestion>();
@@ -86,6 +95,10 @@ namespace AllScope
             new[] { "heat", "Heat & fans" }, new[] { "disk", "Disk space" }, new[] { "drivers", "Drivers" }, new[] { "audio", "Audio" },
             new[] { "blocks", "Blocks & changes" }, new[] { "suggestions", "Worth a look (suggestions)" }, new[] { "apps", "Apps right now" },
         };
+        /// <summary>Basic mode: plain status cards instead of the board (see <see cref="DrawBasic"/>).</summary>
+        public bool BasicMode;
+        /// <summary>The Basic | Advanced switch at the top was clicked (true = Basic).</summary>
+        public event Action<bool> ModeChanged;
         public event Action<string> OpenSuggestion;   // suggestion key
         public event Action<string> OpenApp;          // network app key
 
@@ -186,7 +199,7 @@ namespace AllScope
 
         HomeCell CardAt(PointF p)
         {
-            if (p.Y < _top) return null;
+            if (BasicMode || p.Y < _top) return null;
             foreach (var c in Visible_()) { var r = Shown(c); if (r.Contains(p)) return c; }
             return null;
         }
@@ -371,7 +384,7 @@ namespace AllScope
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(BackColor);
+            Scenes.Backdrop(g, this);
             Theme.Quality(g);
             _hits.Clear();
             var layout = _op != Op.None && _preview != null ? _preview : _cells;
@@ -379,16 +392,23 @@ namespace AllScope
             Measure(vis);
             float w = Width;
 
-            // title row: what this page is, how to arrange it, Customize
+            // title row: what this page is, Basic | Advanced, how to arrange it, Customize
             g.DrawString("Home", Theme.UiBold, Theme.Brush(Theme.Text), new RectangleF(Theme.F(2), 0, Theme.F(80), Theme.F(28)), Theme.LeftMid);
-            float hx = Theme.F(2) + Theme.W(g, "Home", Theme.UiBold) + Theme.F(12);
+            float hx = Theme.F(2) + Theme.W(g, "Home", Theme.UiBold) + Theme.F(14);
+            hx = DrawModeSwitch(g, hx) + Theme.F(14);
+            if (BasicMode)
+            {
+                _top = Theme.F(36);
+                DrawBasic(g);
+                return;
+            }
             string cz = "Customize";
             float cw = Theme.W(g, cz, Theme.UiSmallBold) + Theme.F(34);
             var cr = new RectangleF(w - cw - Theme.F(2), Theme.F(1), cw, Theme.F(26));
             string hint = _dragging ? (_op == Op.Move ? (_swapWith != null ? "Drop to swap places with " + Sections.First(x => x[0] == _swapWith)[1] + "  ·  Esc to cancel" : "Drop it where you want it (cards below move down)  ·  Esc to cancel") : "Bigger cards show more  ·  Esc to cancel") : "Drag a card to move it  ·  drag its edge or corner to resize  ·  right-click for more";
             g.DrawString(Theme.FitParts(g, hint, Theme.UiSmall, cr.X - hx - Theme.F(12)), Theme.UiSmall, Theme.Brush(Theme.TextFaint), new RectangleF(hx, 0, cr.X - hx - Theme.F(8), Theme.F(28)), Theme.LeftMid);
             bool ch = Hover(cr);
-            Theme.FillRound(g, ch ? Theme.PanelAlt : Theme.Panel, cr, Theme.F(7));
+            Theme.FillRound(g, Scenes.Fill(ch ? Theme.PanelAlt : Theme.Panel), cr, Theme.F(7));
             Theme.DrawRound(g, ch ? Theme.A(Theme.Accent, 120) : Theme.CardBorder, 1f, cr, Theme.F(7));
             DrawGear(g, cr.X + Theme.F(15), cr.Y + cr.Height / 2, ch ? Theme.Accent : Theme.TextDim);
             g.DrawString(cz, Theme.UiSmallBold, Theme.Brush(ch ? Theme.Accent : Theme.TextDim), new RectangleF(cr.X + Theme.F(24), cr.Y, cr.Width - Theme.F(28), cr.Height), Theme.LeftMid);
@@ -440,6 +460,206 @@ namespace AllScope
                 float viewH = Height - _top, total = viewH + _maxScroll;
                 float th = Math.Max(Theme.F(30), viewH * viewH / total), ty = _top + (viewH - th) * (_scroll / _maxScroll);
                 Theme.FillRound(g, Theme.A(Theme.TextFaint, 90), new RectangleF(w - Theme.F(5), ty, Theme.F(4), th), Theme.F(2));
+            }
+        }
+
+        /// <summary>The Basic | Advanced pill. Returns where it ends.</summary>
+        float DrawModeSwitch(Graphics g, float x)
+        {
+            string[] names = { "Basic", "Advanced" };
+            float h = Theme.F(26), pad = Theme.F(12);
+            float w0 = Theme.W(g, names[0], Theme.UiSmallBold) + pad * 2, w1 = Theme.W(g, names[1], Theme.UiSmallBold) + pad * 2;
+            var outer = new RectangleF(x, Theme.F(1), w0 + w1 + Theme.F(4), h);
+            Theme.FillRound(g, Scenes.Fill(Theme.Panel), outer, h / 2);
+            Theme.DrawRound(g, Theme.CardBorder, 1f, outer, h / 2);
+            float cx = outer.X + Theme.F(2);
+            for (int i = 0; i < 2; i++)
+            {
+                float w = i == 0 ? w0 : w1;
+                var r = new RectangleF(cx, outer.Y + Theme.F(2), w, h - Theme.F(4));
+                bool on = (i == 0) == BasicMode;
+                bool hov = Hover(r);
+                if (on) Theme.FillRound(g, Theme.A(Theme.Accent, Theme.IsLight ? 50 : 70), r, r.Height / 2);
+                else if (hov) Theme.FillRound(g, Theme.PanelHover, r, r.Height / 2);
+                g.DrawString(names[i], Theme.UiSmallBold, Theme.Brush(on ? Theme.Text : hov ? Theme.Text : Theme.TextDim), r, Theme.CenterMid);
+                bool basic = i == 0;
+                if (!on) Hit(r, () => { var e = ModeChanged; if (e != null) e(basic); });
+                else Hit(r, () => { });
+                cx += w;
+            }
+            return outer.Right;
+        }
+
+        // ---------------- Basic mode ----------------
+
+        static Color LevelColor(int level) { return level < 0 ? Theme.TextFaint : level == 0 ? Theme.Good : level == 1 ? Theme.Warn : Theme.Bad; }
+        static string LevelWord(int level) { return level < 0 ? "OFF" : level == 0 ? "GOOD" : level == 1 ? "CHECK" : "PROBLEM"; }
+
+        /// <summary>
+        /// Basic mode: one sentence on how things are, then a plain card per area (good / worth a look / problem) and the
+        /// few suggestions that matter. No charts or numbers you'd need to know how to read.
+        /// </summary>
+        void DrawBasic(Graphics g)
+        {
+            float w = Width - Theme.F(2), gap = Theme.F(14);
+            float y0 = _top - _scroll;
+            var cards = _d.Basic;
+            int problems = cards.Count(c => c.Level == 2), checks = cards.Count(c => c.Level == 1);
+            var urgent = _d.Top.Where(t => t.Sev == Severity.High || t.Sev == Severity.Medium).Take(5).ToList();
+
+            // the banner
+            var banner = new RectangleF(0, y0, w, Theme.F(96));
+            Theme.Card(g, banner, false, Theme.F(14));
+            int level = problems > 0 ? 2 : checks > 0 || urgent.Any(t => t.Sev == Severity.High) ? 1 : 0;
+            if (cards.Count == 0) level = -1;
+            Color lc = LevelColor(level);
+            float ic = Theme.F(52);
+            var icr = new RectangleF(banner.X + Theme.F(22), banner.Y + (banner.Height - ic) / 2, ic, ic);
+            g.FillEllipse(Theme.Brush(Theme.A(lc, 40)), icr);
+            g.DrawEllipse(Theme.Pen(lc, Theme.F(2)), icr);
+            var pen = Theme.Pen(lc, Theme.F(3));
+            if (level <= 0)
+                g.DrawLines(pen, new[] { new PointF(icr.X + ic * 0.28f, icr.Y + ic * 0.52f), new PointF(icr.X + ic * 0.44f, icr.Y + ic * 0.67f), new PointF(icr.X + ic * 0.73f, icr.Y + ic * 0.36f) });
+            else
+            {
+                g.DrawLine(pen, icr.X + ic / 2, icr.Y + ic * 0.25f, icr.X + ic / 2, icr.Y + ic * 0.58f);
+                g.FillEllipse(Theme.Brush(lc), icr.X + ic / 2 - Theme.F(2.5f), icr.Y + ic * 0.68f, Theme.F(5), Theme.F(5));
+            }
+            float tx = icr.Right + Theme.F(20);
+            string head = cards.Count == 0 ? "Getting started…" : problems > 0 ? (problems == 1 ? "One thing needs attention" : problems + " things need attention")
+                : checks > 0 ? (checks == 1 ? "One thing worth a look" : checks + " things worth a look") : "Everything looks good";
+            var issues = cards.Where(c => c.Level >= 1).OrderByDescending(c => c.Level).Select(c => c.Title + ": " + c.Headline.ToLowerInvariant()).ToList();
+            string sub = issues.Count > 0 ? Theme.Cap(string.Join("  ·  ", issues)) : cards.Count == 0 ? "AllScope is taking its first look at this PC." : "Internet, privacy, memory, temperatures and storage all look fine right now.";
+            g.DrawString(head, Theme.Hero, Theme.Brush(Theme.Text), new RectangleF(tx, banner.Y + Theme.F(16), banner.Right - tx - Theme.F(20), Theme.F(40)), Theme.Left);
+            Theme.DrawWrapped(g, sub, Theme.Ui, Theme.TextDim, new RectangleF(tx, banner.Y + Theme.F(56), banner.Right - tx - Theme.F(20), Theme.F(36)));
+
+            // the cards
+            int cols = w >= Theme.F(1050) ? 3 : 2;
+            int rows = (cards.Count + cols - 1) / cols;
+            float cw = (w - gap * (cols - 1)) / cols;
+            float todoMin = urgent.Count > 0 ? Theme.F(90) + urgent.Count * Theme.F(40) : Theme.F(0);
+            float avail = Height - _top - banner.Height - gap - (urgent.Count > 0 ? todoMin + gap : 0);
+            float ch = rows > 0 ? Math.Max(Theme.F(172), Math.Min(Theme.F(240), (avail - gap * (rows - 1)) / rows)) : 0;
+            float y = banner.Bottom + gap;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                var r = new RectangleF((i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch);
+                DrawStatusCard(g, cards[i], r);
+            }
+            y += rows * (ch + gap);
+
+            // what to do
+            if (urgent.Count > 0)
+            {
+                float th = Theme.F(58) + urgent.Count * Theme.F(40);
+                var tr = new RectangleF(0, y, w, th);
+                Theme.Card(g, tr, false);
+                g.DrawString("WORTH DOING", Theme.Label, Theme.Brush(Theme.TextDim), new RectangleF(tr.X + Theme.F(18), tr.Y + Theme.F(14), tr.Width, Theme.F(16)), Theme.Left);
+                var all = new RectangleF(tr.Right - Theme.F(150), tr.Y + Theme.F(10), Theme.F(134), Theme.F(22));
+                bool ah = Hover(all);
+                g.DrawString("All suggestions", Theme.UiSmallBold, Theme.Brush(ah ? Theme.Accent : Theme.TextFaint), new RectangleF(all.X, all.Y, all.Width - Theme.F(12), all.Height), Theme.RightMid);
+                Theme.Chevron(g, ah ? Theme.Accent : Theme.TextFaint, all.Right - Theme.F(3), all.Y + all.Height / 2, Theme.F(7));
+                Hit(all, () => { var h = OpenTab; if (h != null) h(TabStrip.Suggestions); });
+                float ry = tr.Y + Theme.F(40);
+                foreach (var sgg in urgent)
+                {
+                    var rr = new RectangleF(tr.X + Theme.F(8), ry, tr.Width - Theme.F(16), Theme.F(38));
+                    string key = sgg.Key;
+                    Hit(rr, () => { var h = OpenSuggestion; if (h != null) h(key); });
+                    if (Hover(rr)) Theme.FillRound(g, Theme.PanelHover, rr, Theme.F(8));
+                    var col = Suggestion.ColorOf(sgg.Sev);
+                    g.FillEllipse(Theme.Brush(col), rr.X + Theme.F(12), rr.Y + rr.Height / 2 - Theme.F(4), Theme.F(8), Theme.F(8));
+                    float bw = Theme.W(g, "Show me", Theme.UiSmallBold) + Theme.F(26);
+                    g.DrawString(sgg.Title, Theme.Ui, Theme.Brush(Theme.Text), new RectangleF(rr.X + Theme.F(30), rr.Y, rr.Width - bw - Theme.F(40), rr.Height), Theme.LeftMid);
+                    var br = new RectangleF(rr.Right - bw - Theme.F(6), rr.Y + Theme.F(7), bw, rr.Height - Theme.F(14));
+                    Theme.DrawRound(g, Theme.A(Theme.Accent, 140), 1f, br, br.Height / 2);
+                    g.DrawString("Show me", Theme.UiSmallBold, Theme.Brush(Theme.Accent), br, Theme.CenterMid);
+                    ry += Theme.F(40);
+                }
+                y += th + gap;
+            }
+            float contentH = y - y0 - gap;
+            float viewH = Height - _top;
+            _maxScroll = contentH - viewH > 1 ? contentH - viewH : 0;
+            if (_maxScroll > 0)
+            {
+                float total = viewH + _maxScroll;
+                float th2 = Math.Max(Theme.F(30), viewH * viewH / total), ty = _top + (viewH - th2) * (_scroll / _maxScroll);
+                Theme.FillRound(g, Theme.A(Theme.TextFaint, 90), new RectangleF(Width - Theme.F(5), ty, Theme.F(4), th2), Theme.F(2));
+            }
+        }
+
+        void DrawStatusCard(Graphics g, HomeData.Status c, RectangleF r)
+        {
+            int tab = c.Tab;
+            Hit(r, () => { var h = OpenTab; if (h != null) h(tab); });
+            bool hover = Hover(r);
+            Theme.Card(g, r, hover);
+            Color lc = LevelColor(c.Level);
+            float pad = Theme.F(18), x = r.X + pad, right = r.Right - pad;
+            // icon + title + status chip
+            float ic = Theme.F(34);
+            var icr = new RectangleF(x, r.Y + Theme.F(16), ic, ic);
+            Theme.FillRound(g, Theme.A(lc, 34), icr, Theme.F(10));
+            DrawAreaIcon(g, c.Id, icr, lc);
+            string word = LevelWord(c.Level);
+            float sw = Theme.W(g, word, Theme.Label) + Theme.F(16);
+            var sr = new RectangleF(right - sw, icr.Y + (ic - Theme.F(20)) / 2, sw, Theme.F(20));
+            Theme.FillRound(g, Theme.A(lc, 36), sr, Theme.F(10));
+            g.DrawString(word, Theme.Label, Theme.Brush(lc), sr, Theme.CenterMid);
+            g.DrawString(c.Title, Theme.UiBold, Theme.Brush(Theme.TextDim), new RectangleF(icr.Right + Theme.F(12), icr.Y, sr.X - icr.Right - Theme.F(18), ic), Theme.LeftMid);
+            // the headline and a sentence
+            float y = icr.Bottom + Theme.F(12);
+            float hh = Theme.Title.GetHeight(g) + Theme.F(2);
+            g.DrawString(Theme.FitParts(g, c.Headline ?? "", Theme.Title, right - x), Theme.Title, Theme.Brush(Theme.Text), new RectangleF(x - Theme.F(1), y, right - x + Theme.F(2), hh), Theme.Left);
+            y += hh + Theme.F(4);
+            float actionH = Theme.F(22);
+            Theme.DrawWrapped(g, c.Detail, Theme.Ui, Theme.TextDim, new RectangleF(x, y, right - x, Math.Max(0, r.Bottom - Theme.F(14) - actionH - y)));
+            if (!string.IsNullOrEmpty(c.Action))
+            {
+                var ar = new RectangleF(x, r.Bottom - Theme.F(12) - actionH, right - x, actionH);
+                float aw = Theme.W(g, c.Action, Theme.UiSmallBold);
+                g.DrawString(c.Action, Theme.UiSmallBold, Theme.Brush(hover ? Theme.Accent : Theme.A(Theme.Accent, 210)), ar, Theme.LeftMid);
+                Theme.Chevron(g, Theme.Accent, ar.X + aw + Theme.F(9), ar.Y + ar.Height / 2, Theme.F(7));
+            }
+        }
+
+        static void DrawAreaIcon(Graphics g, string id, RectangleF r, Color c)
+        {
+            var pen = Theme.Pen(c, Theme.F(1.8f));
+            float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2, s = r.Width * 0.28f;
+            switch (id)
+            {
+                case "internet":
+                    for (int i = 1; i <= 3; i++) { float rr = s * 0.42f * i; g.DrawArc(pen, cx - rr, cy + s * 0.55f - rr, rr * 2, rr * 2, 225, 90); }
+                    g.FillEllipse(Theme.Brush(c), cx - Theme.F(2), cy + s * 0.55f - Theme.F(2), Theme.F(4), Theme.F(4));
+                    break;
+                case "privacy":
+                    using (var p = new GraphicsPath())
+                    {
+                        p.AddBezier(cx - s * 1.2f, cy, cx - s * 0.5f, cy - s * 0.9f, cx + s * 0.5f, cy - s * 0.9f, cx + s * 1.2f, cy);
+                        p.AddBezier(cx + s * 1.2f, cy, cx + s * 0.5f, cy + s * 0.9f, cx - s * 0.5f, cy + s * 0.9f, cx - s * 1.2f, cy);
+                        g.DrawPath(pen, p);
+                    }
+                    g.FillEllipse(Theme.Brush(c), cx - s * 0.35f, cy - s * 0.35f, s * 0.7f, s * 0.7f);
+                    break;
+                case "memory":
+                    g.DrawRectangle(pen, cx - s, cy - s * 0.65f, s * 2, s * 1.3f);
+                    for (int i = 0; i < 4; i++) { float px = cx - s * 0.75f + i * s * 0.5f; g.DrawLine(pen, px, cy + s * 0.65f, px, cy + s * 1.0f); g.DrawLine(pen, px, cy - s * 0.65f, px, cy - s * 1.0f); }
+                    break;
+                case "temperature":
+                    g.DrawLine(Theme.Pen(c, Theme.F(3f)), cx, cy - s * 1.05f, cx, cy + s * 0.3f);
+                    g.FillEllipse(Theme.Brush(c), cx - s * 0.45f, cy + s * 0.2f, s * 0.9f, s * 0.9f);
+                    break;
+                case "storage":
+                    g.DrawRectangle(pen, cx - s * 1.1f, cy - s * 0.55f, s * 2.2f, s * 1.1f);
+                    g.FillEllipse(Theme.Brush(c), cx + s * 0.55f, cy - Theme.F(2), Theme.F(4), Theme.F(4));
+                    g.DrawLine(pen, cx - s * 0.8f, cy, cx + s * 0.2f, cy);
+                    break;
+                case "blocks":
+                    g.DrawEllipse(pen, cx - s, cy - s, s * 2, s * 2);
+                    g.DrawLine(pen, cx - s * 0.7f, cy + s * 0.7f, cx + s * 0.7f, cy - s * 0.7f);
+                    break;
             }
         }
 
@@ -655,7 +875,7 @@ namespace AllScope
         void DrawSpark(Graphics g, HomeData.Tile t, RectangleF r, bool full)
         {
             if (r.Width < Theme.F(8) || r.Height < Theme.F(8)) return;
-            Theme.FillRound(g, Theme.Deep, r, Theme.F(6));
+            Theme.FillRound(g, Scenes.On ? Color.FromArgb(Math.Min(255, Scenes.Opacity * 255 / 100 * 3 / 4), Theme.Deep) : Theme.Deep, r, Theme.F(6));
             var v = t.Spark;
             if (full)
             {

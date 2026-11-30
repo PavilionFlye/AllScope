@@ -89,7 +89,7 @@ namespace AllScope
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(BackColor);
+            Scenes.Backdrop(g, this);
             Theme.Quality(g);
             // left: logo, name, status line
             float logo = Theme.F(38);

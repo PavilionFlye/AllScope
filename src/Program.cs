@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("AllScope")]
 [assembly: AssemblyProduct("AllScope")]
 [assembly: AssemblyDescription("Network privacy, connection drops and memory, 3 in 1")]
-[assembly: AssemblyVersion("1.13.1.0")]
-[assembly: AssemblyFileVersion("1.13.1.0")]
+[assembly: AssemblyVersion("1.14.0.0")]
+[assembly: AssemblyFileVersion("1.14.0.0")]
 
 namespace AllScope
 {
@@ -79,6 +79,7 @@ namespace AllScope
                 }
                 Log.Write("AllScope starting" + (demo ? " (demo)" : "") + ", OS " + Environment.OSVersion + ", 64-bit=" + Environment.Is64BitProcess + ", DPI " + dpi);
                 if (Environment.OSVersion.Platform == PlatformID.Win32NT) Application.AddMessageFilter(new WheelRedirect());
+                TitleBar.Install();
                 Application.Run(new MainForm(demo));
             }
             return 0;

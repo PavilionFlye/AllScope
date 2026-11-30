@@ -46,6 +46,12 @@ namespace AllScope
                 Get = () => _settings.ResumeData,
                 Set = v => { _settings.ResumeData = v; if (!v) ForgetSavedSession(); else SaveSession(false); save(); },
             });
+            general.Rows.Add(new SettingRow
+            {
+                Title = "Basic mode",
+                Desc = "A simpler AllScope: Home shows how things are in plain words (internet, privacy, memory, temperature, storage) and the few suggestions that matter, and the Drivers and Audio tabs and the more technical numbers are left out. Switch back to Advanced any time (also at the top of Home).",
+                Get = () => _settings.BasicMode, Set = v => SetBasicMode(v),
+            });
             general.Rows.Add(new SettingRow { Title = "Appearance", Desc = "Theme, accent colour, text size and font.", Status = () => "Now: " + _settings.ThemeName + " theme" + (string.IsNullOrEmpty(_settings.Accent) || _settings.Accent == "Theme default" ? "" : ", " + _settings.Accent.ToLowerInvariant() + " accent") + ", " + _settings.TextSize.ToLowerInvariant() + " text" }
                 .Button("Change…", () => ShowAppearance(), true));
             list.Add(general);

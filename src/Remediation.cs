@@ -68,6 +68,20 @@ namespace AllScope
             return string.Join(", ", l.Take(max)) + (l.Count > max ? " and " + (l.Count - max) + " more" : "");
         }
 
+        /// <summary>
+        /// Some groups are a whole platform under one name: Google's servers all reverse-resolve to 1e100.net, so in apps
+        /// whose lookups AllScope can't see (Firefox with secure DNS), "Google Cloud" means every Google service.
+        /// </summary>
+        static string BigProviderWarning(GroupFacts f)
+        {
+            string l = (f.Label ?? "").ToLowerInvariant();
+            if (l.Contains("google") || f.Hosts.Any(h => h.EndsWith("1e100.net", StringComparison.OrdinalIgnoreCase)))
+                return "This is Google's own network (its servers are all named …1e100.net). Blocking it can also block Google Search, YouTube, Gmail, Maps and sign-in with Google, in every app.";
+            if (l.Contains("amazon") || l.Contains("aws") || l.Contains("cloudflare") || l.Contains("akamai") || l.Contains("azure") || l.Contains("microsoft"))
+                return "This is a big cloud or content network that many unrelated websites and apps run on. Blocking it can break a lot more than one service.";
+            return null;
+        }
+
         string FirewallWarning()
         {
             if (_demo) return null;
@@ -216,7 +230,7 @@ namespace AllScope
             var rule = new BlockRule
             {
                 Scope = BlockScope.Everywhere, Label = f.Label, Cat = f.Cat, GroupKey = groupKey,
-                Hosts = f.Hosts.ToList(), Ips = f.UnnamedIps.ToList(), AutoExtend = Categories.Get(f.Cat).IsCollection
+                Hosts = f.Hosts.ToList(), Ips = f.UnnamedIps.ToList(), AutoExtend = true   // big providers use thousands of addresses: keep up
             };
             string guard = BlockManager.Validate(rule);
             if (guard != null) { DarkDialog.Info(this, "Can't block that", guard); return; }
@@ -226,7 +240,8 @@ namespace AllScope
             if (rule.Ips.Count > 0) body += "\n•  Windows Firewall rule for: " + ListText(rule.Ips, 4);
             if (rule.AutoExtend) body += "\n•  New servers from " + f.Label + " get added automatically while AllScope runs.";
             body += "\n\nOpen connections are closed so it takes effect right away. Undo it any time on the Blocks & changes tab.";
-            string warn = NeededWarning(f.Cat) ?? (rule.Ips.Count > 0 ? FirewallWarning() : null);
+            if (rule.Ips.Count > 0) body += "\n\nApps that look names up privately (Firefox and Chrome with secure DNS) are blocked by address. A brand-new address can get a moment through before it's added, and an already-open HTTP/3 session can carry on until it goes quiet or the app restarts.";
+            string warn = BigProviderWarning(f) ?? NeededWarning(f.Cat) ?? (rule.Ips.Count > 0 ? FirewallWarning() : null);
             if (!DarkDialog.Confirm(this, "Block " + f.Label + "?", body, warn, "Block", Theme.Bad)) return;
             var ips = f.AllIps.ToList();
             var apps = f.Apps.ToList();
@@ -246,7 +261,7 @@ namespace AllScope
             var rule = new BlockRule
             {
                 Scope = BlockScope.AppOnly, Label = f.Label, Cat = f.Cat, AppKey = app.Key, AppName = app.Name, GroupKey = groupKey,
-                Ips = f.AllIps.ToList(), Programs = programs, AutoExtend = Categories.Get(f.Cat).IsCollection
+                Ips = f.AllIps.ToList(), Programs = programs, AutoExtend = true
             };
             string guard = BlockManager.Validate(rule);
             if (guard != null) { DarkDialog.Info(this, "Can't block that", guard); return; }

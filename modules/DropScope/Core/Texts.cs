@@ -123,17 +123,30 @@ namespace DropScope.Core
                     break;
                 case Culprit.NicDriver:
                     s.Add("Install the latest driver straight from the chipset vendor (Intel/Realtek), not Windows Update or an old motherboard CD.");
-                    s.Add("Device Manager > your adapter > Advanced: set Energy Efficient Ethernet / Green Ethernet / Advanced EEE to Disabled.");
+                    if (r == null || (r.Session.Nic.EeeAvailable != false && r.Session.Nic.EeeEnabled != false))
+                        s.Add("Device Manager > your adapter > Advanced: set Energy Efficient Ethernet / Green Ethernet / Advanced EEE to Disabled.");
                     s.Add("Device Manager > Power Management: untick \"Allow the computer to turn off this device to save power\".");
                     if (r != null && Is25G(r.Session.Nic.Description))
                         s.Add("If drops continue, set Speed & Duplex to 1.0 Gbps Full Duplex as a test (works around many 2.5GbE controller bugs).");
                     s.Add("Definitive A/B test: a cheap USB 3.0 gigabit adapter on the same cable. If the problem disappears, it's the onboard adapter/driver.");
                     break;
                 case Culprit.FirstDevice:
-                    s.Add("Plug the PC into a different port on the " + node + " and restart the " + node + ".");
-                    s.Add("Update the mesh system's firmware in its app.");
-                    s.Add("A/B test: plug a laptop into another port on the same " + node + " and run AllScope there at the same time. If both see drops together, it's the " + node + ", not your PC.");
-                    s.Add("Swap this " + node + " with another one in the house (or move the PC's cable to a different node) and see whether the problem follows the hardware.");
+                    if (t.Connection == ConnectionType.EthernetViaMesh && t.Backhaul == BackhaulType.Wireless)
+                    {
+                        s.Add("Open the mesh app and look at this node: its backhaul signal to the router (or to the node it connects through) and, if the app shows it, its uptime or event log. A 'fair'/'weak' backhaul, or the node re-joining at the times in AllScope's incident list, confirms it's the radio link.");
+                        s.Add("Restart the node, and update the mesh firmware in the app. Make sure the node isn't hot, boxed in or on a loose power strip.");
+                        s.Add("Swap test: trade this node with another unit in the house for a day. If the drops follow the unit to its new spot, the unit is faulty (replace it). If they stay at your desk, it's the backhaul at this spot.");
+                        s.Add("Give it a stronger backhaul: move the node closer to the router, or to a spot with fewer floors/walls in the way (it may connect through another node; a big gap between nodes weakens every hop). If the app allows, avoid DFS channels and turn off automatic channel optimisation.");
+                        s.Add("Most reliable fix: a wired backhaul. An Ethernet run, MoCA adapters over the coax already in the walls, or powerline as a last resort. A wired node stops having radio dropouts altogether.");
+                        s.Add("Rule out this PC once: run a laptop on the same node with AllScope at the same time, or use a second network adapter in this PC for a day. If the other one drops at the same moments, it's the node, not the PC.");
+                    }
+                    else
+                    {
+                        s.Add("Plug the PC into a different port on the " + node + " and restart the " + node + ".");
+                        s.Add("Update the " + (t.Connection == ConnectionType.EthernetViaMesh ? "mesh system's firmware in its app" : node + "'s firmware if it has any") + ", and check its power supply (no loose power strip).");
+                        s.Add("A/B test: plug a laptop into another port on the same " + node + " and run AllScope there at the same time. If both see drops together, it's the " + node + ", not your PC.");
+                        s.Add("Swap this " + node + " for another one (or move the PC's cable to a different " + node + ") and see whether the problem follows the hardware.");
+                    }
                     break;
                 case Culprit.Backhaul:
                     if (t.Backhaul == BackhaulType.Wireless)
@@ -204,6 +217,46 @@ namespace DropScope.Core
                     break;
             }
             return s;
+        }
+
+        /// <summary>"1 incident", "140 incidents".</summary>
+        public static string Count(int n, string one, string many) { return n + " " + (n == 1 ? one : many); }
+
+        /// <summary>How often something happened, in the unit that reads best ("about 12 a day", "3 an hour").</summary>
+        public static string Rate(int n, double seconds)
+        {
+            if (seconds <= 0) return "";
+            double perHour = n / (seconds / 3600.0);
+            if (perHour >= 1) return Math.Round(perHour) + " an hour";
+            return Math.Max(1, Math.Round(perHour * 24)) + " a day";
+        }
+
+        /// <summary>One or two plain sentences on what a suspect means for you.</summary>
+        public static string Meaning(Culprit c, Topology t)
+        {
+            string node = NodeWord(t);
+            bool meshWireless = t.Connection == ConnectionType.EthernetViaMesh && t.Backhaul == BackhaulType.Wireless;
+            switch (c)
+            {
+                case Culprit.FirstDevice:
+                    if (meshWireless)
+                        return "Your PC's own connection was fine. The mesh node it plugs into kept going silent for a few seconds at a time, taking everything past it down too. On a node with wireless backhaul, that's usually the node losing and re-joining its radio link to the main router, or the node itself freezing (firmware, heat, power). The steps below tell those apart.";
+                    if (t.Connection == ConnectionType.EthernetViaMesh)
+                        return "Your PC's own connection was fine. The mesh node it plugs into kept going silent for a moment, taking everything past it down too. That points at the node itself: its firmware, its power supply, or the port your cable is in.";
+                    return "Your PC's own connection was fine. The " + node + " between it and the router kept going silent for a moment, taking everything past it down too.";
+                case Culprit.NicDriver: return "The network adapter in this PC, or its driver, briefly stopped passing traffic. Everything else on your network was probably fine at those moments.";
+                case Culprit.EthernetCable: return "The cable (or a port it plugs into) is corrupting or dropping the signal, which shows up as link drops, speed changes or receive errors.";
+                case Culprit.Backhaul: return t.Backhaul == BackhaulType.Wireless ? "The " + node + " answered, but its radio link to the main router kept faltering, so anything past the node stalled." : "The " + node + " answered, but the link between it and the main router kept faltering.";
+                case Culprit.MainRouter: return "Everything up to the main router was fine, but the router itself stopped answering for moments, taking the internet with it.";
+                case Culprit.LanPathUnknown: return "Something between your PC and the main router is dropping out. Adding the " + node + "'s address in Setup splits this into PC, " + node + " and backhaul so it can say which.";
+                case Culprit.PcWifi: return "This PC's Wi-Fi connection is the weak link: signal, interference or Wi-Fi power saving.";
+                case Culprit.IspLine: return "Your router was fine, but the line to your ISP kept dropping. That's on the ISP's side of your router: the " + IspLineWord(t) + ".";
+                case Culprit.IspUpstream: return "Your own equipment and line were fine; the trouble starts further into your ISP's network or the internet.";
+                case Culprit.Bufferbloat: return "Nothing is broken: the connection's queue fills up when something uses all the bandwidth, and everything else waits behind it.";
+                case Culprit.LocalSoftware: return "This PC itself froze its network processing for moments (a driver, power setting or busy software), so every ping stalled at once, even to itself.";
+                case Culprit.Dns: return "The connection itself was fine, but looking up names (turning a site's name into an address) kept failing, which feels like the internet being down.";
+                default: return null;
+            }
         }
 
         public static bool Is25G(string d)

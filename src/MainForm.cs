@@ -109,6 +109,13 @@ namespace AllScope
             _timer.Start();
         }
 
+        /// <summary>The window's own background: the scene, when one is chosen (it shows in the margins around everything).</summary>
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            if (Scenes.On) Scenes.Backdrop(e.Graphics, this);
+            else base.OnPaintBackground(e);
+        }
+
         // ------------------------------------------------------------------ layout
 
         void BuildLayout()
@@ -247,7 +254,7 @@ namespace AllScope
 
             _tabs.Order = _settings.TabOrder;
             _tabs.OrderChanged += (s, e) => { _settings.TabOrder = _tabs.Order; _settings.Save(); };
-            _header.StatClicked += t => { if (t == AttemptsStat) ShowAttempts(); else ShowTab(t); };
+            _header.StatClicked += t => { if (t == AttemptsStat) ShowAttempts(); else if (t == TrackersStat) ShowTrackers(); else ShowTab(t); };
             _appsCard.ActionClicked += (s, e) => ShowAppFilterMenu();
             _header.Pause.Click += (s, e) => TogglePause();
             _header.Filter.Click += (s, e) => SetAppFilter(_settings.AppKind == 0 ? 2 : 0, _settings.AppState);

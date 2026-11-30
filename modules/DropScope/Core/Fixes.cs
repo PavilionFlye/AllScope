@@ -54,7 +54,7 @@ namespace DropScope.Core
                     "foreach ($p in $props) { $v = $p.ValidDisplayValues | Where-Object { $_ -match '^(On|Enabled)$' } | Select-Object -First 1; if ($v) { Set-NetAdapterAdvancedProperty -Name $a.Name -DisplayName $p.DisplayName -DisplayValue $v -NoRestart; Write-Host ('{0}: {1} -> {2}' -f $p.DisplayName, $p.DisplayValue, $v) } }",
                     "Restart-NetAdapter -Name $a.Name",
                 },
-                State = (n, dns) => n.EeeEnabled == true ? "Currently: ON" : n.EeeEnabled == false ? "Currently: off (already done)" : "Currently: unknown",
+                State = (n, dns) => n.EeeAvailable == false ? "This adapter doesn't have it (nothing to change)" : n.EeeEnabled == true ? "Currently: ON" : n.EeeEnabled == false ? "Currently: off (already done)" : "Currently: unknown",
             },
             new FixDef
             {
@@ -211,7 +211,7 @@ namespace DropScope.Core
                     if (f.HelpsWith.Contains(c.Culprit) && !list.Contains(f))
                     {
                         if (f.Key == "speed_1g" && !Texts.Is25G(r.Session.Nic.Description)) continue;
-                        if (f.Key == "eee_off" && r.Session.Nic.EeeEnabled == false) continue;
+                        if (f.Key == "eee_off" && (r.Session.Nic.EeeEnabled != true || r.Session.Nic.EeeAvailable == false)) continue;   // only when it's known to be on
                         if (f.Key == "pm_off" && r.Session.Nic.PowerSavingAllowed == false) continue;
                         list.Add(f);
                     }

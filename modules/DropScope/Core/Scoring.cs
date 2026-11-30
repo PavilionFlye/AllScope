@@ -78,10 +78,10 @@ namespace DropScope.Core
             if (pcEpisodes > 0 && r.LinkFlaps == 0 && resets == 0 && r.InErrors == 0 && !missing)
             {
                 devEv += 1;
-                acc.Evidence(Culprit.FirstDevice, "The " + node + " itself stopped answering " + pcEpisodes + " time(s) while the PC's link stayed up with no adapter errors or resets logged.");
+                acc.Evidence(Culprit.FirstDevice, "Your PC's own link stayed up the whole time, with no adapter errors or resets logged, while the " + node + " stopped answering.");
             }
             if (pcEpisodes > 0 && (resets > 0 || missing || !string.IsNullOrEmpty(r.NicKnownIssue)))
-                acc.Evidence(Culprit.NicDriver, "The " + node + " (first hop) stopped answering " + pcEpisodes + " time(s) while the link still showed as connected. With the adapter evidence above, that points at the adapter rather than the " + node + ".");
+                acc.Evidence(Culprit.NicDriver, "The " + node + " (first hop) stopped answering " + Texts.Count(pcEpisodes, "time", "times") + " while the link still showed as connected. With the adapter evidence above, that points at the adapter rather than the " + node + ".");
 
             // ------------------------------------------------------------------ your own transfer filling the link
             // Delay inside the home network that only shows up while this PC is downloading/uploading flat out (a Steam
@@ -102,7 +102,7 @@ namespace DropScope.Core
                     double moved = total * share * 0.9;
                     acc.Add(Culprit.Bufferbloat, moved);
                     if (L == FaultLayer.PcSegment) wPc -= moved; else wGw -= moved;
-                    acc.Evidence(Culprit.Bufferbloat, busy.Count + " incident(s) " + (L == FaultLayer.PcSegment ? "between this PC and the " + node : "between the " + node + " and the router") +
+                    acc.Evidence(Culprit.Bufferbloat, Texts.Count(busy.Count, "incident", "incidents") + " " + (L == FaultLayer.PcSegment ? "between this PC and the " + node : "between the " + node + " and the router") +
                         " happened only while this PC was moving data flat out (over " + Math.Round(r.HighThroughputMbps) + " Mbps: a game download, update or backup). The link was full of your own transfer; nothing is broken. It clears when the transfer ends.");
                 }
             }
@@ -110,12 +110,12 @@ namespace DropScope.Core
             // ------------------------------------------------------------------ PC link-down pool
             if (wLink > 0)
             {
-                if (wifi) { acc.Add(Culprit.PcWifi, wLink); acc.Evidence(Culprit.PcWifi, "Wi-Fi link dropped " + r.LinkFlaps + " time(s)."); }
+                if (wifi) { acc.Add(Culprit.PcWifi, wLink); acc.Evidence(Culprit.PcWifi, "Wi-Fi link dropped " + Texts.Count(r.LinkFlaps, "time", "times") + "."); }
                 else
                 {
                     Culprit devC = hasFirstDevice ? Culprit.FirstDevice : Culprit.MainRouter;
                     acc.Split(wLink, P(Culprit.EthernetCable, 0.40 * cableEv), P(Culprit.NicDriver, 0.35 * nicEv), P(devC, 0.25 * devEv));
-                    string txt = "The PC's Ethernet link went down " + Math.Max(r.LinkFlaps, linkEps.Count) + " time(s) (" + TimeUtil.Duration(r.LinkDownSeconds + r.AdapterMissingSeconds) + " total).";
+                    string txt = "The PC's Ethernet link went down " + Texts.Count(Math.Max(r.LinkFlaps, linkEps.Count), "time", "times") + " (" + TimeUtil.Duration(r.LinkDownSeconds + r.AdapterMissingSeconds) + " total).";
                     acc.Evidence(Culprit.EthernetCable, txt); acc.Evidence(Culprit.NicDriver, txt);
                 }
             }
@@ -126,7 +126,11 @@ namespace DropScope.Core
                 acc.Split(wPc, P(Culprit.EthernetCable, 0.15 * cableEv), P(Culprit.NicDriver, 0.40 * nicEv), P(Culprit.FirstDevice, 0.45 * devEv));
                 var pe = eps(FaultLayer.PcSegment);
                 if (pe.Count > 0)
-                    acc.Evidence(Culprit.FirstDevice, pe.Count + " incident(s) started between the PC and the " + node + " (" + TimeUtil.Duration(pe.Sum(e => e.DurationSec)) + " total). The " + node + " and everything beyond it failed together.");
+                {
+                    double tot = pe.Sum(e => e.DurationSec), avg = tot / pe.Count;
+                    string rate = r.MonitoredSeconds >= 6 * 3600 ? ", about " + Texts.Rate(pe.Count, r.MonitoredSeconds) : "";
+                    acc.Evidence(Culprit.FirstDevice, Texts.Count(pe.Count, "short outage", "short outages") + " began at the " + node + " (" + TimeUtil.Duration(tot) + " in all, " + (avg < 10 ? "a few seconds" : "about " + TimeUtil.Duration(avg)) + " each" + rate + "): it went silent, and everything past it went down at the same moment.");
+                }
                 if (seg(FaultLayer.PcSegment).BackgroundWeight > 0)
                     acc.Evidence(Culprit.EthernetCable, "Steady background packet loss of about " + seg(FaultLayer.PcSegment).BackgroundLossPct.ToString("0.0") + "% already at the " + node + " (first hop).");
             }
@@ -195,7 +199,7 @@ namespace DropScope.Core
                 double rest = epW * (1 - bbFactor) + bgW;
                 acc.Split(rest, P(Culprit.IspLine, 0.8), P(Culprit.MainRouter, 0.2));
                 if (ie.Count > 0)
-                    acc.Evidence(Culprit.IspLine, ie.Count + " incident(s) (" + TimeUtil.Duration(ie.Sum(e => e.DurationSec)) + ", " + ie.Sum(e => e.LossTicks) + " s of packet loss) where your router answered fine but the ISP's first hop and everything beyond failed together.");
+                    acc.Evidence(Culprit.IspLine, Texts.Count(ie.Count, "incident", "incidents") + " (" + TimeUtil.Duration(ie.Sum(e => e.DurationSec)) + ", " + ie.Sum(e => e.LossTicks) + " s of packet loss) where your router answered fine but the ISP's first hop and everything beyond failed together.");
                 if (bgW > 0) acc.Evidence(Culprit.IspLine, "Steady background packet loss of about " + seg(FaultLayer.IspSegment).BackgroundLossPct.ToString("0.0") + "% starting at the ISP's first hop.");
                 acc.Evidence(Culprit.MainRouter, "Part of the ISP-side problem time could also be the router's WAN port/cable to the " + (t.Isp == IspType.Fiber ? "ONT" : "modem") + ".");
             }
@@ -211,7 +215,7 @@ namespace DropScope.Core
                 if (r.HasIsp) acc.Add(Culprit.IspUpstream, rest);
                 else acc.Split(rest, P(Culprit.IspLine, 0.5), P(Culprit.IspUpstream, 0.5));
                 if (ue.Count > 0)
-                    acc.Evidence(Culprit.IspUpstream, ue.Count + " incident(s) (" + TimeUtil.Duration(ue.Sum(e => e.DurationSec)) + ") where " + (r.HasIsp ? "the ISP's first hop was fine but" : "your router was fine but") + " all internet targets degraded together.");
+                    acc.Evidence(Culprit.IspUpstream, Texts.Count(ue.Count, "incident", "incidents") + " (" + TimeUtil.Duration(ue.Sum(e => e.DurationSec)) + ") where " + (r.HasIsp ? "the ISP's first hop was fine but" : "your router was fine but") + " all internet targets degraded together.");
                 if (evening) acc.Evidence(Culprit.IspUpstream, "Concentrated in the evening (about " + eveRatio.ToString("0.0") + "× the daytime rate), the pattern of an oversubscribed ISP network at peak hours.");
                 if (!r.HasIsp) acc.Evidence(Culprit.IspLine, "No ISP-hop target is configured, so ISP line vs. ISP network can't be separated.");
             }
@@ -221,7 +225,7 @@ namespace DropScope.Core
             {
                 acc.Add(Culprit.LocalSoftware, wLocal);
                 var le = eps(FaultLayer.LocalStall);
-                acc.Evidence(Culprit.LocalSoftware, "The loopback ping (127.0.0.1, which never leaves the PC) stalled " + le.Count + " time(s), and everything else stalled with it. The PC itself froze network processing.");
+                acc.Evidence(Culprit.LocalSoftware, "The loopback ping (127.0.0.1, which never leaves the PC) stalled " + Texts.Count(le.Count, "time", "times") + ", and everything else stalled with it. The PC itself froze network processing.");
                 int hc = le.Count(e => e.HighCpu);
                 if (hc > 0) acc.Evidence(Culprit.LocalSoftware, "CPU was at 85%+ during " + hc + " of them.");
                 var pr = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -235,7 +239,7 @@ namespace DropScope.Core
             if (wDns > 0)
             {
                 acc.Add(Culprit.Dns, wDns);
-                acc.Evidence(Culprit.Dns, r.DnsOnlyFailures + " DNS lookups to your DNS server" + (string.IsNullOrEmpty(s.SystemDnsServer) ? "" : " (" + s.SystemDnsServer + ")") + " failed while pings were fine; the public resolver failed " + r.DnsPublicFailures + " time(s) in the same period.");
+                acc.Evidence(Culprit.Dns, r.DnsOnlyFailures + " DNS lookups to your DNS server" + (string.IsNullOrEmpty(s.SystemDnsServer) ? "" : " (" + s.SystemDnsServer + ")") + " failed while pings were fine; the public resolver failed " + Texts.Count(r.DnsPublicFailures, "time", "times") + " in the same period.");
                 if (SE(EventKind.DnsTimeout) > 0) acc.Evidence(Culprit.Dns, "Windows logged " + SE(EventKind.DnsTimeout) + " DNS timeout event(s) (DNS-Client 1014).");
             }
 

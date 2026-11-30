@@ -24,6 +24,8 @@ namespace AllScope
         public static Font Ui, UiBold, UiSmall, UiSmallBold, Tiny, TinyBold, Title, Subtitle, Mono, MonoSmall, Big, Stat;
         /// <summary>Small capitals-style section labels ("MEMORY"), header stat labels.</summary>
         public static Font Label;
+        /// <summary>The font for headings, big numbers and section labels ("" = the same as the text font).</summary>
+        public static string DisplayFamily = "";
         /// <summary>The big number on a large Home card.</summary>
         public static Font Hero;
         /// <summary>Card borders: a touch softer than <see cref="Border"/>.</summary>
@@ -56,6 +58,16 @@ namespace AllScope
         }
 
         /// <summary>The font choices that are installed here (Segoe UI Variable is Windows 11's).</summary>
+        /// <summary>Choices for headings and numbers: the text font, the bundled fonts, and a couple of Windows' own.</summary>
+        public static string[] DisplayChoices()
+        {
+            var l = new List<string> { "Same as text" };
+            l.AddRange(BundledFonts.Names.Where(BundledFonts.Has));
+            if (Installed.Contains("Bahnschrift")) l.Add("Bahnschrift");
+            if (HasVariable()) l.Add("Segoe UI Variable");
+            return l.ToArray();
+        }
+
         public static string[] FontChoices()
         {
             return Palette.Fonts.Where(f => f != "Segoe UI Variable" || HasVariable()).ToArray();
@@ -93,6 +105,16 @@ namespace AllScope
             }
             else if (family == "Segoe UI") { semi = "Segoe UI Semibold"; display = family; displaySemi = semi; }
             else { semi = family; display = family; displaySemi = family; semiStyle = FontStyle.Bold; }
+            // headings and numbers can have a font of their own (the bundled ones carry AllScope's look)
+            FontStyle displayStyle = semiStyle;
+            if (!string.IsNullOrEmpty(DisplayFamily) && DisplayFamily != family)
+            {
+                if (BundledFonts.Has(DisplayFamily)) { display = DisplayFamily; displaySemi = BundledFonts.Has(DisplayFamily + " SemiBold") ? DisplayFamily + " SemiBold" : DisplayFamily; displayStyle = displaySemi == display ? FontStyle.Bold : FontStyle.Regular; }
+                else if (DisplayFamily == "Bahnschrift" && Installed.Contains("Bahnschrift")) { display = "Bahnschrift"; displaySemi = Installed.Contains("Bahnschrift SemiBold") ? "Bahnschrift SemiBold" : "Bahnschrift"; displayStyle = displaySemi == display ? FontStyle.Bold : FontStyle.Regular; }
+                else if (DisplayFamily == "Segoe UI Variable" && HasVariable()) { display = "Segoe UI Variable Display"; displaySemi = FirstInstalled("Segoe UI Variable Display Semibold", "Segoe UI Variable Display Semib") ?? display; displayStyle = displaySemi == display ? FontStyle.Bold : FontStyle.Regular; }
+            }
+            else if (family == "Segoe UI Variable" || family == "Segoe UI") displayStyle = FontStyle.Regular;
+            else displayStyle = FontStyle.Bold;
             string body = BoldText ? semi : text;
             FontStyle bodyStyle = BoldText ? semiStyle : FontStyle.Regular;
             float k = TextScale;
@@ -103,14 +125,14 @@ namespace AllScope
             UiSmallBold = MakeFont(semi, 8.25f * k, semiStyle, FontStyle.Bold);
             Tiny = MakeFont(body, 7.5f * k, bodyStyle, FontStyle.Bold);
             TinyBold = MakeFont(semi, 7.5f * k, semiStyle, FontStyle.Bold);
-            Label = MakeFont(semi, 7.75f * k, semiStyle, FontStyle.Bold);
-            Title = MakeFont(displaySemi, 16f * k, semiStyle, FontStyle.Bold);
-            Hero = MakeFont(displaySemi, 22f * k, semiStyle, FontStyle.Bold);
+            Label = MakeFont(displaySemi, 7.75f * k, displayStyle, FontStyle.Bold);
+            Title = MakeFont(displaySemi, 16f * k, displayStyle, FontStyle.Bold);
+            Hero = MakeFont(displaySemi, 22f * k, displayStyle, FontStyle.Bold);
             Subtitle = MakeFont(body, 8.25f * k, bodyStyle, FontStyle.Bold);
             Mono = MakeFont("Consolas", 8.75f * k, BoldText ? FontStyle.Bold : FontStyle.Regular);
             MonoSmall = MakeFont("Consolas", 7.75f * k, BoldText ? FontStyle.Bold : FontStyle.Regular);
-            Big = MakeFont(displaySemi, 12f * k, semiStyle, FontStyle.Bold);
-            Stat = MakeFont(displaySemi, 16f * k, semiStyle, FontStyle.Bold);
+            Big = MakeFont(displaySemi, 12f * k, displayStyle, FontStyle.Bold);
+            Stat = MakeFont(displaySemi, 16f * k, displayStyle, FontStyle.Bold);
         }
 
         /// <summary>A plain font in the chosen family, scaled by the text size setting (for the Connection and Memory views).</summary>
@@ -133,6 +155,15 @@ namespace AllScope
         {
             try
             {
+                // the fonts bundled in AllScope come first
+                var bundled = BundledFonts.Find(family);
+                if (bundled != null)
+                {
+                    if (bundled.IsStyleAvailable(style)) return new Font(bundled, size, style, GraphicsUnit.Point);
+                    return new Font(bundled, size, FontStyle.Regular, GraphicsUnit.Point);
+                }
+                string bundledBase = family.Replace(" SemiBold", "");
+                if (bundledBase != family && BundledFonts.Has(bundledBase)) return MakeFont(bundledBase, size, style | fallbackStyle);
                 if (Installed.Contains(family)) return new Font(family, size, style, GraphicsUnit.Point);
                 string baseFamily = family.Replace(" Semibold", "").Replace(" Light", "");
                 if (baseFamily.StartsWith("Segoe UI Variable") && !Installed.Contains(baseFamily)) baseFamily = "Segoe UI";
@@ -218,9 +249,9 @@ namespace AllScope
             }
             using (var p = RoundRect(r, radius))
             {
-                Color body = hover ? Mix(Panel, Accent, 0.03f) : Panel;
+                Color body = Scenes.Fill(hover ? Mix(Panel, Accent, 0.03f) : Panel);
                 g.FillPath(Brush(body), p);
-                if (CardTop != Panel && r.Height > 4)
+                if (CardTop != Panel && r.Height > 4 && !Scenes.On)
                 {
                     // a faint lift at the top, fading into the card (clipped: gradient brushes repeat past their size)
                     float topH = Math.Min(r.Height, F(110));
@@ -279,6 +310,8 @@ namespace AllScope
                 return Math.Max(lh, h);
             }
         }
+
+        public static string Cap(string x) { return string.IsNullOrEmpty(x) ? x : char.ToUpperInvariant(x[0]) + x.Substring(1); }
 
         /// <summary>A crisp "›" chevron.</summary>
         public static void Chevron(Graphics g, Color c, float cx, float cy, float size)

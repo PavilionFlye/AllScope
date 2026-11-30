@@ -23,6 +23,8 @@
     <Compile Include="../modules/**/*.cs" />
     <Compile Include="$(Test).cs" />
     <EmbeddedResource Include="../res/geo.bin" LogicalName="AllScope.geo.bin" />
+    <EmbeddedResource Include="../res/fonts/*.ttf" LogicalName="AllScope.fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../res/fonts/LICENSES.txt" LogicalName="AllScope.fonts.LICENSES.txt" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />
