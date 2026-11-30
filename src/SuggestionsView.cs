@@ -15,6 +15,8 @@ namespace AllScope
     {
         public const int LiveMap = 0, Suggestions = 1, Connection = 2, Memory = 3, Home = 4, Blocks = 5, Disk = 6, Heat = 7, Drivers = 8, Audio = 9, FileWatch = 10;
         static readonly string[] Names = { "Live Network Map", "Suggestions", "Connection", "Memory", "Home", "Blocks & changes", "Disk space", "Heat & fans", "Drivers", "Audio", "File watch" };
+        /// <summary>Shorter names, used before falling back to icons when the window is narrow.</summary>
+        static readonly string[] Short = { "Map", "Suggest", "Connection", "Memory", "Home", "Blocks", "Disk", "Heat", "Drivers", "Audio", "Files" };
         static readonly string[] Reserve = { null, null, "999 ms", "100%", null, "99", null, "100°", "99", "off", "99" };
         public static readonly int[] DefaultOrder = { Home, LiveMap, Suggestions, Connection, Memory, Heat, Disk, Drivers, Audio, FileWatch, Blocks };
         int[] _order = (int[])DefaultOrder.Clone();
@@ -73,12 +75,12 @@ namespace AllScope
 
         readonly ToolTip _tip = new ToolTip();
 
-        // How much the tabs had to squeeze to fit: 0 = full, 1 = no live values, 2 = icons only (except the selected tab).
+        // How much the tabs had to squeeze to fit: 0 = full, 1 = no live values, 2 = short names, 3 = icons only (except the selected tab).
         int _squeeze;
 
         void Fit(Graphics g)
         {
-            for (_squeeze = 0; _squeeze < 2; _squeeze++)
+            for (_squeeze = 0; _squeeze < 3; _squeeze++)
             {
                 float x = Theme.F(10);
                 foreach (int id in _order) x += TabWidth(g, id) + Theme.F(8);
@@ -94,12 +96,13 @@ namespace AllScope
             return w + Theme.F(22);
         }
 
-        bool IconOnly(int id) { return _squeeze >= 2 && id != _selected; }
+        bool IconOnly(int id) { return _squeeze >= 3 && id != _selected; }
+        string Label(int id) { return _squeeze >= 2 && id != _selected ? Short[id] : Names[id]; }
 
         float TabWidth(Graphics g, int id)
         {
             if (IconOnly(id)) return Theme.F(id == Suggestions ? 76 : 44);
-            return Theme.W(g, Names[id], Theme.UiBold) + Theme.F(id == Suggestions ? 88 : 52) + TagWidth(g, id);
+            return Theme.W(g, Label(id), Theme.UiBold) + Theme.F(id == Suggestions ? 88 : 52) + TagWidth(g, id);
         }
 
         protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
@@ -177,7 +180,7 @@ namespace AllScope
                 {
                     _hover = h; Invalidate();
                     // squeezed to an icon: say which tab it is
-                    if (h >= 0 && IconOnly(h)) _tip.Show(Names[h], this, e.X + Theme.S(12), Height - Theme.S(4), 2500); else _tip.Hide(this);
+                    if (h >= 0 && (IconOnly(h) || Label(h) != Names[h])) _tip.Show(Names[h], this, e.X + Theme.S(12), Height - Theme.S(4), 2500); else _tip.Hide(this);
                 }
                 Cursor = h >= 0 ? Cursors.Hand : Cursors.Default;
             }
@@ -226,7 +229,9 @@ namespace AllScope
             if (!string.IsNullOrEmpty(Hint) && _dragId < 0)
             {
                 float right = rects.Max(r => r.Right);
-                g.DrawString(Hint, Theme.UiSmall, Theme.Brush(Theme.TextFaint), new RectangleF(right + Theme.F(16), Theme.F(4), Width - right - Theme.F(24), Height - Theme.F(14)), Theme.LeftMid);
+                // only when it fits whole (a cut-off "4 worth a look (3 hig" helps nobody)
+                if (Theme.W(g, Hint, Theme.UiSmall) <= Width - right - Theme.F(24))
+                    g.DrawString(Hint, Theme.UiSmall, Theme.Brush(Theme.TextFaint), new RectangleF(right + Theme.F(16), Theme.F(4), Width - right - Theme.F(24), Height - Theme.F(14)), Theme.LeftMid);
             }
         }
 
@@ -335,8 +340,8 @@ namespace AllScope
                 }
                 return;
             }
-            float tw = Theme.W(g, Names[i], Theme.UiBold);
-            g.DrawString(Names[i], Theme.UiBold, Theme.Brush(sel || dragging ? Theme.Text : Theme.TextDim), new RectangleF(x + Theme.F(22), r.Y, tw + Theme.F(8), r.Height), Theme.LeftMid);
+            float tw = Theme.W(g, Label(i), Theme.UiBold);
+            g.DrawString(Label(i), Theme.UiBold, Theme.Brush(sel || dragging ? Theme.Text : Theme.TextDim), new RectangleF(x + Theme.F(22), r.Y, tw + Theme.F(8), r.Height), Theme.LeftMid);
             if (i == Suggestions && Badge > 0)
             {
                 string b = Badge.ToString();

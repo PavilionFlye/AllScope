@@ -17,7 +17,7 @@ namespace AllScope
         public readonly FlatButton Power = new FlatButton("Watching: off") { Glyph = "dot" };
         public readonly FlatButton Clear = new FlatButton("Clear the list") { Glyph = "x" };
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
-        public readonly ChangeList List = new ChangeList { Dock = DockStyle.Fill };
+        public readonly TwoColumnList List = new TwoColumnList { Dock = DockStyle.Fill };
 
         public FileWatchView()
         {

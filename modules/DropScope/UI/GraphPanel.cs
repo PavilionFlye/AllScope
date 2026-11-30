@@ -508,8 +508,10 @@ namespace DropScope.UI
                     int above = laneRect.Count(lr => lr.Bottom <= _laneView.Top + laneH / 2), below = laneRect.Count(lr => lr.Top >= _laneView.Bottom - laneH / 2);
                     string more = (above > 0 ? "▲ " + above + " more" : "") + (above > 0 && below > 0 ? "   " : "") + (below > 0 ? "▼ " + below + " more" : "") + "  (scroll over the names)";
                     var msz = g.MeasureString(more, _fs);
-                    using (var bg = new SolidBrush(Color.FromArgb(220, Theme.Bg))) g.FillRectangle(bg, area.Left + 6 * S, _laneView.Bottom - msz.Height - 2 * S, msz.Width + 6 * S, msz.Height);
-                    g.DrawString(more, _fs, muted, area.Left + 9 * S, _laneView.Bottom - msz.Height - 2 * S);
+                    // bottom-right of the lanes, next to the scrollbar (clear of the lane names)
+                    float hx = _laneBar.Left - msz.Width - 10 * S, hy = _laneView.Bottom - msz.Height - 3 * S;
+                    using (var bg = new SolidBrush(Color.FromArgb(225, Theme.Bg))) g.FillRectangle(bg, hx - 4 * S, hy, msz.Width + 6 * S, msz.Height);
+                    g.DrawString(more, _fs, muted, hx - 1 * S, hy);
                 }
 
                 // ---- DNS lane

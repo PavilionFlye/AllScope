@@ -42,13 +42,62 @@ namespace AllScope
             BackColor = Theme.Panel;
         }
 
-        public void SetItems(List<ChangeItem> items) { _items = items; ClampScroll(); Invalidate(); }
+        public void SetItems(List<ChangeItem> items) { _items = items; _heights.Clear(); ClampScroll(); Invalidate(); }
 
-        static int HeightOf(ChangeItem it)
+        // ---- layout: long text wraps (up to a few lines) and the row grows to fit, instead of being cut off
+        static readonly Bitmap _mbmp = new Bitmap(1, 1);
+        static readonly Graphics _mg = Graphics.FromImage(_mbmp);
+        readonly Dictionary<ChangeItem, KeyValuePair<int, int>> _heights = new Dictionary<ChangeItem, KeyValuePair<int, int>>();
+        static readonly StringFormat Wrap = new StringFormat { Trimming = StringTrimming.EllipsisWord };
+        static readonly StringFormat OneLine = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+        const int MaxLine2Lines = 3;
+
+        float RowWidth { get { return Math.Max(Theme.F(120), Width - Theme.F(18)); } }
+
+        /// <summary>Height of text wrapped to <paramref name="w"/>, capped at <paramref name="maxLines"/> lines.</summary>
+        static float WrapHeight(string text, Font f, float w, int maxLines)
         {
-            if (it.IsHeader) return Theme.S(it.Line2 != null ? 50 : 36);
-            if (it.IsNote) return Theme.S(it.Title.Length > 90 ? 52 : 34);   // long notes wrap onto a second line
-            return Theme.S(it.Line3 != null ? 70 : 54);
+            if (string.IsNullOrEmpty(text) || w < 10) return 0;
+            float line = f.GetHeight(_mg);
+            float h = _mg.MeasureString(text, f, (int)w, Wrap).Height;
+            return Math.Min(h, line * maxLines + 1);
+        }
+
+        /// <summary>How wide the text column of a normal row is (row minus dot, buttons and the right-hand column).</summary>
+        float TextWidth(ChangeItem it, float rowW)
+        {
+            float x = Theme.F(4) + Theme.F(14) + (it.Dot.IsEmpty ? 0 : Theme.F(18));
+            float bx = Theme.F(4) + rowW - Theme.F(4) - Theme.F(10);
+            foreach (var b in new[] { it.Click != null ? it.Button : null, it.Click2 != null ? it.Button2 : null, it.Click3 != null ? it.Button3 : null })
+                if (b != null) bx -= Theme.W(_mg, b, Theme.UiSmallBold) + Theme.F(24) + Theme.F(8);
+            float rw = 0;
+            if (it.Right != null || it.Right2 != null)
+            {
+                rw = Math.Max(Theme.W(_mg, it.Right ?? "", Theme.UiSmall), Theme.W(_mg, it.Right2 ?? "", Theme.UiSmall)) + Theme.F(6);
+                rw = Math.Min(rw, Math.Max(0, (bx - x) * 0.4f)) + Theme.F(12);
+            }
+            return Math.Max(0, bx - rw - x);
+        }
+
+        int HeightOf(ChangeItem it)
+        {
+            int w = (int)RowWidth;
+            int key = w * 64 + (int)(Theme.UiSmall.Size * 4);   // width and text size (zoom) both change the wrap
+            KeyValuePair<int, int> c;
+            if (_heights.TryGetValue(it, out c) && c.Key == key) return c.Value;
+            int h;
+            if (it.IsHeader)
+                h = Theme.S(34) + (it.Line2 != null ? (int)Math.Ceiling(WrapHeight(it.Line2, Theme.UiSmall, w - Theme.F(16), MaxLine2Lines)) + Theme.S(2) : 0);
+            else if (it.IsNote)
+                h = Math.Max(Theme.S(34), (int)Math.Ceiling(WrapHeight(it.Title, Theme.UiSmall, w - Theme.F(4) - Theme.F(20), 6)) + Theme.S(18));
+            else
+            {
+                float tw = TextWidth(it, w);
+                float l2 = it.Line2 != null ? WrapHeight(it.Line2, Theme.UiSmall, tw, MaxLine2Lines) : 0;
+                h = Math.Max(Theme.S(it.Line3 != null ? 70 : it.Line2 != null ? 54 : 40), (int)Math.Ceiling(Theme.F(27) + l2 + (it.Line3 != null ? Theme.F(17) : 0) + Theme.F(12)));
+            }
+            _heights[it] = new KeyValuePair<int, int>(key, h);
+            return h;
         }
 
         int ContentHeight() { int h = Theme.S(4); foreach (var it in _items) h += HeightOf(it); return h + Theme.S(12); }
@@ -56,6 +105,7 @@ namespace AllScope
         void ClampScroll() { _content = ContentHeight(); _scroll = Math.Max(0, Math.Min(MaxScroll, _scroll)); }
 
         protected override void OnResize(EventArgs e) { ClampScroll(); base.OnResize(e); }
+        protected override void OnDpiChangedAfterParent(EventArgs e) { _heights.Clear(); base.OnDpiChangedAfterParent(e); }
 
         protected override void OnMouseWheel(MouseEventArgs e)
         {
@@ -139,7 +189,7 @@ namespace AllScope
             {
                 g.DrawString(it.Title, Theme.TinyBold, Theme.Brush(Theme.TextDim), new RectangleF(r.X + Theme.F(8), r.Y + Theme.F(14), r.Width, Theme.F(16)), Theme.Left);
                 if (it.Line2 != null)
-                    g.DrawString(it.Line2, Theme.UiSmall, Theme.Brush(Theme.TextFaint), new RectangleF(r.X + Theme.F(8), r.Y + Theme.F(30), r.Width - Theme.F(8), Theme.F(16)), Theme.Left);
+                    g.DrawString(it.Line2, Theme.UiSmall, Theme.Brush(Theme.TextFaint), new RectangleF(r.X + Theme.F(8), r.Y + Theme.F(30), r.Width - Theme.F(8), r.Height - Theme.F(30)), Wrap);
                 if (it.Button != null && it.Click != null) DrawButton(g, it.Button, it.ButtonColor, r.Right, r.Y + Theme.F(8), it.Click);
                 return;
             }
@@ -176,9 +226,10 @@ namespace AllScope
                 rw += Theme.F(12);
             }
             float tw = Math.Max(0, bx - rw - x);
-            g.DrawString(it.Title, Theme.UiBold, Theme.Brush(textCol), new RectangleF(x, box.Y + Theme.F(7), tw, Theme.F(20)), Theme.Left);
-            if (it.Line2 != null) g.DrawString(it.Line2, Theme.UiSmall, Theme.Brush(it.Faded ? Theme.TextFaint : Theme.TextDim), new RectangleF(x, box.Y + Theme.F(27), tw, Theme.F(16)), Theme.Left);
-            if (it.Line3 != null) g.DrawString(it.Line3, Theme.MonoSmall, Theme.Brush(Theme.TextFaint), new RectangleF(x, box.Y + Theme.F(44), tw, Theme.F(15)), Theme.Left);
+            g.DrawString(it.Title, Theme.UiBold, Theme.Brush(textCol), new RectangleF(x, box.Y + Theme.F(7), tw, Theme.F(20)), OneLine);
+            float l2h = it.Line2 != null ? WrapHeight(it.Line2, Theme.UiSmall, tw, MaxLine2Lines) : 0;
+            if (it.Line2 != null) g.DrawString(it.Line2, Theme.UiSmall, Theme.Brush(it.Faded ? Theme.TextFaint : Theme.TextDim), new RectangleF(x, box.Y + Theme.F(27), tw, l2h + 1), Wrap);
+            if (it.Line3 != null) g.DrawString(it.Line3, Theme.MonoSmall, Theme.Brush(Theme.TextFaint), new RectangleF(x, box.Y + Theme.F(27) + Math.Max(Theme.F(17), l2h + Theme.F(1)), tw, Theme.F(15)), Theme.Left);
         }
 
         /// <summary>Draws a pill button ending at <paramref name="right"/>; returns its left edge.</summary>
@@ -306,5 +357,50 @@ namespace AllScope
 
         // Same rows as before: keep the scroll position and just swap in the new click handlers.
         void RebindActions(List<ChangeItem> items) { Distribute(); }
+    }
+}
+
+namespace AllScope
+{
+    /// <summary>
+    /// A <see cref="ChangeList"/> that splits into two side-by-side lists (by <see cref="ChangeItem.Column"/>)
+    /// when it's wide enough, and shows everything in one list otherwise.
+    /// </summary>
+    internal sealed class TwoColumnList : Control
+    {
+        readonly ChangeList _left = new ChangeList(), _right = new ChangeList();
+        List<ChangeItem> _items = new List<ChangeItem>();
+        public int WideAt = 1100;
+
+        public TwoColumnList()
+        {
+            BackColor = Theme.Panel;
+            Controls.Add(_left); Controls.Add(_right);
+        }
+
+        bool Wide { get { return Width >= Theme.S(WideAt) && _items.Any(i => i.Column == 1); } }
+
+        public void SetItems(List<ChangeItem> items) { _items = items; Distribute(); }
+
+        void Distribute()
+        {
+            if (Wide)
+            {
+                int gap = Theme.S(16), w = (Width - gap) / 2;
+                _left.SetBounds(0, 0, w, Height);
+                _right.SetBounds(w + gap, 0, Width - w - gap, Height);
+                _right.Visible = true;
+                _left.SetItems(_items.Where(i => i.Column == 0).ToList());
+                _right.SetItems(_items.Where(i => i.Column == 1).ToList());
+            }
+            else
+            {
+                _left.SetBounds(0, 0, Width, Height);
+                _right.Visible = false;
+                _left.SetItems(_items);
+            }
+        }
+
+        protected override void OnResize(EventArgs e) { base.OnResize(e); Distribute(); }
     }
 }
