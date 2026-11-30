@@ -2,6 +2,26 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.12.0] - 2026-11-30
+
+### New
+
+- **One-click updates.** When a new version is out, click the button next to
+  Options (or "Check for updates now", the tray menu, or Settings > Updates &
+  help) and choose **Update now**. AllScope downloads the new zip from its GitHub
+  releases, checks it against the SHA-256 checksum GitHub lists for that file,
+  makes sure the AllScope.exe inside is the version the release says, swaps the
+  files in and restarts. It picks up where it left off. No installer: Windows lets
+  a running program be renamed, so the old files are set aside and deleted on the
+  next start, and if anything fails partway they're put back. It only ever
+  updates when you click. Only the files in the zip are replaced; anything else in
+  AllScope's folder is left alone.
+- "Check for updates now" shows what's new in a found version and offers to
+  update straight away.
+
+Updating from 1.11 or older still has to be done by hand once (unzip 1.12.0 over
+the old copy); from then on it's one click.
+
 ## [1.11.0] - 2026-11-30
 
 A real Settings window, a way to see exactly where AllScope's blocks live in
