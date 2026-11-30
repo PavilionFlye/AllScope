@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AllScope 2: network (AllScope) + connection drops (DropScope) + memory (MemScope) in one app.
+       Builds on Linux (./build.sh) and on Windows (Visual Studio 2022 or "dotnet build -c Release"). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <!-- Linux: Mono's 4.8 reference assemblies. Windows: the .NET Framework 4.8 targeting pack (Visual Studio's ".NET desktop development"). -->
+    <FrameworkPathOverride Condition="'$(OS)' != 'Windows_NT'">/usr/lib/mono/4.8-api</FrameworkPathOverride>
+    <AssemblyName>AllScope</AssemblyName>
+    <RootNamespace>AllScope</RootNamespace>
+    <!-- icon + manifest + version info: build.sh compiles res/app.rc with windres; without it, use the icon and manifest directly -->
+    <Win32Resource Condition="Exists('build/app.res')">build/app.res</Win32Resource>
+    <ApplicationIcon Condition="!Exists('build/app.res')">res/allscope.ico</ApplicationIcon>
+    <ApplicationManifest Condition="!Exists('build/app.res')">res/app.manifest</ApplicationManifest>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OutputPath>build/bin</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>CS0649;CS0169;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <Compile Include="modules/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+</Project>

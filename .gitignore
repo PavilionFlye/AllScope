@@ -1,0 +1,12 @@
+# build output (make it with ./build.sh; publish the zip as a GitHub Release, not in the repo)
+bin/
+obj/
+build/
+dist/
+*.exe
+*.dll
+*.zip
+*.pdb
+.vs/
+.vscode/
+*.user

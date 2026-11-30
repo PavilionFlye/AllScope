@@ -1,0 +1,506 @@
+AllScope 1.8.1 - network privacy, connection drops and memory, 3 in 1
+=====================================================================
+
+LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
+
+  Home              the essentials from all three on one page
+  Live Network Map  who your games (and other apps) send data to   (was LeakScope)
+  Suggestions       one list of everything worth a look, from all three
+  Connection        where network drops and lag spikes start           (was DropScope)
+  Memory            where your RAM goes, leaks, idle apps, stutter     (was MemScope)
+  Heat & fans       what makes your PC work hard (and the fans spin up)
+  Disk space        big games/programs you haven't used, other Windows installs
+  Drivers           your drivers, how old they are; finds and installs newer ones
+  Audio             sound effects, EQ, presets, visualizer, mic chain + analyzer
+  File watch        (optional add-on) when an unexpected program reads your passwords
+  Blocks & changes  every block and change AllScope made, with undo
+
+Drag the tabs into whatever order you like (it's remembered). Home's
+"Customize" (top right) picks which tiles and lists it shows. The numbers
+along the top come from all three monitors (sent, trackers, blocks,
+attempts, ping, incidents, RAM, leaks); click one to jump to its tab.
+
+Make the window as big as you like: the Home tab adds a fourth tile and more
+detail, the server table and live feed grow, and Blocks & changes splits into
+two columns. AllScope remembers the window's size and position. If the window
+is narrow (or the text is large) the tabs shrink to icons; hover for names.
+
+One tray icon, one window, and the tools check each other: click a connection
+incident to see which apps were using the network then and whether RAM was
+running short, and the Memory tab shows what a memory-hungry app also sends.
+
+The Live Network Map shows, live:
+  - every server each game (and launcher / anti-cheat) talks to
+  - how much data it SENDS out and receives
+  - what kind of company runs each server: ad network, marketing tracker,
+    analytics, telemetry, crash reporting, anti-cheat, game services...
+  - a privacy grade (A-F) per game, based on how many data-collecting
+    companies it talks to
+
+The radar in the middle animates every burst of data flying out of a game.
+Scroll on it to zoom smoothly into a crowded corner (dots and labels keep
+their size and spread apart), drag to move around, double-click or press
+Fit to go back. With one app picked, "All apps" (or Esc) goes back to
+everything. "Filter" on the apps list picks games / other software /
+everything, and running now / history (apps that closed) / both. Switch
+Map / List for the same thing as a list: each app
+on one line, busiest first, rows lighting up as data moves. Click an app's
+arrow to see its servers, or "Expand all". Click a column title to sort
+(servers, live, sent, received, last seen); again to flip. "Full screen" (or F11) fills the
+whole monitor with just the map or list; Esc or F11 to come back.
+
+The Home tab sums up all three: what's been sent and to how many trackers,
+the live ping and any connection problem, RAM use and any leak, the top
+suggestions, and the busiest apps with their upload rate and RAM side by side.
+
+
+RUNNING IT
+----------
+Requirements: Windows 10 (1903 or later) or 11, 64-bit. Nothing to install
+(it uses .NET Framework 4.8, which is already part of Windows).
+
+If you were using LeakScope, DropScope or MemScope: exit them from their tray
+icons (they can't run at the same time as AllScope), and you can delete them.
+Everything carries over: LeakScope's settings, blocks and learned "normal"
+amounts are copied on first start, and DropScope's setup and both tools'
+saved sessions are used where they are (Documents\DropScope,
+Documents\MemScope). Blocks you made in LeakScope keep working and can be
+undone from AllScope (Blocks & changes tab).
+
+1. Double-click AllScope.exe.
+2. Windows asks for administrator permission: click Yes. Windows only lets
+   administrators read other programs' network activity.
+3. The first time, Windows SmartScreen may say "Windows protected your PC"
+   because the app isn't code-signed. Click "More info" -> "Run anyway".
+4. Start a game. It shows up on the left and on the radar. Click it (in
+   either place) to focus the radar on it; click it again or press Esc to
+   go back to everything.
+5. Click any server (on the radar, in the live feed, or in a suggestion)
+   to see every app that has talked to it this session, even after the
+   connection closed: who sent how much, and how long ago.
+
+Closing the window keeps AllScope watching from the system tray (all three
+monitors keep running). Right-click the tray icon for Mark a connection drop,
+Clean up memory, or Exit.
+
+Want to look around first? Run "AllScope.exe --demo" for made-up sample
+data (no admin needed). The Connection and Memory tabs also have example
+days of every kind of problem under More > Examples.
+
+
+LIVE NETWORK MAP BUTTONS
+------------------------
+Monitoring             Pause / resume watching the network.
+Map / List             Radar or list view (it always opens on the map).
+Center: This PC        The devices on your network: scan, see each one's
+                       maker, name and when it first appeared (NEW ones are
+                       flagged). A PC can only see its own traffic, so a
+                       device's own internet traffic needs your router's app
+                       or a Pi-hole / AdGuard Home DNS server.
+All apps               (With one app picked) back to all of them (or Esc).
+-  +  Fit              Zoom the radar (or scroll on it).
+Expand all             (List view) Show every app's servers, or fold them.
+Full screen            Just the map or list, filling the monitor (F11 / Esc).
+Show all apps          (top of the games list) Show just games, launchers and
+                       anti-cheat, or everything.
+Snapshot               Saves the radar as a picture (Pictures\AllScope) and
+                       copies it, so you can paste it straight into Discord.
+Copy                   Copies a text summary of the selected game (or all).
+Report                 Saves a full HTML report you can send to people.
+Options (top right)    Appearance, incoming-data particles, notifications,
+                       tray behaviour, reset stats, about.
+Right-click a game     "Count this as a game" for anything AllScope didn't
+                       recognize automatically.
+
+
+SUGGESTIONS TAB
+---------------
+The Suggestions tab lists what's worth a look from all three monitors, most
+important first, each with the reason, whether it's normal, and buttons to
+act on it. Ones from the Connection and Memory tabs are labelled CONNECTION
+or MEMORY. Network ones include:
+  - games sending data to ad / marketing / analytics companies
+  - an app sending far more than it usually does. AllScope learns what's
+    normal for each app (it needs about 20 minutes of activity first) and
+    judges tracking/telemetry data separately from gameplay, which
+    naturally varies from match to match
+  - big one-way uploads, heavy telemetry, launchers uploading while no
+    game is running, and servers it couldn't identify
+  - things that look scary but are normal, explained (for example Discord
+    talking to Google Cloud: that's where Discord runs its own servers)
+From the other tabs: where connection drops start (with the busiest app
+on the network during the worst incidents, which matters for bufferbloat),
+memory leaks, idle background apps and running short of RAM. When a
+memory-hungry app is also on the Live Network Map, the suggestion links the two.
+Select a game on the left to see only its suggestions. "Hide" removes a
+suggestion you've decided is fine (Options > Show hidden suggestions).
+
+
+CONNECTION TAB (was DropScope)
+------------------------------
+Pings every hop between your PC and the internet once a second: this PC,
+the mesh node or switch you plug into, your router, the ISP's first
+routers and three public servers. It also records your adapter's link,
+speed and error counters, CPU, DNS, and the relevant Windows logs.
+
+1. Press Start monitoring. The first time, Setup opens: it auto-detects your
+   router and ISP hops; add the mesh node your PC plugs into ("Find my mesh
+   node..."). After that it starts by itself whenever AllScope opens
+   (turn that off in Setup). Setup also lists common services (Steam,
+   Discord, Zoom, Xbox, PlayStation, Epic, Riot, Battle.net, Teams...),
+   unticked: tick the ones you use and they appear on the graph and in the
+   table, so you can see if that service drops. They don't change the
+   diagnosis, and any that ignore pings are left out automatically.
+2. Leave it running through good and bad periods.
+3. When you notice lag or a drop, press Mark a drop (or use the tray icon).
+4. The Diagnosis refreshes every 2 minutes. Right-click the graph to
+   diagnose just a selected bad period. Click an incident for details,
+   including which apps were using the network then and whether RAM was
+   short.
+
+A real fault at one point affects everything beyond it, so each incident
+is pinned on the first hop where trouble starts and carries through. A hop
+that's only slow on its own (routers answer pings at low priority) is
+ignored and drawn gray.
+
+Fixes page: PC-side fixes for whatever the diagnosis points at (star =
+suggested). Each shows the exact PowerShell first and runs it in a normal,
+visible PowerShell window; most have an Undo. The same scripts are in the
+Fixes folder as plain .ps1 files. While monitoring, each change is marked
+on the timeline and the Diagnosis compares before vs. after.
+
+
+MEMORY TAB (was MemScope)
+-------------------------
+Samples memory every 15 seconds and tells you, in plain words:
+  - what's leaking: memory, handles or GDI objects that climb for hours and
+    never come back down (in an app, a Windows service, or a driver).
+    Needs 90 minutes of data before it calls anything a leak.
+  - what's sitting idle: background apps you never opened that still hold RAM
+  - what's oversized: apps far bigger than that kind of app normally is
+  - when you actually ran short: low memory and page-file reads (stutter)
+Clean up... collects the suggestions into one checklist (idle apps are
+pre-ticked; leaks and apps you may be using are not). Every fix shows what
+it'll do first. It never closes Windows or security processes and never
+empties the standby ("cached") memory, since that only makes things slower.
+If you reopen AllScope without rebooting, it continues the same session.
+The findings re-check themselves after every sample (every 15 seconds), so
+once you close or restart something it drops off by itself. Press "Check again"
+(next to WHAT THE MEMORY CHECK FOUND, or Refresh in the toolbar, or on a
+memory suggestion) to re-check right away. The search box (top right of the
+Memory tab) filters the findings, apps, startup entries and driver tags; the status
+line shows what changed ("1 problem cleared", "no change"). An app you close
+or restart drops off straight away, even if it leaked before.
+
+
+BLOCKS & CHANGES TAB
+--------------------
+Everything AllScope has put in place, each with a button to undo it:
+  - Network blocks: what's blocked, for which apps, the hostnames or
+    addresses, when you added it and how many attempts it has stopped.
+    "Unblock" removes it; "Remove all blocks" removes every one.
+  - Other changes: startup apps you turned off from the Memory tab
+    ("Turn it back on") and fixes run from the Connection tab ("Undo").
+  - Your choices: suggestions you hid ("Show again") and apps you told
+    AllScope to count as games.
+The BLOCKS number at the top is how many blocks are in place; ATTEMPTS (red)
+is how many times a block stopped something this session. Click it for the
+Stopped attempts list: which app tried to reach which blocked hostname, how
+often and when. Attempts are counted from lookups of a blocked hostname, so it only goes up when the
+app tries again (often not until it restarts); firewall-only blocks stop
+traffic silently and don't add to it.
+
+
+HEAT & FANS TAB
+---------------
+Every 2 seconds AllScope notes CPU and GPU load per app, plus whatever
+temperatures Windows exposes (and an NVIDIA card's temperature and fan speed).
+- The graph shows the last 30 minutes or 2 hours; hover for details.
+- BUSY RIGHT NOW lists what's using the CPU and graphics card, with a plain
+  explanation for the usual suspects (Defender scans, Windows Update, search
+  indexing, shader pre-caching, a browser tab...).
+- BUSY STRETCHES: whenever the CPU stays over 50% or the GPU over 60% (that's
+  when fans speed up), with who was responsible and the peak temperatures.
+- Press "My fans just kicked up" when you hear them: AllScope saves the last
+  minute so you can see what did it.
+CPU and case fan speeds need a hardware driver. "Set up fan speeds..." offers
+to install LibreHardwareMonitor (free, open source; asks first), and while it
+runs AllScope shows every fan's speed and the real CPU temperature here, at
+the top and on Home. Tick its Start Minimized / Minimize To Tray / Run On
+Windows Startup options so it's always there.
+Newer LibreHardwareMonitor versions share their sensors only through their
+built-in web server, which is off by default. If it's running but no fans
+show, the Heat tab says so: "Turn it on for me" switches on Options >
+Remote Web Server (port 8085, this PC only needs it) and restarts it, or do
+it yourself in LibreHardwareMonitor: Options > Remote Web Server > Run.
+
+
+DISK SPACE TAB
+--------------
+Press Scan. AllScope looks at your Steam and Epic games (their own "last
+played" records), installed programs (Windows' record of when each last
+started), big folders on your other drives, other copies of Windows, and the
+usual leftovers (Recycle Bin, temporary files, Windows.old, Downloads).
+- "Bigger than" and "Not used for" set what's listed (remembered).
+- Uninstall: Steam/Epic games through their launcher; programs with their
+  own uninstaller.
+- Move: Steam/Epic tell you where their own Move is. Programs and folders
+  are moved to the folder you pick on another drive; programs get a link
+  at the old place so they keep working.
+- Another copy of Windows on another drive: "Remove Windows, keep my
+  files..." first looks through it and shows exactly what happens:
+    DELETED      Windows, Program Files, Program Files (x86), ProgramData,
+                 with the biggest things inside and anything you might
+                 want: Steam's account data (local saves, screenshots;
+                 kept by default), installed Steam/Epic/GOG/EA games
+                 (keep them to point the new launcher at them instead of
+                 downloading again), and folders with saves, documents,
+                 wallets or raw photos in them (kept by default).
+    KEPT         Users, renamed to "Old Windows - your files" (each
+                 profile with its size).
+    NOT TOUCHED  everything else on that drive.
+  Tick Keep on anything: it's moved to "Old Windows - kept" first, and a
+  system folder is only deleted if everything you kept from it moved out.
+- WINDOWS CLEANUP: Windows Update downloads, the Delivery Optimization
+  cache, crash dumps and old update files (component store, through
+  Windows' own DISM cleanup). None of these are your files.
+- "All drives" (or click a drive's bar) shows one drive at a time.
+Nothing is changed until you press a button and confirm.
+
+
+DRIVERS TAB
+-----------
+Lists your devices' drivers by type (graphics, network, sound, chipset...),
+oldest first, with their date and version. Drivers that came with Windows are
+hidden unless you ask. "Find newer" asks Windows Update for a newer driver
+for that device and, if there is one, downloads and installs it (after you
+confirm; the device may drop out for a moment, and Windows may want a
+restart). "Install all" installs everything Windows Update offers.
+MAKERS' OWN UPDATERS: Windows Update doesn't always have the newest
+drivers, so AllScope lists the official updater for your hardware and runs
+it where the maker allows it from a script:
+  Dell / Alienware  Dell Command | Update: installed with winget if needed,
+                    then updates BIOS and drivers unattended (no restart).
+  Lenovo            Lenovo System Update: the same, unattended.
+  Intel             Intel Driver & Support Assistant: installed with winget,
+                    then its page lists Intel's newest drivers.
+  NVIDIA            the NVIDIA app (opens it, or its download page); switch
+                    on its automatic driver downloads.
+  AMD / HP / your motherboard   their driver page or support assistant.
+There's no single official way to script every maker's drivers: NVIDIA,
+AMD and the motherboard makers only publish theirs through their own apps
+and sites.
+
+
+AUDIO TAB
+---------
+System-wide sound effects and EQ for whatever you listen on (headphones,
+speakers, a USB interface...), a voice chain for any mic, a visualizer and
+talkback. Windows needs an audio component to change sound for every app;
+AllScope uses Equalizer APO (free, open source).
+1. "Install Equalizer APO..." opens its download page. In its Configurator
+   at the end, tick the output you listen on (Playback) and the mic you use
+   (Capture). "Equalizer APO devices" opens it again later.
+2. Turn on "Sound effects" and pick an Output (it starts on Windows'
+   default device).
+3. Preset: Flat, General, Music, Gaming (footsteps), Movies & TV, Voice &
+   podcasts, Bass boost, Quiet listening, Headphones (relaxed). Change
+   anything and "Save as preset..." keeps it under your own name.
+4. Effects: Clarity (crisp highs), Bass boost, Quiet listening (fuller lows
+   and highs at low volume), Stereo width (left: headphone crossfeed, right:
+   wider) and Volume boost (up to +12 dB). The EQ curve shows them added in.
+5. Equalizer: drag the 10 points up and down (wheel or double-click to
+   fine-tune / reset). Like FxSound, each band's frequency moves too: drag
+   the Hz tag under a point sideways (wheel over it nudges it,
+   double-click puts it back), Shift+drag a point to move both at once, or
+   right-click for an exact number. Saved presets keep the frequencies.
+6. Level (next to the EQ):
+     Loud (default)  boosts make it louder, like FxSound. Nothing is turned
+                     down to make room.
+     Balanced        half of the biggest boost comes back off.
+     Never distort   everything is lowered by the biggest boost (quieter).
+   FxSound has a built-in limiter that catches the loudest moments;
+   Equalizer APO doesn't. If a loud song crackles on Loud, pick Balanced or
+   lower the boosts.
+7. "Headphone correction (AutoEq)": autoeq.app has measured corrections for
+   thousands of headphones. Download yours as "ParametricEQ" and import it;
+   your EQ and effects go on top.
+8. Mic chain: rumble cut, less boom, less mud, more clarity, tame
+   harshness, air. "Talkback" plays your mic (with the chain) into your
+   output so you hear changes as you make them: use headphones, speakers
+   will feed back. The meter shows your level; aim for loud speech around
+   the yellow, never red.
+9. Mic analyzer (bottom right): your voice's spectrum in dBFS (live and a
+   slow "average voice" that only learns while you talk), plus a level
+   meter with peak hold and clip warning. The mic changes are small on
+   purpose (2-3 dB), so they're easier to see than hear: talk, press
+   Compare, tick or untick a filter, keep talking. The yellow strip shows
+   how much each frequency moved since "before"; the dashed line is what
+   the filter should do. It only listens while it's on and the Audio tab is
+   open (talkback turns it on too).
+The visualizer shows what's playing on the chosen output while the Audio tab
+is open (it stops listening on other tabs).
+AllScope writes its settings into Equalizer APO's config folder (it keeps
+a copy of the old config.txt as config.before-AllScope.txt).
+
+
+FILE WATCH TAB (OPTIONAL ADD-ON)
+--------------------------------
+File watch is a separate download ("AllScope File watch add-on", the file
+AllScope.FileWatch.dll). To watch password and login files it has to carry a
+list of where they are, and antivirus flags any program carrying that list
+as "password-stealing spyware", even one that only watches. Keeping it
+separate (its own zip too: antivirus blocks a whole download if one file
+in it is flagged) keeps AllScope clean for everyone who doesn't want it.
+To add it: copy AllScope.FileWatch.dll next to AllScope.exe and restart
+AllScope. Defender will probably flag it; if you want it, restore it from
+Windows Security > Protection history (or exclude the AllScope folder) and
+report it at https://www.microsoft.com/en-us/wdsi/filesubmission as
+"incorrectly detected".
+
+Info-stealing malware (fake game cheats, cracked installers, "free skins")
+goes straight for a few files: your browsers' saved passwords, cookies and
+the key that unlocks them, the Discord and Telegram login, Steam's
+remembered logins, crypto wallets, SSH keys. File watch tells you when a
+program that doesn't own one of those files reads it.
+- "Watching: on" lists what it found on this PC. The owner of each file
+  (Chrome reading Chrome's passwords, Steam its logins) is expected; so are
+  antivirus scanners and Windows search. Everything else shows up as an
+  UNEXPECTED READ with the program, the file and the time, and a tray
+  notification. Reads that happened while AllScope was closed are caught
+  the next time it starts (Windows keeps them in the Security log).
+- Trust it...: for that file, for all of that app's files, or for every
+  file (a backup or security tool). End task, Open folder or Look it up.
+- How: Windows' own file auditing. AllScope switches on "audit file system:
+  success", adds a read-audit entry to just those files, and reads event
+  4663 from the Security log. No driver, almost no CPU. Turning it off
+  removes the entries and puts the audit setting back as it was.
+- Busy files (Discord's) add events to the Security log; Windows rolls the
+  log over by itself.
+
+
+CONNECTION: DOWNLOAD SPEED
+--------------------------
+Slow Steam or Epic downloads? Start the download, open Connection >
+Download speed and press Check. AllScope watches the download for 10
+seconds (from its own traffic counts), then measures your connection's top
+speed against Cloudflare's speed-test server (~100-500 MB), and checks the
+link speed, Wi-Fi signal, the drive being written, CPU, other downloads
+and VPNs. It then says what's holding it back, most likely first:
+  - the drive (Steam's "Disk usage" outrunning "Network": hard drives and
+    nearly full SSDs),
+  - unpacking on the CPU,
+  - a 100 Mbps cable link (a worn cable or plug) or weak Wi-Fi,
+  - other apps downloading,
+  - a VPN,
+  - Steam's / Epic's download server (change the download region, clear
+    the download cache, try off-peak), or
+  - nothing: it's already using your whole plan.
+Launchers show megabytes per second; plans are sold in megabits. Divide by
+8: a 500 Mbps plan is about 60 MB/s in Steam.
+The Connection diagnosis also no longer blames your network adapter or
+mesh for lag that only happens while this PC downloads flat out: that's
+your own download filling the line (fix: limit Steam's bandwidth to 80-90%
+of your plan, or turn on SQM / Smart QoS on the router).
+
+
+MEMORY: "READS FROM DISK"
+-------------------------
+Click that tile for what it means. Windows counts two things the same way:
+memory coming back from the page file (only when RAM is short; causes
+stutter) and programs loading files (games, updates, virus scans). With free
+RAM it's the second, and nothing needs fixing. AllScope lists what was
+reading from disk at each recent spike.
+
+
+APPEARANCE
+----------
+Options > Appearance... picks how AllScope looks:
+  - Theme: Midnight (default), Slate, Graphite, OLED Black, Synthwave,
+    High contrast, or Daylight (light)
+  - Accent colour (or the theme's own)
+  - Text size: Normal, Large, Larger, Largest
+  - Font: Segoe UI, Verdana, Tahoma, Calibri, Bahnschrift
+  - Bolder text, and Reduce motion (no radar sweep, fewer particles)
+A preview shows the choice before you apply it. "Apply and restart" reopens
+AllScope with the new look; monitoring carries on where it left off.
+
+
+BLOCKING AND ENDING TASKS
+-------------------------
+Select a game and use the buttons under the radar, or right-click any game
+or server (in the list, the table, or on the radar itself):
+
+  Block N trackers     Blocks the game's ad / marketing / analytics companies
+                       for every app on the PC (Windows hosts file). Each
+                       stopped attempt shows up as BLOCKED in the feed.
+  Block for every app  Same thing for a single server or company.
+  Block for <app> only A Windows Firewall rule that blocks that server just
+                       for that one app.
+  Block internet       A Windows Firewall rule that cuts the app off entirely.
+  End task             Force-closes every process belonging to the app.
+
+Open connections are closed when you block, so it takes effect immediately.
+Blocks STAY IN PLACE when AllScope is closed. Undo them any time on the
+Blocks & changes tab, and use "Remove all blocks" there before you delete
+AllScope. AllScope refuses to block or end Windows' own components, and
+Microsoft servers can only be blocked for a single app (Windows Security
+undoes hosts-file blocks of Microsoft servers).
+
+Heads-up: a few free games stop giving ad rewards, or won't start, when
+their ad network is blocked. Just unblock it if that happens. If an app
+ignores the hosts file, "Block for <app> only" still works.
+
+
+WHAT IT CAN AND CAN'T SEE (please read)
+---------------------------------------
+- Almost all game traffic is encrypted (HTTPS/TLS). AllScope shows WHERE
+  data goes and HOW MUCH, not what's inside it.
+- It can't see what a company does with data after it arrives. The categories
+  tell you what kind of business each company is in, and ad networks, marketing
+  trackers and data brokers exist to use data for advertising.
+- Labels marked "?" are educated guesses from the server's name.
+- "Gameplay (likely)" is unnamed UDP traffic to game servers or other players.
+  That's normal multiplayer traffic.
+
+
+IS IT SAFE WITH ANTI-CHEAT?
+---------------------------
+Yes. AllScope only reads Windows' own built-in network event log (ETW), the
+same data Resource Monitor uses. It never injects into a game, hooks anything,
+or reads game memory.
+
+
+ALLSCOPE'S OWN TRAFFIC
+----------------------
+AllScope shows up in the map and list like any other app ("Show all apps"):
+looking up who owns a server (rdap.org), the IEEE device-maker list, and
+the download speed test. Its own Connection pings (ICMP) aren't counted.
+It can't be blocked or ended from inside itself.
+
+
+PRIVACY
+-------
+AllScope doesn't collect or send anything about you. The only network
+requests it makes are optional lookups to the public internet registries
+(rdap.org) to find out who owns servers that have no name (turn that off
+under Options), and the Connection tab's pings to the hops you set up.
+
+The only system changes it makes are the ones you ask for: blocks (a marked
+section of C:\Windows\System32\drivers\etc\hosts and Windows Firewall
+rules named "AllScope block ...", added through the firewall's own
+interface), connection fixes and memory clean-ups (each shown first, admin
+steps in a visible PowerShell window).
+
+Because AllScope runs as administrator, anything it starts for you (web
+pages, "Start it again", restarting an app) is started as you, through
+Explorer, not as administrator.
+
+Settings, your list of blocks, per-app totals used to judge what's normal
+(just byte counts per kind of server), an IP-owner cache and a log live in
+%LOCALAPPDATA%\AllScope.
+Connection sessions: Documents\DropScope\Sessions (CSV), setup in
+%APPDATA%\DropScope. Memory sessions: Documents\MemScope\Sessions (CSV,
+about 10-20 MB per day of tracking).
+If something doesn't work, the log in %LOCALAPPDATA%\AllScope
+(allscope.log) says why.

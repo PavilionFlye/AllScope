@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- One of AllScope's test harnesses, compiled with the app's sources:  dotnet build test/LeakTests.csproj -p:Test=CoreTests -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <!-- Linux: Mono's 4.8 reference assemblies. Windows: the .NET Framework 4.8 targeting pack (Visual Studio's ".NET desktop development"). -->
+    <FrameworkPathOverride Condition="'$(OS)' != 'Windows_NT'">/usr/lib/mono/4.8-api</FrameworkPathOverride>
+    <AssemblyName>$(Test)</AssemblyName>
+    <StartupObject>$(Test)</StartupObject>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OutputPath>bin/$(Test)</OutputPath>
+    <BaseIntermediateOutputPath>obj/$(Test)/</BaseIntermediateOutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>CS0649;CS0169;CS0414;CS0219;CS0168;CS7022</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/**/*.cs" />
+    <Compile Include="../modules/**/*.cs" />
+    <Compile Include="../addon/FileWatch/*.cs" Condition="'$(Test)' == 'FileWatchTest'" />
+    <Compile Include="$(Test).cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+</Project>
