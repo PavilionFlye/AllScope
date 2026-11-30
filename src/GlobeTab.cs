@@ -93,12 +93,16 @@ namespace AllScope
             var companies = new Dictionary<string, Dictionary<string, long>>();
             var apps = new Dictionary<string, HashSet<string>>();
             long unknown = 0;
+            bool activeOnly = _settings.ActiveOnly;
+            long activeSince = DateTime.UtcNow.Ticks - ActiveWindowTicks;
+            if (activeOnly) _globe.EmptyMessage = "Nothing is moving data right now (Active only is on)";
             foreach (var av in scope)
                 foreach (var dv in av.Dests.Values)
                     foreach (var ep in dv.Endpoints)
                     {
                         long b = ep.Sent + ep.Recv;
                         if (b <= 0 || ep.Ip == null || ep.Ip.IsLocal) continue;
+                        if (activeOnly && ep.LastSeen < activeSince) continue;
                         string cc = CountryOf(ep.Ip);
                         if (cc == null) { unknown += b; continue; }
                         GlobePlace p;

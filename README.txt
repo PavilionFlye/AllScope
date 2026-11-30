@@ -1,4 +1,4 @@
-AllScope 1.12.0 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.13.0 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -15,13 +15,21 @@ LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
   Audio             sound effects, EQ, presets, visualizer, mic chain + analyzer
   Blocks & changes  every block and change AllScope made, with undo
 
-Drag the tabs into whatever order you like (it's remembered). Home's
-"Customize" (top right) picks which tiles and lists it shows. The numbers
-along the top come from all three monitors (sent, trackers, blocks,
-attempts, ping, incidents, RAM, leaks); click one to jump to its tab.
+Drag the tabs into whatever order you like (it's remembered). Home is a
+board of cards: drag a card to move it (drop it on the middle of another
+card to swap the two), and drag its right edge, bottom edge or bottom-right
+corner to resize it. Bigger cards show more: a chart, then details like the
+apps sending the most, each link's ping and the latest incidents, the apps
+using the most RAM, temperatures and the busiest programs, every drive, the
+oldest drivers, and the latest blocks. Right-click a card to hide it or
+reset the layout; "Customize" (top right) picks which cards show. The
+numbers along the top come from all three monitors (sent, trackers, blocks,
+attempts, ping, incidents, RAM, leaks, heat, disk, drivers); click one to
+jump to its tab. When the window is too narrow for all of them, the less
+important ones step aside rather than being cut short.
 
-Make the window as big as you like: the Home tab adds a fourth tile and more
-detail, the server table and live feed grow, and Blocks & changes splits into
+Make the window as big as you like: Home's cards grow with it (and show
+more), the server table and live feed grow, and Blocks & changes splits into
 two columns. AllScope remembers the window's size and position. If the window
 is narrow (or the text is large) the tabs shrink to icons; hover for names.
 
@@ -139,6 +147,8 @@ Center: This PC        The devices on your network: scan, see each one's
                        device's own internet traffic needs your router's app
                        or a Pi-hole / AdGuard Home DNS server.
 All apps               (With one app picked) back to all of them (or Esc).
+Active only            (Heartbeat button) Map and globe show only servers that
+                       moved data in the last 5 seconds: what's talking now.
 -  +  Fit              Zoom the radar or globe (or scroll on it).
 Expand all             (List view) Show every app's servers, or fold them.
 Full screen            Just the map or list, filling the monitor (F11 / Esc).
@@ -468,7 +478,8 @@ Options > Appearance... picks how AllScope looks:
     High contrast, or Daylight (light)
   - Accent colour (or the theme's own)
   - Text size: Normal, Large, Larger, Largest
-  - Font: Segoe UI, Verdana, Tahoma, Calibri, Bahnschrift
+  - Font: Segoe UI, Segoe UI Variable (Windows 11's own UI font; only
+    offered where it's installed), Verdana, Tahoma, Calibri, Bahnschrift
   - Bolder text, and Reduce motion (no radar sweep, fewer particles)
 A preview shows the choice before you apply it. Themes, accent colours and
 Reduce motion change straight away. Text size, font and bolder text need a

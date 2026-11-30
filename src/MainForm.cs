@@ -524,6 +524,9 @@ namespace AllScope
             });
         }
 
+        /// <summary>How recent "active" is for the map and globe's Active only filter.</summary>
+        const long ActiveWindowTicks = 5 * TimeSpan.TicksPerSecond;
+
         void RefreshViews()
         {
             ScanRunning();
@@ -542,8 +545,10 @@ namespace AllScope
             AppView focusView = null;
             if (focus != null) snap.ByKey.TryGetValue(focus, out focusView);
 
-            // radar
-            var rApps = snap.Apps.Select(av => new RadarApp
+            // radar ("Active only": just the servers that moved data in the last few seconds, and the apps using them)
+            bool activeOnly = _settings.ActiveOnly;
+            long activeSince = DateTime.UtcNow.Ticks - ActiveWindowTicks;
+            var rApps = snap.Apps.Where(av => !activeOnly || av.App.Key == focus || av.Dests.Values.Any(dv => dv.LastSeen >= activeSince)).Select(av => new RadarApp
             {
                 Key = av.App.Key, Name = av.App.Name, Grade = av.Grade, Icon = av.App.Icon,
                 Sent = av.Sent, Recv = av.Recv, UpRate = av.UpRate, Trackers = av.TrackerCount, Blocked = av.InternetBlocked
@@ -558,6 +563,7 @@ namespace AllScope
                 up += av.UpRate; down += av.DownRate;
                 foreach (var dv in av.Dests.Values)
                 {
+                    if (activeOnly && dv.LastSeen < activeSince) continue;
                     string key = dv.Class.GroupKey;
                     RadarDest rd;
                     if (!groups.TryGetValue(key, out rd))
@@ -585,8 +591,9 @@ namespace AllScope
             _radar.Title = focusView != null ? focusView.App.Name : AllTitle();
             _radar.Live = !_monitor.Paused;
             _radar.Status = _monitor.Paused ? "PAUSED" : "LIVE";
-            _radar.EmptyMessage = _settings.GamesOnly && snap.HiddenApps > 0 ? "No games talking to the internet yet" : "Waiting for network activity...";
-            _radar.EmptyHint = _settings.GamesOnly
+            _radar.EmptyMessage = activeOnly ? "Nothing is moving data right now" : _settings.GamesOnly && snap.HiddenApps > 0 ? "No games talking to the internet yet" : "Waiting for network activity...";
+            _radar.EmptyHint = activeOnly ? "\"Active only\" is on: servers show up here while data is going to or from them (the last " + (ActiveWindowTicks / TimeSpan.TicksPerSecond) + " seconds). Click it again to see every server so far."
+                : _settings.GamesOnly
                 ? "Start a game and AllScope will map every company it talks to." + (snap.HiddenApps > 0 ? "\n(" + snap.HiddenApps + " other apps are hidden. Switch to \"All apps\" to see them.)" : "")
                 : "Anything on this PC that uses the internet will show up here.";
             _radar.SetModel(rApps, groups.Values.ToList(), up, down, focus);
@@ -649,7 +656,7 @@ namespace AllScope
             string text;
             Color col = Theme.TextDim;
             if (_flash != null && (DateTime.UtcNow - _flashAt).TotalSeconds < 8) { text = "✓ " + _flash; col = Theme.Good; }
-            else if (_demo) { text = "Demo mode: made-up games and sample traffic"; col = Theme.Warn; }
+            else if (_demo) { text = "Demo mode  ·  made-up apps and sample traffic"; col = Theme.Warn; }
             else if (_etw == null || (!_etw.Running && _etw.Error != null)) { text = _etw != null && _etw.Error != null ? _etw.Error : "Not monitoring"; col = Theme.Bad; }
             else if (_monitor.Paused) { text = "Paused. Click Monitoring to resume"; col = Theme.Warn; }
             else if (_monitor.Events == 0 && _clock.Elapsed.TotalSeconds > 20) { text = "No network events received yet..."; col = Theme.Warn; }

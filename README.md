@@ -4,7 +4,7 @@ A Windows check-up tool in one small `.exe`: who your games and apps send data t
 
 | Tab | What it does |
 |---|---|
-| **Home** | The essentials from every tab on one customizable page |
+| **Home** | The essentials from every tab as cards you can drag, swap and resize; bigger cards show more |
 | **Live Network Map** | Every server each game/app talks to, how much it sends, what kind of company runs it (ads, trackers, analytics, anti-cheat…), a privacy grade, one-click blocks. Shown as a map, a globe (which countries your data goes to) or a list. Also scans the devices on your network. AllScope's own connections show up too, each with a plain reason |
 | **Suggestions** | One list of everything worth a look |
 | **Connection** | Live ping graph and diagnosis of where drops and lag start (PC, cable, Wi-Fi, mesh, router, ISP), plus a Steam/Epic download speed check |

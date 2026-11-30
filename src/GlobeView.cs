@@ -705,7 +705,7 @@ namespace AllScope
             foreach (var f in fills) kb.Append('|').Append(f.Key.Code).Append(f.Value.ToArgb());
             string key = kb.ToString();
             if (_base == null || _base.Width != sz.Width || _base.Height != sz.Height || key != _baseKey) { RenderBase(sz, fills, Moving && !snapshot); _baseKey = key; }
-            g.CompositingMode = CompositingMode.SourceCopy;
+            g.CompositingMode = Environment.OSVersion.Platform == PlatformID.Win32NT ? CompositingMode.SourceCopy : CompositingMode.SourceOver;   // (Mono's GDI+ draws nothing with SourceCopy here)
             Blit(g, _base, 0, 0);
             g.CompositingMode = CompositingMode.SourceOver;
             Theme.Quality(g);

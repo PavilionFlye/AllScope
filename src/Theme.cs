@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Linq;
 
 namespace AllScope
 {
@@ -21,6 +22,12 @@ namespace AllScope
 
         // ---- fonts and sizes ----
         public static Font Ui, UiBold, UiSmall, UiSmallBold, Tiny, TinyBold, Title, Subtitle, Mono, MonoSmall, Big, Stat;
+        /// <summary>Small capitals-style section labels ("MEMORY"), header stat labels.</summary>
+        public static Font Label;
+        /// <summary>The big number on a large Home card.</summary>
+        public static Font Hero;
+        /// <summary>Card borders: a touch softer than <see cref="Border"/>.</summary>
+        public static Color CardBorder, CardTop;
         public static string Family = "Segoe UI";
         public static float TextScale = 1f;
         public static bool BoldText;
@@ -44,28 +51,66 @@ namespace AllScope
             Deep = IsLight ? Mix(Bg, Panel, 0.4f) : Mix(Bg, Panel, 0.35f);
             Glow = Mix(Panel, Accent, IsLight ? 0.07f : 0.06f);
             MenuSelected = Mix(PanelAlt, Accent, 0.14f);
+            CardBorder = Mix(Border, Panel, IsLight ? 0.1f : 0.28f);
+            CardTop = Mix(Panel, Text, IsLight ? 0f : 0.022f);
+        }
+
+        /// <summary>The font choices that are installed here (Segoe UI Variable is Windows 11's).</summary>
+        public static string[] FontChoices()
+        {
+            return Palette.Fonts.Where(f => f != "Segoe UI Variable" || HasVariable()).ToArray();
+        }
+
+        static bool HasVariable() { return Installed.Contains("Segoe UI Variable Text") && Installed.Contains("Segoe UI Variable Display"); }
+
+        /// <summary>The first installed family starting with one of these names (Windows lists Segoe UI Variable's weights as their own families, sometimes cut short).</summary>
+        static string FirstInstalled(params string[] prefixes)
+        {
+            foreach (var p in prefixes)
+            {
+                if (Installed.Contains(p)) return p;
+                var hit = Installed.Where(n => n.StartsWith(p, StringComparison.OrdinalIgnoreCase)).OrderBy(n => n.Length).FirstOrDefault();
+                if (hit != null) return hit;
+            }
+            return null;
         }
 
         public static void Init(float dpiX)
         {
             Scale = (dpiX > 0 ? dpiX / 96f : 1f) * TextScale;
-            string semi = Family == "Segoe UI" ? "Segoe UI Semibold" : Family;
-            FontStyle semiStyle = Family == "Segoe UI" ? FontStyle.Regular : FontStyle.Bold;
-            string body = BoldText ? semi : Family;
+            string family = Family;
+            if (family == "Segoe UI Variable" && !HasVariable()) family = "Segoe UI";
+            string text = family, semi, display, displaySemi;
+            FontStyle semiStyle = FontStyle.Regular;
+            if (family == "Segoe UI Variable")
+            {
+                // Windows 11's UI font: the Text cut for reading sizes, the Display cut for big numbers
+                text = "Segoe UI Variable Text";
+                semi = FirstInstalled("Segoe UI Variable Text Semibold", "Segoe UI Variable Text Semib") ?? text;
+                display = "Segoe UI Variable Display";
+                displaySemi = FirstInstalled("Segoe UI Variable Display Semibold", "Segoe UI Variable Display Semib") ?? display;
+                if (semi == text) semiStyle = FontStyle.Bold;
+            }
+            else if (family == "Segoe UI") { semi = "Segoe UI Semibold"; display = family; displaySemi = semi; }
+            else { semi = family; display = family; displaySemi = family; semiStyle = FontStyle.Bold; }
+            string body = BoldText ? semi : text;
             FontStyle bodyStyle = BoldText ? semiStyle : FontStyle.Regular;
             float k = TextScale;
+            // one type scale for the whole app: 7.75 labels, 8.25 small, 9 body, 9.5 emphasis, 12 headings, 16 numbers, 22 hero
             Ui = MakeFont(body, 9f * k, bodyStyle, FontStyle.Bold);
             UiBold = MakeFont(semi, 9.5f * k, semiStyle, FontStyle.Bold);
             UiSmall = MakeFont(body, 8.25f * k, bodyStyle, FontStyle.Bold);
             UiSmallBold = MakeFont(semi, 8.25f * k, semiStyle, FontStyle.Bold);
             Tiny = MakeFont(body, 7.5f * k, bodyStyle, FontStyle.Bold);
             TinyBold = MakeFont(semi, 7.5f * k, semiStyle, FontStyle.Bold);
-            Title = MakeFont(semi, 15f * k, semiStyle, FontStyle.Bold);
+            Label = MakeFont(semi, 7.75f * k, semiStyle, FontStyle.Bold);
+            Title = MakeFont(displaySemi, 16f * k, semiStyle, FontStyle.Bold);
+            Hero = MakeFont(displaySemi, 22f * k, semiStyle, FontStyle.Bold);
             Subtitle = MakeFont(body, 8.25f * k, bodyStyle, FontStyle.Bold);
             Mono = MakeFont("Consolas", 8.75f * k, BoldText ? FontStyle.Bold : FontStyle.Regular);
             MonoSmall = MakeFont("Consolas", 7.75f * k, BoldText ? FontStyle.Bold : FontStyle.Regular);
-            Big = MakeFont(semi, 12f * k, semiStyle, FontStyle.Bold);
-            Stat = MakeFont(semi, 13f * k, semiStyle, FontStyle.Bold);
+            Big = MakeFont(displaySemi, 12f * k, semiStyle, FontStyle.Bold);
+            Stat = MakeFont(displaySemi, 16f * k, semiStyle, FontStyle.Bold);
         }
 
         /// <summary>A plain font in the chosen family, scaled by the text size setting (for the Connection and Memory views).</summary>
@@ -90,6 +135,7 @@ namespace AllScope
             {
                 if (Installed.Contains(family)) return new Font(family, size, style, GraphicsUnit.Point);
                 string baseFamily = family.Replace(" Semibold", "").Replace(" Light", "");
+                if (baseFamily.StartsWith("Segoe UI Variable") && !Installed.Contains(baseFamily)) baseFamily = "Segoe UI";
                 FontStyle st = style | fallbackStyle;
                 if (Installed.Contains(baseFamily)) return new Font(baseFamily, size, st, GraphicsUnit.Point);
                 if (family == "Consolas") return new Font(FontFamily.GenericMonospace, size, st, GraphicsUnit.Point);
@@ -140,6 +186,7 @@ namespace AllScope
         public static GraphicsPath RoundRect(RectangleF r, float radius)
         {
             var p = new GraphicsPath();
+            if (r.Width < 1 || r.Height < 1) { p.AddRectangle(new RectangleF(r.X, r.Y, Math.Max(1, r.Width), Math.Max(1, r.Height))); return p; }
             float d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
             if (d <= 0.5f) { p.AddRectangle(r); return p; }
             p.AddArc(r.X, r.Y, d, d, 180, 90);
@@ -158,6 +205,86 @@ namespace AllScope
         public static void DrawRound(Graphics g, Color c, float width, RectangleF r, float radius)
         {
             using (var p = RoundRect(r, radius)) g.DrawPath(Pen(c, width), p);
+        }
+
+        /// <summary>A card: soft border, a faint lift at the top on dark themes, a shadow on light ones.</summary>
+        public static void Card(Graphics g, RectangleF r, bool hover, float radius = -1)
+        {
+            if (radius < 0) radius = F(12);
+            if (IsLight)
+            {
+                FillRound(g, A(Color.Black, 10), new RectangleF(r.X, r.Y + F(2), r.Width, r.Height), radius);
+                FillRound(g, A(Color.Black, 6), new RectangleF(r.X - F(1), r.Y + F(1), r.Width + F(2), r.Height + F(2)), radius + F(1));
+            }
+            using (var p = RoundRect(r, radius))
+            {
+                Color body = hover ? Mix(Panel, Accent, 0.03f) : Panel;
+                g.FillPath(Brush(body), p);
+                if (CardTop != Panel && r.Height > 4)
+                {
+                    // a faint lift at the top, fading into the card (clipped: gradient brushes repeat past their size)
+                    float topH = Math.Min(r.Height, F(110));
+                    var band = new RectangleF(r.X, r.Y - 1, r.Width, topH + 1);
+                    using (var br = new LinearGradientBrush(new RectangleF(band.X, band.Y - 1, band.Width, band.Height + 2), hover ? Mix(CardTop, Accent, 0.04f) : CardTop, body, LinearGradientMode.Vertical))
+                    {
+                        var st = g.Save();
+                        g.SetClip(band, CombineMode.Intersect);
+                        g.FillPath(br, p);
+                        g.Restore(st);
+                    }
+                }
+                g.DrawPath(Pen(hover ? A(Accent, 120) : CardBorder, 1f), p);
+            }
+        }
+
+        /// <summary>
+        /// Text that never ends in "…" if it can help it: when it's too wide, whole " · " parts are dropped from the end
+        /// first. Only a single part that still doesn't fit gets cut.
+        /// </summary>
+        public static string FitParts(Graphics g, string text, Font f, float width)
+        {
+            if (string.IsNullOrEmpty(text) || W(g, text, f) <= width) return text ?? "";
+            var parts = System.Text.RegularExpressions.Regex.Split(text, @"\s+·\s+");
+            for (int n = parts.Length - 1; n >= 1; n--)
+            {
+                string t = string.Join("  ·  ", parts.Take(n));
+                if (W(g, t, f) <= width) return t;
+            }
+            return parts[0];
+        }
+
+        /// <summary>Draws text that wraps onto as many lines as fit in <paramref name="r"/> (dropping " · " parts before cutting). Returns the height used.</summary>
+        public static float DrawWrapped(Graphics g, string text, Font f, Color c, RectangleF r)
+        {
+            if (string.IsNullOrEmpty(text) || r.Width <= 1) return 0;
+            float lh = f.GetHeight(g);
+            int lines = Math.Max(1, (int)((r.Height + 1) / lh));
+            string t = text;
+            using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisWord })
+            {
+                SizeF need = g.MeasureString(t, f, (int)r.Width, sf);
+                if (need.Height > lines * lh + 1)
+                {
+                    var parts = System.Text.RegularExpressions.Regex.Split(text, @"\s+·\s+");
+                    for (int n = parts.Length - 1; n >= 1; n--)
+                    {
+                        string tt = string.Join("  ·  ", parts.Take(n));
+                        if (g.MeasureString(tt, f, (int)r.Width, sf).Height <= lines * lh + 1) { t = tt; break; }
+                        t = tt;
+                    }
+                    need = g.MeasureString(t, f, (int)r.Width, sf);
+                }
+                float h = Math.Min(lines * lh, need.Height);
+                g.DrawString(t, f, Brush(c), new RectangleF(r.X, r.Y, r.Width, Math.Max(lh, (float)Math.Ceiling(h / lh) * lh + 1)), sf);
+                return Math.Max(lh, h);
+            }
+        }
+
+        /// <summary>A crisp "›" chevron.</summary>
+        public static void Chevron(Graphics g, Color c, float cx, float cy, float size)
+        {
+            var pen = Pen(c, Math.Max(1.2f, F(1.5f)));
+            g.DrawLines(pen, new[] { new PointF(cx - size * 0.3f, cy - size * 0.55f), new PointF(cx + size * 0.3f, cy), new PointF(cx - size * 0.3f, cy + size * 0.55f) });
         }
 
         public static string Bytes(double b)
@@ -207,10 +334,13 @@ namespace AllScope
         /// <summary>Exact text width (no GDI+ padding), so text can be laid out piece by piece.</summary>
         public static float W(Graphics g, string s, Font f) { return g.MeasureString(s ?? "", f, PointF.Empty, Typo).Width; }
 
+        /// <summary>Crisper ClearType text on Windows (everything is drawn on solid backgrounds); grey anti-aliasing elsewhere.</summary>
+        public static readonly TextRenderingHint TextHint = Environment.OSVersion.Platform == PlatformID.Win32NT ? TextRenderingHint.ClearTypeGridFit : TextRenderingHint.AntiAliasGridFit;
+
         public static void Quality(Graphics g)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.TextRenderingHint = TextHint;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         }
 

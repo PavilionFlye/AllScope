@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace AllScope
@@ -48,7 +49,7 @@ namespace AllScope
             // only Options lives here; the Live Network Map's own buttons sit on that tab
             _buttons = new List<FlatButton> { UpdateButton, Menu };
             foreach (var b in _buttons) { b.BackColor = Theme.Bg; Controls.Add(b); }
-            Height = Theme.S(66);
+            Height = Theme.S(74);
         }
 
         public void Tick(float dt)
@@ -90,35 +91,66 @@ namespace AllScope
             var g = e.Graphics;
             g.Clear(BackColor);
             Theme.Quality(g);
-            float logo = Theme.F(36);
-            Theme.DrawLogo(g, new RectangleF(Theme.F(16), (Height - logo) / 2, logo, logo), _sweep);
-            float x = Theme.F(16) + logo + Theme.F(12);
+            // left: logo, name, status line
+            float logo = Theme.F(38);
+            float lx = Theme.F(18);
+            Theme.DrawLogo(g, new RectangleF(lx, (Height - logo) / 2, logo, logo), _sweep);
+            float x = lx + logo + Theme.F(12);
             float lw = Theme.W(g, "All", Theme.Title);
-            float tx = x + Theme.F(2);
-            g.DrawString("All", Theme.Title, Theme.Brush(Theme.Text), tx, Theme.F(9), StringFormat.GenericTypographic);
-            g.DrawString("Scope", Theme.Title, Theme.Brush(Theme.Accent), tx + lw, Theme.F(9), StringFormat.GenericTypographic);
+            float titleW = lw + Theme.W(g, "Scope", Theme.Title);
+            float ty = Height / 2f - Theme.F(23);
+            g.DrawString("All", Theme.Title, Theme.Brush(Theme.Text), x, ty, StringFormat.GenericTypographic);
+            g.DrawString("Scope", Theme.Title, Theme.Brush(Theme.Accent), x + lw, ty, StringFormat.GenericTypographic);
+            float right = ButtonsLeft() - Theme.F(20);
+            // the status line gets the room it needs (within reason); never cut mid-word if a part can go instead
+            float statusMax = Math.Max(Theme.F(160), Math.Min(Theme.F(330), (right - x) * 0.3f));
+            string status = Theme.FitParts(g, StatusText ?? "", Theme.UiSmall, statusMax);
+            float statusW = Math.Min(statusMax, Theme.W(g, status, Theme.UiSmall));
+            g.DrawString(status, Theme.UiSmall, Theme.Brush(StatusColor), new RectangleF(x + Theme.F(1), Height / 2f + Theme.F(4), statusMax + Theme.F(4), Theme.F(18)), Theme.Left);
+            float leftEnd = x + Math.Max(titleW, statusW) + Theme.F(28);
 
-            // headline numbers, grouped by source
-            float sx = x + Theme.F(270);
-            g.DrawString(StatusText, Theme.UiSmall, Theme.Brush(StatusColor), new RectangleF(x + Theme.F(1), Theme.F(38), sx - x - Theme.F(16), Theme.F(18)), Theme.Left);
-            float right = ButtonsLeft() - Theme.F(16);
-            float colW = Theme.F(94);
-            _statRects.Clear();
-            bool first = true;
-            for (int i = 0; i < Stats.Count; i++)
+            // centre: the headline numbers, each column as wide as it needs; least important ones go first when short of room
+            float pad = Theme.F(14), groupGap = Theme.F(18);
+            var shown = new List<int>();
+            for (int i = 0; i < Stats.Count; i++) shown.Add(i);
+            Func<int, float> colW = i => Math.Max(Theme.W(g, Stats[i].Label, Theme.Label), Theme.W(g, Stats[i].Value, Theme.Stat)) + pad * 2;
+            Func<float> total = () =>
             {
-                var st = Stats[i];
-                if (st.GroupStart && !first) sx += Theme.F(14);
-                if (sx + colW > right) break;
-                var cell = new RectangleF(sx - Theme.F(8), Theme.F(8), colW, Height - Theme.F(16));
-                if (i == _hoverStat && st.Tab >= 0) Theme.FillRound(g, Theme.PanelHover, cell, Theme.F(6));
-                if (st.GroupStart && !first) g.DrawLine(Theme.Pen(Theme.Border, 1f), sx - Theme.F(15), Theme.F(16), sx - Theme.F(15), Height - Theme.F(16));
-                g.DrawString(st.Label, Theme.TinyBold, Theme.Brush(Theme.TextFaint), new RectangleF(sx, Theme.F(13), colW, Theme.F(16)), Theme.Left);
-                g.DrawString(st.Value, Theme.Stat, Theme.Brush(st.Color), new RectangleF(sx - Theme.F(1), Theme.F(27), colW - Theme.F(6), Theme.F(28)), Theme.Left);
-                _statRects.Add(new KeyValuePair<RectangleF, int>(cell, i));
-                sx += colW;
-                first = false;
+                float t = 0;
+                for (int k = 0; k < shown.Count; k++) { t += colW(shown[k]); if (k > 0 && Stats[shown[k]].GroupStart) t += groupGap; }
+                return t;
+            };
+            while (shown.Count > 0 && total() > right - leftEnd)
+            {
+                var extras = shown.Skip(1).Where(i => !Stats[i].GroupStart).ToList();
+                shown.Remove(extras.Count > 0 ? extras[extras.Count - 1] : shown[shown.Count - 1]);
             }
+            float tw = total();
+            float sx = (Width - tw) / 2f;
+            sx = Math.Max(leftEnd, Math.Min(right - tw, sx));
+            _statRects.Clear();
+            float top = Theme.F(10), cellH = Height - Theme.F(20);
+            for (int k = 0; k < shown.Count; k++)
+            {
+                int i = shown[k];
+                var st = Stats[i];
+                if (k > 0 && st.GroupStart)
+                {
+                    g.DrawLine(Theme.Pen(Theme.CardBorder, 1f), sx + groupGap / 2, Theme.F(18), sx + groupGap / 2, Height - Theme.F(18));
+                    sx += groupGap;
+                }
+                float w = colW(i);
+                var cell = new RectangleF(sx, top, w, cellH);
+                if (i == _hoverStat && st.Tab >= 0) Theme.FillRound(g, Theme.PanelHover, cell, Theme.F(8));
+                float labelH = Theme.Label.GetHeight(g), valueH = Theme.Stat.GetHeight(g);
+                float y0 = top + (cellH - labelH - valueH) / 2f - Theme.F(1);
+                g.DrawString(st.Label, Theme.Label, Theme.Brush(Theme.TextFaint), new RectangleF(sx, y0, w, labelH + Theme.F(2)), Theme.Center);
+                g.DrawString(st.Value, Theme.Stat, Theme.Brush(st.Color), new RectangleF(sx - Theme.F(4), y0 + labelH, w + Theme.F(8), valueH + Theme.F(2)), Theme.Center);
+                _statRects.Add(new KeyValuePair<RectangleF, int>(cell, i));
+                sx += w;
+            }
+            // a hairline under the whole bar
+            g.DrawLine(Theme.Pen(Theme.A(Theme.CardBorder, 160), 1f), 0, Height - 1, Width, Height - 1);
         }
 
         int StatAt(Point p)

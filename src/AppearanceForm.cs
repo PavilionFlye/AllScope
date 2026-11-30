@@ -61,15 +61,19 @@ namespace AllScope
             y += _accents.Height + Theme.S(12);
 
             int half = (inner - Theme.S(20)) / 2;
-            Caption("TEXT SIZE", pad, y);
-            y = Caption("FONT", pad + half + Theme.S(20), y);
+            y = Caption("TEXT SIZE", pad, y);
             _size = new PillTabs(Palette.TextSizes) { Location = new Point(pad, y), Size = new Size(half, Theme.S(32)) };
             _size.Selected = Math.Max(0, Array.IndexOf(Palette.TextSizes, TextSize));
             _size.SelectedChanged += (o, e) => { TextSize = Palette.TextSizes[_size.Selected]; Update(); };
-            _font = new PillTabs(Palette.Fonts) { Location = new Point(pad + half + Theme.S(20), y), Size = new Size(half, Theme.S(32)) };
-            _font.Selected = Math.Max(0, Array.IndexOf(Palette.Fonts, FontFamily));
-            _font.SelectedChanged += (o, e) => { FontFamily = Palette.Fonts[_font.Selected]; Update(); };
-            Controls.Add(_size); Controls.Add(_font);
+            Controls.Add(_size);
+            y += Theme.S(44);
+            // Segoe UI Variable (Windows 11's own UI font) is only offered where it's installed
+            var fonts = Theme.FontChoices();
+            y = Caption("FONT", pad, y);
+            _font = new PillTabs(fonts) { Location = new Point(pad, y), Size = new Size(inner, Theme.S(32)) };
+            _font.Selected = Math.Max(0, Array.IndexOf(fonts, FontFamily));
+            _font.SelectedChanged += (o, e) => { FontFamily = fonts[_font.Selected]; Update(); };
+            Controls.Add(_font);
             y += Theme.S(44);
 
             _bold = new CheckBox { Text = "Bolder text (easier to read on small or dim screens)", Checked = BoldText, AutoSize = true, Location = new Point(pad, y), ForeColor = Theme.Text, Font = Theme.Ui };
@@ -261,6 +265,7 @@ namespace AllScope
                 _accent = Palette.AccentByName(accent, p.Light) ?? p.Accent;
                 foreach (var f in new[] { _ui, _bold, _big, _small }) if (f != null) f.Dispose();
                 FontStyle b = bold ? FontStyle.Bold : FontStyle.Regular;
+                if (family == "Segoe UI Variable") family = "Segoe UI Variable Text";
                 Func<float, FontStyle, Font> mk = (size, st) => { try { return new Font(family, size * scale, st, GraphicsUnit.Point); } catch { return new Font(System.Drawing.FontFamily.GenericSansSerif, size * scale, st); } };
                 _ui = mk(9f, b); _bold = mk(9.5f, FontStyle.Bold); _big = mk(13f, FontStyle.Bold); _small = mk(8.25f, b);
                 Invalidate();

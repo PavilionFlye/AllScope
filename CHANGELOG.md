@@ -2,6 +2,51 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.13.0] - 2026-11-30
+
+### New
+
+- **Home is a board of cards you arrange.** Drag a card to move it; drop it on
+  the middle of another card to swap the two, or on an edge or empty space to
+  slot it in (the cards below move down). Drag a card's right edge, bottom edge
+  or bottom-right corner to resize it. Cards glide into place, Esc cancels a
+  drag, and the layout is saved. Right-click a card to hide it or reset the
+  layout; Customize has Reset the layout too.
+- **Bigger cards show more.** Small: the number. Taller: a chart. Bigger again:
+  details beside or under the chart:
+  - Live Network Map: the apps that sent the most, with their grade and trackers
+  - Connection: each link's typical ping and loss, and the latest incidents
+  - Memory: the programs using the most RAM (flagged ones in orange)
+  - Heat & fans: temperatures, every fan, and the busiest programs
+  - Disk space: every drive's free space, and the biggest things you could free
+  - Drivers: newer drivers from Windows Update, and the oldest ones
+  - Audio: headphone EQ and correction, the mic chain and strength, the devices
+  - Blocks & changes: the latest blocks and other changes
+  - Worth a look and Apps right now add their reason lines and more columns
+    as they get wider
+- **Active only** on the Live Network Map (the heartbeat button next to the Map,
+  Globe and List switch): the map and globe show only the servers that moved
+  data in the last 5 seconds, and the apps using them, so you see what's talking
+  right now. Click it again for every server so far. It's remembered.
+- Cards grow with the window: the standard layout always fills it, so a bigger
+  screen means bigger cards with more in them.
+- Segoe UI Variable (Windows 11's own UI font) in Appearance > Font, where it's
+  installed.
+
+### Changed
+
+- **The top bar is centred and bigger.** The numbers are larger, each column is
+  as wide as its value (nothing is cut short with "…"), and the group sits in the
+  middle of the bar. When the window is too narrow for all of them, the least
+  important numbers step aside instead.
+- The tabs are centred.
+- Refined type and cards: one type scale throughout, crisper ClearType text on
+  Windows, softer card borders with a faint lift at the top (a soft shadow on
+  Daylight), small-caps style section labels, guide lines and a live dot on
+  charts, and share bars behind list rows.
+- Long lines on Home drop whole "·" parts or wrap onto a second line instead
+  of ending in "…".
+
 ## [1.12.0] - 2026-11-30
 
 ### New

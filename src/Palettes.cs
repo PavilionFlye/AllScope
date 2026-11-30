@@ -96,6 +96,6 @@ namespace AllScope
             switch (size) { case "Large": return 1.15f; case "Larger": return 1.3f; case "Largest": return 1.5f; default: return 1f; }
         }
 
-        public static readonly string[] Fonts = { "Segoe UI", "Verdana", "Tahoma", "Calibri", "Bahnschrift" };
+        public static readonly string[] Fonts = { "Segoe UI", "Segoe UI Variable", "Verdana", "Tahoma", "Calibri", "Bahnschrift" };
     }
 }

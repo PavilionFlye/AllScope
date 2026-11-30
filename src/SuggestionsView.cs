@@ -109,11 +109,19 @@ namespace AllScope
 
         protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
 
+        /// <summary>Where the row of tabs starts: centred in the window when it fits.</summary>
+        float StartX(Graphics g)
+        {
+            float total = -Theme.F(8);
+            foreach (int id in _order) total += TabWidth(g, id) + Theme.F(8);
+            return Math.Max(Theme.F(10), (Width - total) / 2f);
+        }
+
         /// <summary>Where each tab sits, in display order (ignores any drag in progress).</summary>
         RectangleF[] TabRects(Graphics g, int[] order)
         {
             var rects = new RectangleF[Names.Length];
-            float x = Theme.F(10);
+            float x = StartX(g);
             foreach (int id in order)
             {
                 float w = TabWidth(g, id);
@@ -128,7 +136,7 @@ namespace AllScope
         {
             var rest = _order.Where(id => id != _dragId).ToList();
             float center = _dragX + TabWidth(g, _dragId) / 2;
-            float x = Theme.F(10);
+            float x = StartX(g);
             int at = rest.Count;
             for (int i = 0; i < rest.Count; i++)
             {

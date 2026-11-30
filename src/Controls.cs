@@ -352,6 +352,10 @@ namespace AllScope
                     g.DrawLines(pen, new[] { new PointF(x, cy + s * 0.5f - k), new PointF(x, cy + s * 0.5f), new PointF(x + k, cy + s * 0.5f) });
                     g.DrawLines(pen, new[] { new PointF(x + s - k, cy + s * 0.5f), new PointF(x + s, cy + s * 0.5f), new PointF(x + s, cy + s * 0.5f - k) });
                     break;
+                case "pulse":
+                    // a heartbeat line: "active right now"
+                    g.DrawLines(pen, new[] { new PointF(x - s * 0.05f, cy), new PointF(x + s * 0.25f, cy), new PointF(x + s * 0.4f, cy - s * 0.45f), new PointF(x + s * 0.6f, cy + s * 0.45f), new PointF(x + s * 0.75f, cy), new PointF(x + s * 1.05f, cy) });
+                    break;
                 case "menu":
                     for (int i = -1; i <= 1; i++) g.FillEllipse(Theme.Brush(c), x + s * 0.5f - s * 0.12f + i * s * 0.36f, cy - s * 0.12f, s * 0.24f, s * 0.24f);
                     break;

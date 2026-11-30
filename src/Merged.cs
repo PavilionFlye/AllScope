@@ -24,7 +24,7 @@ namespace AllScope
         readonly LiveListView _liveList = new LiveListView();
         ButtonRow _liveBar;
         PillTabs _mapMode;
-        FlatButton _zoomIn, _zoomOut, _zoomReset, _expandAll, _fullBtn, _allAppsBtn;
+        FlatButton _zoomIn, _zoomOut, _zoomReset, _expandAll, _fullBtn, _allAppsBtn, _activeBtn;
         Card _radarFrame;
         Panel _sRight, _sBottom;
         Panel _sLeft;
@@ -62,9 +62,11 @@ namespace AllScope
             _homeView = new HomeView { Dock = DockStyle.Fill, Visible = false };
             _homeView.OpenTab += t => ShowTab(t);
             _homeView.Hidden = _settings.HomeHidden;
+            _homeView.CardLayout = _settings.HomeLayout;
+            _homeView.LayoutChanged += () => { _settings.HomeLayout = _homeView.CardLayout; _settings.Save(); };
             _homeView.CustomizeClicked += () =>
             {
-                using (var f = new CustomizeHomeForm(_settings.HomeHidden, () => { _settings.Save(); _homeView.Invalidate(); })) f.ShowDialog(this);
+                using (var f = new CustomizeHomeForm(_settings.HomeHidden, () => { _homeView.VisibilityChanged(); _settings.HomeLayout = _homeView.CardLayout; _settings.Save(); }, () => _homeView.ResetLayout())) f.ShowDialog(this);
             };
             _homeView.OpenApp += key => ShowOnMap(key);
             _homeView.OpenSuggestion += key =>
@@ -125,15 +127,26 @@ namespace AllScope
             _allAppsBtn = new FlatButton("All apps") { Glyph = "back", Enabled = false };
             _allAppsBtn.Click += (s, e) => { if (_appList.SelectedIndex > 0) _appList.SelectedIndex = 0; };
             _fullBtn.Click += (s, e) => ToggleFullScreen();
+            // only the servers moving data right now (the last few seconds)
+            _activeBtn = new FlatButton("Active only (last 5 s)") { Glyph = "pulse", On = _settings.ActiveOnly, OnColor = Theme.Good };
+            _activeBtn.Click += (s, e) =>
+            {
+                _settings.ActiveOnly = !_settings.ActiveOnly;
+                _activeBtn.On = _settings.ActiveOnly;
+                _settings.Save();
+                _activeBtn.Invalidate();
+                RefreshViews();
+            };
             _radar.ZoomChanged += (s, e) => UpdateZoomButtons();
             _globe.ZoomChanged += (s, e) => UpdateZoomButtons();
             _header.Copy.Text = "Copy";
             _header.Export.Text = "Report";
-            foreach (var b in new[] { _header.Pause, _header.Snapshot, _header.Copy, _header.Export, _zoomIn, _zoomOut, _zoomReset, _expandAll, _fullBtn, _allAppsBtn, _centerBtn }) b.BackColor = Theme.Panel;
+            foreach (var b in new[] { _header.Pause, _header.Snapshot, _header.Copy, _header.Export, _zoomIn, _zoomOut, _zoomReset, _expandAll, _fullBtn, _allAppsBtn, _centerBtn, _activeBtn }) b.BackColor = Theme.Panel;
             _liveBar.AddLeft(_header.Pause);
             _liveBar.AddLeft(_mapMode);
             _liveBar.AddLeft(_centerBtn);
             _liveBar.AddLeft(_allAppsBtn);
+            _liveBar.AddLeft(_activeBtn);
             _liveBar.AddLeft(_zoomOut);
             _liveBar.AddLeft(_zoomIn);
             _liveBar.AddLeft(_zoomReset);
@@ -157,6 +170,7 @@ namespace AllScope
             // (buttons are disabled rather than hidden, so the toolbar doesn't jump around)
             _header.Snapshot.Enabled = !list;   // the snapshot is a picture of the map or globe
             _expandAll.Enabled = list;
+            _activeBtn.Enabled = !list;   // a map and globe filter
             UpdateZoomButtons();
             if (list) { _liveList.SetData(_snap, _appList.SelectedKey); _radar.Reset(); }
             if (globe) ShowGlobe();
@@ -319,6 +333,14 @@ namespace AllScope
             if (worst != null) { net.Foot = "Most trackers: " + worst.App.Name + " (grade " + GradeOf(worst) + ", " + worst.TrackerCount + ")"; net.FootColor = Theme.Bad; }
             else if (snap.Apps.Count > 0) { net.Foot = "No trackers seen so far"; net.FootColor = Theme.Good; }
             else net.Foot = "Waiting for apps to use the network";
+            var bySent = snap.Apps.Where(a => a.Sent > 0).OrderByDescending(a => a.Sent).Take(12).ToList();
+            if (bySent.Count > 0)
+            {
+                long maxSent = Math.Max(1, bySent[0].Sent);
+                net.Rows.Add(HomeData.Row.Head("MOST DATA SENT"));
+                foreach (var a in bySent)
+                    net.Rows.Add(new HomeData.Row { Label = a.App.Name + (a.TrackerCount > 0 ? "  ·  " + a.TrackerCount + (a.TrackerCount == 1 ? " tracker" : " trackers") : ""), Value = Theme.Bytes(a.Sent), Dot = Theme.GradeColor(GradeOf(a)), Bar = (float)a.Sent / maxSent, ValueColor = Theme.Text });
+            }
 
             // connection
             var con = d.Connection;
@@ -362,6 +384,30 @@ namespace AllScope
                 con.Sub = _connView.Monitoring ? "Diagnosis after the first couple of minutes" : "Press Start on the Connection tab to find where drops start";
                 con.Foot = _connView.Monitoring ? _connView.LiveStatus : "";
             }
+            if (r != null && (!example || _demo))
+            {
+                var links = r.Stats.Where(st => st.Target != null && st.Sent > 0).ToList();
+                if (links.Count > 0)
+                {
+                    con.Rows.Add(HomeData.Row.Head("EACH LINK  ·  TYPICAL PING  ·  LOST"));
+                    foreach (var st in links)
+                    {
+                        Color c = st.LossPct >= 2 ? Theme.Bad : st.LossPct >= 0.3 || st.P95Ms > 150 ? Theme.Warn : Theme.Good;
+                        con.Rows.Add(new HomeData.Row { Label = st.Target.Label, Value = Math.Round(st.MedianMs) + " ms  ·  " + (st.LossPct >= 0.05 ? st.LossPct.ToString(st.LossPct < 10 ? "0.0" : "0") + "%" : "0%"), Dot = c, ValueColor = Theme.Text });
+                    }
+                }
+                var recent = r.Incidents.OrderByDescending(ep => ep.StartMs).Take(10).ToList();
+                if (recent.Count > 0)
+                {
+                    con.Rows.Add(HomeData.Row.Head("LATEST INCIDENTS"));
+                    foreach (var ep in recent)
+                    {
+                        var when = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(ep.StartMs).ToLocalTime();
+                        string layer = DS.Texts.LayerName(ep.Layer, r.Session.Topology, r.HasNode, r.HasIsp);
+                        con.Rows.Add(new HomeData.Row { Label = when.ToString(when.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm") + "  ·  " + layer, Value = DS.TimeUtil.Duration(Math.Max(1, ep.DurationSec)) + (ep.LossTicks > 0 ? "  ·  drops" : ""), Dot = ep.LossTicks > 0 ? Theme.Bad : Theme.Warn });
+                    }
+                }
+            }
 
             // memory
             var mem = d.Memory;
@@ -390,6 +436,17 @@ namespace AllScope
                 if (top != null) { mem.Foot = top.Title; mem.FootColor = top.Sev == MSC.Severity.High ? Theme.Bad : Theme.Warn; }
                 else if (an.ReclaimableBytes >= 50L << 20) { mem.Foot = "≈" + MSC.TimeUtil.Bytes(an.ReclaimableBytes) + " could be freed (Clean up)"; mem.FootColor = Theme.Accent; }
                 else { mem.Foot = an.EnoughForTrends ? "No leaks or idle hogs" : "Leak checks start after 90 minutes"; mem.FootColor = an.EnoughForTrends ? Theme.Good : Theme.TextDim; }
+                var hogs = an.Groups.Where(gr => gr.Running && gr.NowPrivate > 0).OrderByDescending(gr => gr.NowPrivate).Take(12).ToList();
+                if (hogs.Count > 0)
+                {
+                    long maxRam = Math.Max(1, hogs[0].NowPrivate);
+                    mem.Rows.Add(HomeData.Row.Head("MOST RAM NOW"));
+                    foreach (var gr in hogs)
+                    {
+                        bool flagged = gr.Findings.Any(f => f.Sev <= MSC.Severity.Medium);
+                        mem.Rows.Add(new HomeData.Row { Label = gr.Display + (gr.NowCount > 1 ? "  ·  " + gr.NowCount + " processes" : ""), Value = MSC.TimeUtil.Bytes(gr.NowPrivate), Dot = flagged ? Theme.Warn : Color.FromArgb(178, 140, 255), Bar = (float)gr.NowPrivate / maxRam, ValueColor = flagged ? Theme.Warn : Theme.Text });
+                    }
+                }
             }
 
             // suggestions
@@ -409,6 +466,22 @@ namespace AllScope
                 ht.Sub = "CPU " + Pct(hs.Cpu) + " · GPU " + Pct(hs.Gpu) + (!double.IsNaN(fan) ? " · fans " + fan.ToString("N0") + " rpm" : "") + (busy.Key != null && busy.Value >= 10 ? " · " + busy.Key : "");
                 List<HeatSample> hh; lock (_heat.Sync) hh = _heat.History.Skip(Math.Max(0, _heat.History.Count - 90)).ToList();
                 ht.Spark = hh.Select(x => (float)Math.Min(100, x.Cpu)).ToArray(); ht.SparkPercent = true;
+                ht.SparkCaption = "CPU, last few minutes";
+                ht.Accent = Color.FromArgb(251, 146, 60);
+                ht.Rows.Add(HomeData.Row.Head("TEMPERATURES & FANS"));
+                Func<double, Color> tc = v => v >= 85 ? Theme.Bad : v >= 75 ? Theme.Warn : Theme.Text;
+                double cpuT = !double.IsNaN(hs.CpuTemp) ? hs.CpuTemp : hs.Temp;
+                if (!double.IsNaN(cpuT)) ht.Rows.Add(new HomeData.Row { Label = "CPU", Value = cpuT.ToString("0") + "°C", ValueColor = tc(cpuT) });
+                if (!double.IsNaN(hs.GpuTemp)) ht.Rows.Add(new HomeData.Row { Label = "Graphics card", Value = hs.GpuTemp.ToString("0") + "°C", ValueColor = tc(hs.GpuTemp) });
+                foreach (var f in hs.Fans.Take(6)) ht.Rows.Add(new HomeData.Row { Label = f.Key, Value = f.Value.ToString("N0") + " rpm" });
+                if (!double.IsNaN(hs.GpuFan)) ht.Rows.Add(new HomeData.Row { Label = "Graphics card fan", Value = hs.GpuFan.ToString("N0") + (hs.GpuFan <= 100 ? " %" : " rpm") });
+                if (ht.Rows.Count == 1) ht.Rows.Add(new HomeData.Row { Label = "No temperature sensors readable", LabelColor = Theme.TextFaint });
+                var busyList = hs.TopCpu.Select(k => new { k.Key, k.Value, Gpu = false }).Concat(hs.TopGpu.Select(k => new { k.Key, k.Value, Gpu = true })).Where(k => k.Value >= 1).OrderByDescending(k => k.Value).Take(8).ToList();
+                if (busyList.Count > 0)
+                {
+                    ht.Rows.Add(HomeData.Row.Head("BUSIEST RIGHT NOW"));
+                    foreach (var b in busyList) ht.Rows.Add(new HomeData.Row { Label = b.Key, Value = b.Value.ToString("0") + "% " + (b.Gpu ? "GPU" : "CPU"), Bar = (float)Math.Min(1, b.Value / 100), Dot = b.Gpu ? Color.FromArgb(96, 165, 250) : Color.FromArgb(251, 146, 60) });
+                }
             }
             else { ht.Big = "…"; ht.Sub = "Measuring"; }
             var dk = d.Disk; dk.Tab = TabStrip.Disk; dk.Title = "DISK SPACE";
@@ -420,6 +493,23 @@ namespace AllScope
                 dk.BigColor = freePct < 10 ? Theme.Bad : freePct < 20 ? Theme.Warn : Theme.Text;
                 long could = _disk == null ? 0 : _disk.Items.Where(i => i.Kind == "os" || i.Kind == "wu" || i.Kind == "do" || i.Kind == "dumps" || i.Kind == "recycle" || i.Kind == "temp" || i.Kind == "extra" || ((i.Kind == "steam" || i.Kind == "epic" || i.Kind == "program" || i.Kind == "folder") && i.Bytes >= ((long)_settings.DiskMinMB << 20) && IsUnused(i))).Sum(i => i.Bytes);
                 dk.Sub = "on " + sd.Root.TrimEnd('\\') + " (" + freePct.ToString("0") + "%)" + (_disk == null ? " · scan to find space to free" : " · up to " + Theme.Bytes(could) + " you could free");
+                var drives = _disk != null && _disk.Drives.Count > 0 ? _disk.Drives : new List<DriveSummary> { sd };
+                dk.Rows.Add(HomeData.Row.Head("DRIVES  ·  FREE"));
+                foreach (var dr in drives.OrderByDescending(dd => dd.IsSystem).ThenBy(dd => dd.Root))
+                {
+                    double fp = dr.Total > 0 ? 100.0 * dr.Free / dr.Total : 100;
+                    Color c = fp < 10 ? Theme.Bad : fp < 20 ? Theme.Warn : Theme.Good;
+                    dk.Rows.Add(new HomeData.Row { Label = dr.Root.TrimEnd('\\') + (string.IsNullOrEmpty(dr.Label) ? "" : "  " + dr.Label) + (dr.IsSystem ? "  ·  Windows" : ""), Value = Theme.Bytes(dr.Free) + " of " + Theme.Bytes(dr.Total), Bar = dr.Total > 0 ? (float)(1 - (double)dr.Free / dr.Total) : 0, Dot = c, ValueColor = Theme.Text });
+                }
+                if (_disk != null)
+                {
+                    var big = _disk.Items.Where(i => i.Bytes >= 200L << 20 && (i.Kind == "os" || i.Kind == "wu" || i.Kind == "do" || i.Kind == "dumps" || i.Kind == "recycle" || i.Kind == "temp" || IsUnused(i))).OrderByDescending(i => i.Bytes).Take(10).ToList();
+                    if (big.Count > 0)
+                    {
+                        dk.Rows.Add(HomeData.Row.Head("BIGGEST YOU COULD FREE"));
+                        foreach (var i in big) dk.Rows.Add(new HomeData.Row { Label = i.Name + (i.LastUsed.HasValue ? "  ·  last used " + i.LastUsed.Value.ToString("MMM yyyy") : ""), Value = Theme.Bytes(i.Bytes), ValueColor = Theme.Text });
+                    }
+                }
             }
             var dv = d.Drivers; dv.Tab = TabStrip.Drivers; dv.Title = "DRIVERS";
             if (_drvUpdates != null && _drvUpdates.Any(u => !u.Installed)) { int n = _drvUpdates.Count(u => !u.Installed); dv.Big = n + (n == 1 ? " update" : " updates"); dv.BigColor = Theme.Good; dv.Sub = "from Windows Update · install them on the Drivers tab"; }
@@ -431,12 +521,37 @@ namespace AllScope
                 dv.Sub = (gpu != null && gpu.Date.HasValue ? "graphics driver from " + gpu.Date.Value.ToString("MMM yyyy") + " · " : "") + (_drvUpdates == null ? "check Windows Update for newer ones" : "Windows Update has nothing newer");
             }
             else { dv.Big = "–"; dv.BigColor = Theme.TextFaint; dv.Sub = "open the Drivers tab to check"; }
+            if (_drvUpdates != null && _drvUpdates.Any(u => !u.Installed))
+            {
+                dv.Rows.Add(HomeData.Row.Head("NEWER DRIVERS FROM WINDOWS UPDATE"));
+                foreach (var u in _drvUpdates.Where(u => !u.Installed).Take(12)) dv.Rows.Add(new HomeData.Row { Label = u.Title, Value = u.Date.HasValue ? u.Date.Value.ToString("MMM yyyy") : "", Dot = Theme.Good });
+            }
+            if (_drivers != null)
+            {
+                var oldest = _drivers.Where(dd => !dd.Inbox && dd.Date.HasValue).OrderBy(dd => dd.Date.Value).Take(12).ToList();
+                if (oldest.Count > 0)
+                {
+                    dv.Rows.Add(HomeData.Row.Head("OLDEST DRIVERS"));
+                    foreach (var od in oldest) dv.Rows.Add(new HomeData.Row { Label = od.Device, Value = od.Date.Value.ToString("MMM yyyy"), Dot = od.AgeDays > 3 * 365 ? Theme.Warn : Theme.TextFaint, ValueColor = od.AgeDays > 3 * 365 ? Theme.Warn : Theme.TextDim });
+                }
+            }
 
             // audio
             var au = d.Audio; au.Tab = TabStrip.Audio; au.Title = "AUDIO";
             bool eqOn = _settings.EqOutOn || _settings.EqInOn;
             au.Big = eqOn ? "EQ on" : "EQ off"; au.BigColor = eqOn ? Theme.Good : Theme.TextDim;
             au.Sub = (_settings.EqOutOn ? "headphones: " + (_settings.EqPreset ?? "Flat") + (_settings.EqCorrectionOn ? " + correction" : "") : "headphone EQ off") + " · " + (_settings.EqInOn ? "mic chain on" : "mic chain off");
+            {
+                var outDev = _audioDevices.FirstOrDefault(ad => ad.Guid == _settings.EqOutDevice);
+                var inDev = _audioDevices.FirstOrDefault(ad => ad.Guid == _settings.EqInDevice);
+                au.Rows.Add(HomeData.Row.Head("HEADPHONES"));
+                au.Rows.Add(new HomeData.Row { Label = "EQ", Value = _settings.EqOutOn ? (_settings.EqPreset ?? "Flat") : "off", Dot = _settings.EqOutOn ? Theme.Good : Theme.TextFaint, ValueColor = _settings.EqOutOn ? Theme.Text : Theme.TextFaint });
+                au.Rows.Add(new HomeData.Row { Label = "Correction", Value = _settings.EqCorrectionOn ? (_settings.EqCorrectionName ?? "on") : "off", Dot = _settings.EqCorrectionOn ? Theme.Good : Theme.TextFaint, ValueColor = _settings.EqCorrectionOn ? Theme.Text : Theme.TextFaint });
+                if (outDev != null) au.Rows.Add(new HomeData.Row { Label = "Device", Value = outDev.Name, ValueColor = Theme.TextDim });
+                au.Rows.Add(HomeData.Row.Head("MICROPHONE"));
+                au.Rows.Add(new HomeData.Row { Label = "Mic chain", Value = _settings.EqInOn ? _settings.MicFilters.Count + (_settings.MicFilters.Count == 1 ? " effect" : " effects") + "  ·  " + StrengthNames[Math.Max(0, Math.Min(2, _settings.MicStrength))] : "off", Dot = _settings.EqInOn ? Theme.Good : Theme.TextFaint, ValueColor = _settings.EqInOn ? Theme.Text : Theme.TextFaint });
+                if (inDev != null) au.Rows.Add(new HomeData.Row { Label = "Device", Value = inDev.Name, ValueColor = Theme.TextDim });
+            }
 
             // blocks & changes (a fourth tile on wide windows)
             var bt = d.Blocks;
@@ -448,8 +563,16 @@ namespace AllScope
             bt.Big = rules.Count + (rules.Count == 1 ? " block" : " blocks");
             bt.BigColor = rules.Count > 0 ? Theme.Good : Theme.Text;
             bt.Sub = stopped.ToString("N0") + (stopped == 1 ? " attempt" : " attempts") + " stopped  ·  " + otherChanges + (otherChanges == 1 ? " other change" : " other changes");
-            bt.Lines = rules.Take(6).Select(r => new KeyValuePair<string, Color>(r.Scope == BlockScope.WholeApp ? r.AppName + ": all internet" : r.Label + (r.Scope == BlockScope.AppOnly ? " (" + r.AppName + ")" : ""), r.Scope == BlockScope.WholeApp ? Theme.Bad : Categories.Get(r.Cat).Color)).ToList();
-            if (bt.Lines.Count == 0) bt.Lines.Add(new KeyValuePair<string, Color>("Nothing blocked yet", Theme.TextFaint));
+            bt.Rows.Add(HomeData.Row.Head(rules.Count > 0 ? "LATEST BLOCKS" : "BLOCKS"));
+            foreach (var rl in rules.Take(30))
+                bt.Rows.Add(new HomeData.Row { Label = rl.Scope == BlockScope.WholeApp ? rl.AppName : rl.Label, Value = rl.Scope == BlockScope.WholeApp ? "all internet" : rl.Scope == BlockScope.AppOnly ? rl.AppName : "every app", Dot = rl.Scope == BlockScope.WholeApp ? Theme.Bad : Categories.Get(rl.Cat).Color });
+            if (rules.Count == 0) bt.Rows.Add(new HomeData.Row { Label = "Nothing blocked yet", LabelColor = Theme.TextFaint });
+            var recentChanges = _changes.Items().Where(c => !c.UndoneAt.HasValue).OrderByDescending(c => c.When).Take(10).ToList();
+            if (recentChanges.Count > 0)
+            {
+                bt.Rows.Add(HomeData.Row.Head("OTHER CHANGES"));
+                foreach (var c in recentChanges) bt.Rows.Add(new HomeData.Row { Label = c.Title, Value = c.When.ToString("MMM d"), Dot = Theme.Accent });
+            }
             bt.Foot = rules.Count > 0 ? "Undo any of them on the Blocks & changes tab" : "Block trackers from Suggestions or the map";
             bt.FootColor = Theme.TextDim;
 

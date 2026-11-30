@@ -92,6 +92,7 @@ namespace AllScope
         public int[] TabOrder;
         /// <summary>Live Network Map shown as a list instead of the radar.</summary>
         public bool LiveList;
+        public bool ActiveOnly;   // map and globe: only servers that moved data in the last few seconds
         // appearance (applied at startup)
         public string ThemeName = "Midnight", Accent = "Theme default", TextSize = "Normal", FontFamily = "Segoe UI";
         public bool BoldText, ReducedMotion;
@@ -124,6 +125,7 @@ namespace AllScope
         public string FileWatchPrev;    // Windows' audit setting before File watch changed it (put back when it's turned off)
         public readonly List<string> FileWatchArmed = new List<string>();   // "F|path" / "D|path" we added audit entries to
         public readonly HashSet<string> HomeHidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public string HomeLayout = "";   // where each Home card sits ("id:x,y,w,h;…"), empty = default
         public readonly HashSet<string> Dismissed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>What each hidden suggestion said, so the Blocks &amp; changes tab can list them.</summary>
         public readonly Dictionary<string, string> DismissedTitles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -160,6 +162,7 @@ namespace AllScope
                             try { s.TabOrder = v.Split(',').Select(x => int.Parse(x.Trim())).ToArray(); } catch { s.TabOrder = null; }
                             break;
                         case "LiveList": s.LiveList = v == "1"; break;
+                        case "ActiveOnly": s.ActiveOnly = v == "1"; break;
                         case "Theme": if (v.Length > 0) s.ThemeName = v; break;
                         case "Accent": if (v.Length > 0) s.Accent = v; break;
                         case "TextSize": if (v.Length > 0) s.TextSize = v; break;
@@ -172,6 +175,7 @@ namespace AllScope
                         case "WindowMax": s.WindowMax = v == "1"; break;
                         case "MarkedGame": if (v.Length > 0) s.MarkedGames.Add(v); break;
                         case "HomeHidden": if (v.Length > 0) s.HomeHidden.Add(v); break;
+                        case "HomeLayout": s.HomeLayout = v; break;
                         case "FileWatchOn": s.FileWatchOn = v == "1"; break;
                         case "UpdateChecks": s.UpdateChecks = v != "0"; break;
                         case "RestorePoints": s.RestorePoints = v != "0"; break;
@@ -244,6 +248,7 @@ namespace AllScope
                 sb.AppendLine("TrayHintShown=" + (TrayHintShown ? "1" : "0"));
                 if (TabOrder != null) sb.AppendLine("TabOrder=" + string.Join(",", TabOrder));
                 sb.AppendLine("LiveList=" + (LiveList ? "1" : "0"));
+                sb.AppendLine("ActiveOnly=" + (ActiveOnly ? "1" : "0"));
                 sb.AppendLine("Theme=" + ThemeName);
                 sb.AppendLine("Accent=" + Accent);
                 sb.AppendLine("TextSize=" + TextSize);
@@ -254,6 +259,7 @@ namespace AllScope
                 sb.AppendLine("WindowMax=" + (WindowMax ? "1" : "0"));
                 foreach (var g in MarkedGames) sb.AppendLine("MarkedGame=" + g);
                 foreach (var g in HomeHidden) sb.AppendLine("HomeHidden=" + g);
+                if (!string.IsNullOrEmpty(HomeLayout)) sb.AppendLine("HomeLayout=" + HomeLayout);
                 if (FileWatchOn) sb.AppendLine("FileWatchOn=1");
                 sb.AppendLine("UpdateChecks=" + (UpdateChecks ? "1" : "0"));
                 sb.AppendLine("RestorePoints=" + (RestorePoints ? "1" : "0"));
