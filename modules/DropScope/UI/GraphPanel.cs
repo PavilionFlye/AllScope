@@ -160,8 +160,25 @@ namespace DropScope.UI
             Invalidate(); ViewChanged?.Invoke();
         }
 
+        /// <summary>The "what do the colours mean" box (toggled from the link under the lane names, or L).</summary>
+        public bool ShowLegend;
+        private RectangleF _legendLink, _legendBox;
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.L) { ShowLegend = !ShowLegend; Invalidate(); }
+            else if (e.KeyCode == Keys.Escape && ShowLegend) { ShowLegend = false; Invalidate(); }
+        }
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
+            if (e.Button == MouseButtons.Left && (_legendLink.Contains(e.Location) || (ShowLegend && _legendBox.Contains(e.Location))))
+            {
+                ShowLegend = _legendLink.Contains(e.Location) ? !ShowLegend : false;   // the link toggles; clicking the box closes it
+                Invalidate();
+                return;
+            }
             if (_laneOverflow > 0 && e.Button == MouseButtons.Left && e.X >= _laneBar.Left - 4 * S && e.X <= _laneBar.Right + 4 * S && e.Y >= _laneBar.Top && e.Y <= _laneBar.Bottom)
             {
                 var th = Thumb();
@@ -570,20 +587,118 @@ namespace DropScope.UI
                 // ---- hover readout
                 if (_hoverX >= _plot.Left && _hoverX <= _plot.Right && _dragX < 0 && !_panning)
                     DrawHover(g, area, top, axisY, txt, muted);
+                if (ShowLegend) DrawLegendBox(g, area, top, axisY);
             }
         }
 
+        // under the lane names: a link that opens the full legend
         private void DrawLegend(Graphics g, float x, float y, Brush muted)
         {
-            var items = new[] { Tuple.Create(Theme.Loss, "lost"), Tuple.Create(Theme.Spike, "spike that reached the internet"), Tuple.Create(Theme.Ignored, "slow only at that hop (ignored)") };
-            float cx = x;
-            foreach (var it in items)
+            string t = ShowLegend ? "▾ Hide legend" : "▸ Show legend";
+            var sz = g.MeasureString(t, _fb);
+            _legendLink = new RectangleF(x - 2, y - 1, sz.Width + 4, sz.Height + 2);
+            using (var b = new SolidBrush(Theme.Accent)) g.DrawString(t, _fb, b, x, y);
+        }
+
+        enum Sw { Band, Bars, Line, Fill, Tri, Dash, Tick, Strip, Gap }
+
+        /// <summary>Everything the graph can draw, with what it means. Drawn over the graph, top right.</summary>
+        private void DrawLegendBox(Graphics g, Rectangle area, int top, int axisY)
+        {
+            var rows = new List<Tuple<Sw, Color, string>>();
+            Action<string> head = h => rows.Add(Tuple.Create(Sw.Gap, Color.Empty, h));
+            Action<Sw, Color, string> row = (k, c, t) => rows.Add(Tuple.Create(k, c, t));
+            head("THIS PC (top lane)");
+            row(Sw.Band, Theme.LinkUp, "Connected");
+            row(Sw.Band, Theme.LinkSlow, "Connected, but the link speed dropped");
+            row(Sw.Band, Theme.Loss, "Disconnected");
+            row(Sw.Band, Theme.Missing, "Network adapter missing");
+            row(Sw.Bars, Theme.Rx, "Download speed");
+            row(Sw.Line, Theme.Tx, "Upload speed");
+            row(Sw.Line, Theme.Cpu, "CPU use");
+            row(Sw.Tri, Theme.Loss, "Windows logged a network problem");
+            row(Sw.Tri, Theme.Muted, "Sleep, wake or reconnect");
+            head("EACH HOP (one lane per device on the way out)");
+            row(Sw.Line, Theme.Line, "Ping time (average)");
+            row(Sw.Bars, Theme.Range, "Fastest to slowest ping at that moment");
+            row(Sw.Bars, Theme.Spike, "Slow, and it reached the internet (counts)");
+            row(Sw.Bars, Theme.Ignored, "Slow only at that hop (ignored: routers answer pings last)");
+            row(Sw.Fill, Theme.Loss, "Pings lost (darker = more lost)");
+            row(Sw.Fill, Theme.IgnoredLoss, "Lost only at that hop (ignored)");
+            head("DNS LOOKUPS");
+            row(Sw.Tick, Color.FromArgb(160, Theme.Good), "Lookup worked");
+            row(Sw.Tick, Theme.Loss, "Failed (upper: your DNS, lower: public DNS)");
+            head("PROBLEMS FOUND (strip at the top + shading where it started)");
+            row(Sw.Strip, Theme.Layer(FaultLayer.LinkDown), "Your connection dropped");
+            row(Sw.Strip, Theme.Layer(FaultLayer.LocalStall), "This PC froze up");
+            row(Sw.Strip, Theme.Layer(FaultLayer.PcSegment), "Between this PC and the first device");
+            row(Sw.Strip, Theme.Layer(FaultLayer.GatewaySegment), "On the way to your router");
+            row(Sw.Strip, Theme.Layer(FaultLayer.IspSegment), "Between your router and your ISP");
+            row(Sw.Strip, Theme.Layer(FaultLayer.Upstream), "Past your ISP (the wider internet)");
+            row(Sw.Strip, Theme.Layer(FaultLayer.DnsOnly), "Only DNS (names) failing");
+            head("MARKS");
+            row(Sw.Dash, Theme.Marker, "You marked a drop");
+            row(Sw.Dash, Theme.Good, "A fix you applied");
+            row(Sw.Gap, Theme.Muted, "Blank stretch: no data (asleep, or AllScope closed)");
+
+            float lh = Math.Max(_fs.GetHeight(g), 15 * S) + 2 * S, pad = 10 * S, sw = 18 * S;
+            float colW = 0;
+            foreach (var r in rows) colW = Math.Max(colW, g.MeasureString(r.Item3, r.Item1 == Sw.Gap && r.Item2.IsEmpty ? _fb : _fs).Width + (r.Item2.IsEmpty ? 0 : sw + 6 * S));
+            colW += 14 * S;
+            float maxH = Math.Max(120 * S, axisY - top - 8 * S) - pad * 2;
+            // fill columns top to bottom, as many as it takes to fit the graph's height
+            var cols = new List<List<Tuple<Sw, Color, string>>> { new List<Tuple<Sw, Color, string>>() };
+            float y = 0;
+            foreach (var r in rows)
             {
-                using (var b = new SolidBrush(it.Item1)) g.FillRectangle(b, cx, y + 3 * S, 8 * S, 8 * S);
-                cx += 11 * S;
-                g.DrawString(it.Item2, _fs, muted, cx, y);
-                cx += g.MeasureString(it.Item2, _fs).Width + 8 * S;
-                if (cx > _plot.Left - 10 * S) { cx = x; y += _fs.GetHeight(g); }
+                bool isHead = r.Item1 == Sw.Gap && r.Item2.IsEmpty;
+                float need = isHead ? lh * 1.25f : lh;
+                if (y + need > maxH && cols[cols.Count - 1].Count > 0) { cols.Add(new List<Tuple<Sw, Color, string>>()); y = 0; }
+                cols[cols.Count - 1].Add(r); y += need;
+            }
+            float w = cols.Count * colW + pad * 2, h = 0;
+            foreach (var c in cols) { float ch = 0; foreach (var r in c) ch += r.Item1 == Sw.Gap && r.Item2.IsEmpty ? lh * 1.25f : lh; h = Math.Max(h, ch); }
+            h += pad * 2;
+            float bx = Math.Max(area.Left + 4 * S, _plot.Right - w - 6 * S), by = top + 4 * S;
+            _legendBox = new RectangleF(bx, by, w, h);
+            using (var bg = new SolidBrush(Theme.HoverBg)) g.FillRectangle(bg, _legendBox);
+            using (var border = new Pen(Theme.Grid)) g.DrawRectangle(border, bx, by, w, h);
+            using (var txt = new SolidBrush(Theme.Text))
+            using (var muted = new SolidBrush(Theme.Muted))
+            {
+                for (int ci = 0; ci < cols.Count; ci++)
+                {
+                    float x = bx + pad + ci * colW, yy = by + pad;
+                    foreach (var r in cols[ci])
+                    {
+                        bool isHead = r.Item1 == Sw.Gap && r.Item2.IsEmpty;
+                        if (isHead) { if (yy > by + pad) yy += lh * 0.25f; g.DrawString(r.Item3, _fb, muted, x, yy); yy += lh; continue; }
+                        float cy = yy + lh / 2 - 1;
+                        DrawSwatch(g, r.Item1, r.Item2, x, cy, sw);
+                        g.DrawString(r.Item3, _fs, txt, x + sw + 6 * S, yy);
+                        yy += lh;
+                    }
+                }
+            }
+        }
+
+        private void DrawSwatch(Graphics g, Sw kind, Color c, float x, float cy, float w)
+        {
+            using (var b = new SolidBrush(c))
+            using (var p = new Pen(c, 1.6f * S))
+            {
+                switch (kind)
+                {
+                    case Sw.Band: g.FillRectangle(b, x, cy - 3.5f * S, w, 7 * S); break;
+                    case Sw.Strip: g.FillRectangle(b, x, cy - 3 * S, w, 6 * S); break;
+                    case Sw.Fill: g.FillRectangle(b, x, cy - 6 * S, w, 12 * S); break;
+                    case Sw.Line: g.DrawLine(p, x, cy + 2 * S, x + w * 0.35f, cy - 3 * S); g.DrawLine(p, x + w * 0.35f, cy - 3 * S, x + w * 0.65f, cy + 1 * S); g.DrawLine(p, x + w * 0.65f, cy + 1 * S, x + w, cy - 2 * S); break;
+                    case Sw.Bars: for (int i = 0; i < 5; i++) { float bh = (4 + (i * 7 % 5) * 2) * S; g.FillRectangle(b, x + i * w / 5, cy + 6 * S - bh, Math.Max(1, w / 5 - 1.5f * S), bh); } break;
+                    case Sw.Tri: g.FillPolygon(b, new[] { new PointF(x + w / 2 - 5 * S, cy - 4 * S), new PointF(x + w / 2 + 5 * S, cy - 4 * S), new PointF(x + w / 2, cy + 4 * S) }); break;
+                    case Sw.Dash: using (var dp = new Pen(c, 1.5f * S) { DashStyle = DashStyle.Dash }) g.DrawLine(dp, x + w / 2, cy - 7 * S, x + w / 2, cy + 7 * S); g.FillPolygon(b, new[] { new PointF(x + w / 2, cy - 7 * S), new PointF(x + w / 2 + 8 * S, cy - 3.5f * S), new PointF(x + w / 2, cy) }); break;
+                    case Sw.Tick: g.FillRectangle(b, x + w / 2 - 1.2f * S, cy - 4 * S, 2.5f * S, 8 * S); break;
+                    case Sw.Gap: using (var gp = new Pen(c, 1f) { DashStyle = DashStyle.Dot }) g.DrawRectangle(gp, x, cy - 5 * S, w, 10 * S); break;
+                }
             }
         }
 
