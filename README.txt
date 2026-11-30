@@ -1,4 +1,4 @@
-AllScope 1.8.1 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.9.0 - network privacy, connection drops and memory, 3 in 1
 =====================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -10,7 +10,8 @@ LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
   Memory            where your RAM goes, leaks, idle apps, stutter     (was MemScope)
   Heat & fans       what makes your PC work hard (and the fans spin up)
   Disk space        big games/programs you haven't used, other Windows installs
-  Drivers           your drivers, how old they are; finds and installs newer ones
+  Drivers           your drivers, how old they are; newer ones, problem devices,
+                    old leftover drivers, network adapter power saving
   Audio             sound effects, EQ, presets, visualizer, mic chain + analyzer
   File watch        (optional add-on) when an unexpected program reads your passwords
   Blocks & changes  every block and change AllScope made, with undo
@@ -49,6 +50,19 @@ arrow to see its servers, or "Expand all". Click a column title to sort
 (servers, live, sent, received, last seen); again to flip. "Full screen" (or F11) fills the
 whole monitor with just the map or list; Esc or F11 to come back.
 
+Globe shows the same traffic by country: your country in the middle, and an
+arc out to every country a server sits in. Thicker arcs carried more data,
+the colour is the kind of company, and dots fly along them as data moves
+(out from you, and dimmer, coming back). Drag to spin it, scroll to zoom,
+hover a country to see what went there (companies, apps, distance), click
+one to turn the globe to it, double-click empty space (or Home) to go back.
+Right-click a country to make it your home country (it starts from Windows'
+region setting). The first time, it asks to download DB-IP's free country
+list (a few megabytes, refreshed about monthly). Every lookup happens on
+your PC; no addresses are sent anywhere. A country here is where an address
+is registered, which for big cloud and CDN companies isn't always where the
+machine is.
+
 The Home tab sums up all three: what's been sent and to how many trackers,
 the live ping and any connection problem, RAM use and any leak, the top
 suggestions, and the busiest apps with their upload rate and RAM side by side.
@@ -83,6 +97,13 @@ Closing the window keeps AllScope watching from the system tray (all three
 monitors keep running). Right-click the tray icon for Mark a connection drop,
 Clean up memory, or Exit.
 
+New versions: when one is out, a button appears next to Options with the
+download (AllScope checks GitHub about once a day; turn it off under
+Options). Unzip the new one over the old one; settings and blocks stay.
+Found a bug? Options > "Report a problem..." opens a GitHub issue with your
+version, Windows version and recent errors filled in (your user name is taken
+out of file paths), and you can read and edit it before submitting.
+
 Want to look around first? Run "AllScope.exe --demo" for made-up sample
 data (no admin needed). The Connection and Memory tabs also have example
 days of every kind of problem under More > Examples.
@@ -91,24 +112,25 @@ days of every kind of problem under More > Examples.
 LIVE NETWORK MAP BUTTONS
 ------------------------
 Monitoring             Pause / resume watching the network.
-Map / List             Radar or list view (it always opens on the map).
+Map / Globe / List     Radar, globe or list view (it always opens on the map).
 Center: This PC        The devices on your network: scan, see each one's
                        maker, name and when it first appeared (NEW ones are
                        flagged). A PC can only see its own traffic, so a
                        device's own internet traffic needs your router's app
                        or a Pi-hole / AdGuard Home DNS server.
 All apps               (With one app picked) back to all of them (or Esc).
--  +  Fit              Zoom the radar (or scroll on it).
+-  +  Fit              Zoom the radar or globe (or scroll on it).
 Expand all             (List view) Show every app's servers, or fold them.
 Full screen            Just the map or list, filling the monitor (F11 / Esc).
 Show all apps          (top of the games list) Show just games, launchers and
                        anti-cheat, or everything.
-Snapshot               Saves the radar as a picture (Pictures\AllScope) and
+Snapshot               Saves the radar or globe as a picture (Pictures\AllScope) and
                        copies it, so you can paste it straight into Discord.
 Copy                   Copies a text summary of the selected game (or all).
 Report                 Saves a full HTML report you can send to people.
 Options (top right)    Appearance, incoming-data particles, notifications,
-                       tray behaviour, reset stats, about.
+                       tray behaviour, update checks, restore points,
+                       check for updates, report a problem, reset stats, about.
 Right-click a game     "Count this as a game" for anything AllScope didn't
                        recognize automatically.
 
@@ -290,6 +312,25 @@ it where the maker allows it from a script:
 There's no single official way to script every maker's drivers: NVIDIA,
 AMD and the motherboard makers only publish theirs through their own apps
 and sites.
+DRIVER HEALTH (below the list):
+  Devices with problems   anything with a warning in Device Manager, with
+                          what Windows' error code means in plain words.
+  Old driver versions     Windows keeps every previous version of a driver
+                          after an update (graphics drivers especially; they
+                          can add up to gigabytes). "Remove them" deletes only older copies
+                          of drivers you're using now, with Windows' own
+                          pnputil, which refuses anything a device uses.
+  Network power-saving    Energy Efficient Ethernet, Green Ethernet, selective
+                          suspend and "allow the computer to turn off this
+                          device" save a watt or two but are a known cause of
+                          random drops and lag spikes. "Turn them off" changes
+                          them (the adapter blinks off for a few seconds), and
+                          "Put them back" restores exactly what was there.
+RESTORE POINTS: before AllScope changes drivers or Windows files (driver
+installs and updaters, removing old drivers, adapter settings, old Windows
+cleanup) it makes a System Restore point, if System Restore is on for C:.
+Windows normally allows one every 24 hours; AllScope asks for one anyway.
+Turn this off under Options.
 
 
 AUDIO TAB
@@ -481,10 +522,19 @@ It can't be blocked or ended from inside itself.
 
 PRIVACY
 -------
-AllScope doesn't collect or send anything about you. The only network
-requests it makes are optional lookups to the public internet registries
-(rdap.org) to find out who owns servers that have no name (turn that off
-under Options), and the Connection tab's pings to the hops you set up.
+AllScope doesn't collect or send anything about you. The network requests
+it makes:
+  - optional lookups to the public internet registries (rdap.org) to find
+    out who owns servers that have no name (turn that off under Options)
+  - the Connection tab's pings to the hops you set up
+  - about once a day, a check of GitHub for a newer version (Options)
+  - only when you ask: DB-IP's country list for the globe, the IEEE list of
+    network-card makers for the device scan, and the download speed test
+"Report a problem" (Options) only opens a pre-filled GitHub issue in your
+browser; nothing is sent until you submit it there.
+
+Credits: IP Geolocation by DB-IP (https://db-ip.com, CC BY 4.0). World
+outlines from Natural Earth (public domain) via world-atlas.
 
 The only system changes it makes are the ones you ask for: blocks (a marked
 section of C:\Windows\System32\drivers\etc\hosts and Windows Firewall

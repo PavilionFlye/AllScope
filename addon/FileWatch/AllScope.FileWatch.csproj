@@ -16,7 +16,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <OutputPath>../../build/addon</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <Version>1.8.1.0</Version>
+    <Version>1.9.0.0</Version>
     <Product>AllScope</Product>
     <Description>AllScope File watch add-on: alerts when an unexpected program reads browser/app login files</Description>
   </PropertyGroup>
