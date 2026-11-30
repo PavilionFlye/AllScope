@@ -48,6 +48,8 @@ watch's removal).
 - The Options menu is shorter: Settings…, Appearance, Blocks & changes, Check for
   updates, Report a problem, About and Exit.
 - Resetting all stats from Settings asks first.
+- "Check for updates now" on a version newer than anything published on GitHub
+  says so, instead of calling it the latest version.
 
 ## [1.10.0] - 2026-11-30
 

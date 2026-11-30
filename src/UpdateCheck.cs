@@ -167,7 +167,14 @@ namespace AllScope
                         if (newer && (manual || r.Tag != _settings.SkipVersion)) { _update = r; ShowUpdate(); }
                         if (!manual) return;
                         if (err != null) DarkDialog.Info(this, "Couldn't check for updates", err);
-                        else if (!newer) DarkDialog.Info(this, "You're up to date", "AllScope " + UpdateCheck.Current.ToString(3) + " is the latest version." + (r == null ? "" : ""));
+                        else if (!newer)
+                        {
+                            string mine = UpdateCheck.Current.ToString(3);
+                            // a copy that hasn't been published yet (given out ahead of its GitHub release)
+                            if (r != null && UpdateCheck.IsNewer(UpdateCheck.Current, r.Version))
+                                DarkDialog.Info(this, "You're ahead of the releases", "You have AllScope " + mine + ". The newest version published on GitHub is " + r.Version.ToString(3) + ", so there's nothing newer to get. You'll be told when a version after " + mine + " is published.");
+                            else DarkDialog.Info(this, "You're up to date", "AllScope " + mine + " is the latest version.");
+                        }
                     }));
                 }
                 catch { }
