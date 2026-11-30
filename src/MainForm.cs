@@ -137,6 +137,7 @@ namespace AllScope
             BuildLiveBar();
             radarFrame.Controls.Add(_radar);
             radarFrame.Controls.Add(_liveList);
+            radarFrame.Controls.Add(_globe);
             BuildDevices(radarFrame);
             radarFrame.Controls.Add(_liveBar);
 
@@ -352,6 +353,7 @@ namespace AllScope
             _optRestore.Checked = _settings.RestorePoints;
             _optKeepClosed.Checked = _settings.KeepClosedApps;
             _radar.ShowInbound = _settings.ShowIncoming;
+            _globe.ShowInbound = _settings.ShowIncoming;
             _header.Filter.On = _settings.GamesOnly;
             _header.Filter.Text = _settings.GamesOnly ? "Games only" : "All apps";
             _appsCard.ActionText = "Filter ▾"; _appsCard.ActionGlyph = "filter";
@@ -445,6 +447,7 @@ namespace AllScope
                     if (ep.Class.Cat != Category.Local) Activity(app.Key).Add(ep.Class.Cat, d.Sent, d.Recv);
                     if (!showing || !_livePanel.Visible) continue;
                     _radar.Pulse(app.Key, ep.Class.GroupKey, ep.Class.Cat, d.Sent, d.Recv);
+                    if (_globe.Visible) _globe.Pulse(CountryOf(ep.Ip), ep.Class.Cat, d.Sent, d.Recv);
                 }
 
                 if (now - _lastRefresh >= 0.5) { _lastRefresh = now; RefreshViews(); }
@@ -480,6 +483,7 @@ namespace AllScope
                         float rdt = (float)(now - _lastRadar);
                         _lastRadar = now;
                         if (_radar.Visible) { _radar.Advance(rdt); _radar.Invalidate(); }
+                        else if (_globe.Visible) { _globe.Advance(rdt); _globe.Invalidate(); }
                         else _liveList.Tick(rdt);
                         _appList.Tick(rdt);
                         _appList.Invalidate(new Rectangle(0, 0, Theme.S(64), _appList.RowHeight));
@@ -614,6 +618,7 @@ namespace AllScope
                 ? "Start a game and AllScope will map every company it talks to." + (snap.HiddenApps > 0 ? "\n(" + snap.HiddenApps + " other apps are hidden. Switch to \"All apps\" to see them.)" : "")
                 : "Anything on this PC that uses the internet will show up here.";
             _radar.SetModel(rApps, groups.Values.ToList(), up, down, focus);
+            if (_globe.Visible) UpdateGlobe(scope, up, down);
             if (focusView != null)
             {
                 bool canAct = focusView.App.Kind != AppKind.System && !Safety.IsProtectedPath(focusView.App.ExePath);
@@ -791,7 +796,7 @@ namespace AllScope
         {
             try
             {
-                using (var bmp = _radar.Snapshot())
+                using (var bmp = _globe.Visible ? _globe.Snapshot() : _radar.Snapshot())
                 {
                     string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "AllScope");
                     Directory.CreateDirectory(dir);

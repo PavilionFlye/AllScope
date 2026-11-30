@@ -29,6 +29,8 @@
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
     <Compile Include="modules/**/*.cs" />
+    <!-- country outlines for the globe (Natural Earth 1:110m, public domain) -->
+    <EmbeddedResource Include="res/geo.bin" LogicalName="AllScope.geo.bin" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />

@@ -100,6 +100,8 @@ namespace AllScope
         public volatile HostInfo Dns;       // most recent DNS answer that returned this IP
         public volatile string Reverse;     // PTR name
         public volatile string Owner;       // RDAP organization
+        public string Geo;                  // country code (UI thread), looked up with GeoFrom
+        public GeoIp GeoFrom;
         public int Scheduled;
 
         public IpInfo(NetAddr a)

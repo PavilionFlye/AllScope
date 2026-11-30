@@ -91,6 +91,7 @@ namespace AllScope
             BuildAudioTab();
             BuildFileWatchTab();
             BuildDownloadCheck();
+            BuildGlobe();
             StartUpdateChecks();
         }
 
@@ -100,17 +101,17 @@ namespace AllScope
         {
             if (_centerBtn == null) { _centerBtn = new FlatButton("Center: This PC ▾") { Glyph = "filter" }; _centerBtn.Click += (s, e) => CenterMenu(); }
             _liveBar = new ButtonRow { Dock = DockStyle.Top, Height = Theme.S(42), Padding = new Padding(Theme.S(10), Theme.S(6), Theme.S(10), Theme.S(2)) };
-            _mapMode = new PillTabs("Map", "List") { Height = Theme.S(30) };
+            _mapMode = new PillTabs("Map", "Globe", "List") { Height = Theme.S(30) };
             // always opens on the map; List is one click away (and stays for the rest of the session)
             _settings.LiveList = false;
             _mapMode.Selected = 0;
-            _mapMode.SelectedChanged += (s, e) => SetLiveMode(_mapMode.Selected == 1);
+            _mapMode.SelectedChanged += (s, e) => SetLiveMode(_mapMode.Selected);
             _zoomOut = new FlatButton("−") { };
             _zoomIn = new FlatButton("+") { };
             _zoomReset = new FlatButton("Fit") { Glyph = "dot" };
-            _zoomOut.Click += (s, e) => _radar.ZoomBy(1 / 1.6f);
-            _zoomIn.Click += (s, e) => _radar.ZoomBy(1.6f);
-            _zoomReset.Click += (s, e) => _radar.ResetZoom();
+            _zoomOut.Click += (s, e) => { if (_globe.Visible) _globe.ZoomBy(1 / 1.6f); else _radar.ZoomBy(1 / 1.6f); };
+            _zoomIn.Click += (s, e) => { if (_globe.Visible) _globe.ZoomBy(1.6f); else _radar.ZoomBy(1.6f); };
+            _zoomReset.Click += (s, e) => { if (_globe.Visible) _globe.ResetZoom(); else _radar.ResetZoom(); };
             _expandAll = new FlatButton("Expand all");
             _expandAll.Click += (s, e) =>
             {
@@ -125,6 +126,7 @@ namespace AllScope
             _allAppsBtn.Click += (s, e) => { if (_appList.SelectedIndex > 0) _appList.SelectedIndex = 0; };
             _fullBtn.Click += (s, e) => ToggleFullScreen();
             _radar.ZoomChanged += (s, e) => UpdateZoomButtons();
+            _globe.ZoomChanged += (s, e) => UpdateZoomButtons();
             _header.Copy.Text = "Copy";
             _header.Export.Text = "Report";
             foreach (var b in new[] { _header.Pause, _header.Snapshot, _header.Copy, _header.Export, _zoomIn, _zoomOut, _zoomReset, _expandAll, _fullBtn, _allAppsBtn, _centerBtn }) b.BackColor = Theme.Panel;
@@ -140,22 +142,26 @@ namespace AllScope
             _liveBar.AddRight(_header.Export);
             _liveBar.AddRight(_header.Copy);
             _liveBar.AddRight(_header.Snapshot);
-            SetLiveMode(false, false);
+            SetLiveMode(0, false);
             UpdateZoomButtons();
         }
 
-        void SetLiveMode(bool list, bool save = true)
+        /// <summary>0 = map, 1 = globe, 2 = list.</summary>
+        void SetLiveMode(int mode, bool save = true)
         {
+            bool list = mode == 2, globe = mode == 1;
             if (_settings.LiveList != list) { _settings.LiveList = list; if (save) _settings.Save(); }
             _liveList.Visible = list;
-            _radar.Visible = !list;
+            _radar.Visible = mode == 0;
+            _globe.Visible = globe;
             // (buttons are disabled rather than hidden, so the toolbar doesn't jump around)
-            _header.Snapshot.Enabled = !list;   // the snapshot is a picture of the map
+            _header.Snapshot.Enabled = !list;   // the snapshot is a picture of the map or globe
             _expandAll.Enabled = list;
             UpdateZoomButtons();
             if (list) { _liveList.SetData(_snap, _appList.SelectedKey); _radar.Reset(); }
+            if (globe) ShowGlobe();
+            else _globe.Reset();
             _liveBar.Relayout();
-
         }
 
         // ------------------------------------------------------------------ full screen (Live Network Map only)
@@ -201,6 +207,15 @@ namespace AllScope
 
         void UpdateZoomButtons()
         {
+            if (_globe.Visible)
+            {
+                _zoomReset.Enabled = _globe.Zoomed;
+                _zoomOut.Enabled = _globe.Zoom > 1.01f;
+                _zoomIn.Enabled = _globe.Zoom < GlobeView.MaxZoom - 0.01f;
+                _zoomReset.Text = _globe.Zoom > 1.01f ? _globe.Zoom.ToString("0.0") + "×  Home" : "Home";
+                _liveBar.Relayout();
+                return;
+            }
             bool z = !_settings.LiveList && _radar.Zoomed;
             bool map = !_settings.LiveList;
             _zoomReset.Enabled = z;
@@ -477,7 +492,8 @@ namespace AllScope
             }
             if (_demo && Program.Arg("--memsearch") != null) _memView.SetSearch(int.Parse(Program.Arg("--mempage") ?? "1"), Program.Arg("--memsearch"));
             if (_demo && Program.Arg("--fullscreen") != null) BeginInvoke((Action)ToggleFullScreen);
-            if (_demo && Program.Arg("--list") != null) _mapMode.Selected = 1;
+            if (_demo && Program.Arg("--list") != null) _mapMode.Selected = 2;
+            if (_demo && Program.Arg("--globe") != null) _mapMode.Selected = 1;
             if (_demo && Program.Arg("--devices") != null) BeginInvoke((Action)(() => { ShowDevices(true); ScanDevices(); if (Program.Arg("--devices") == "one") { _devSel = _devices[6]; ShowDevices(true); } }));
             if (_demo && Program.Arg("--dlcheck") != null) BeginInvoke((Action)(() => { _connView.ShowExtraPage(); RunDownloadCheck(); }));
             if (_demo && Program.Arg("--oldwin") != null)
