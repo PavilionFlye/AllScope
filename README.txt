@@ -1,4 +1,4 @@
-AllScope 1.10.0 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.11.0 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -109,12 +109,12 @@ learned this session, the heat history, and the Connection tab's recording
 (the same session carries on, so the diagnosis keeps its history; the gap
 while AllScope was closed isn't counted as a problem). The Memory tab
 carries on its session as long as Windows hasn't restarted. Anything not
-seen for a day is dropped. Turn it off under Options; "Reset all stats"
-starts fresh.
+seen for a day is dropped. Turn it off in Options > Settings; "Reset all
+stats" there starts fresh.
 
 New versions: when one is out, a button appears next to Options with the
-download (AllScope checks GitHub about once a day; turn it off under
-Options). Unzip the new one over the old one; settings and blocks stay.
+download (AllScope checks GitHub about once a day; turn it off in
+Options > Settings). Unzip the new one over the old one; settings and blocks stay.
 Found a bug? Options > "Report a problem..." opens a GitHub issue with your
 version, Windows version and recent errors filled in (your user name is taken
 out of file paths), and you can read and edit it before submitting.
@@ -143,10 +143,15 @@ Snapshot               Saves the radar or globe as a picture (Pictures\AllScope)
                        copies it, so you can paste it straight into Discord.
 Copy                   Copies a text summary of the selected game (or all).
 Report                 Saves a full HTML report you can send to people.
-Options (top right)    Appearance, incoming-data particles, notifications,
-                       tray behaviour, picking up where it left off,
-                       update checks, restore points,
-                       check for updates, report a problem, reset stats, about.
+Options (top right)    Settings..., Appearance, Blocks & changes, check for
+                       updates, report a problem, about, exit.
+Settings               Every on/off option with a plain explanation, in
+                       sections: General (tray, notifications, picking up
+                       where it left off, appearance), Live Network Map,
+                       Connection, Blocks & safety (restore points, and
+                       where the blocks are in Windows), Updates & help,
+                       Your data. Changes take effect straight away. Also
+                       on the tray icon's right-click menu.
 Right-click a game     "Count this as a game" for anything AllScope didn't
                        recognize automatically.
 
@@ -171,7 +176,7 @@ on the network during the worst incidents, which matters for bufferbloat),
 memory leaks, idle background apps and running short of RAM. When a
 memory-hungry app is also on the Live Network Map, the suggestion links the two.
 Select a game on the left to see only its suggestions. "Hide" removes a
-suggestion you've decided is fine (Options > Show hidden suggestions).
+suggestion you've decided is fine (Settings > Your data shows them again).
 
 
 CONNECTION TAB (was DropScope)
@@ -191,7 +196,8 @@ speed and error counters, CPU, DNS, and the relevant Windows logs.
    diagnosis, and any that ignore pings are left out automatically.
 2. Leave it running through good and bad periods.
 3. When you notice lag or a drop, press Mark a drop (or use the tray icon).
-4. The Diagnosis refreshes every 2 minutes. Right-click the graph to
+4. The Diagnosis refreshes every 2 minutes. "Show legend" under the lane
+   names (or L) explains every colour and mark. Right-click the graph to
    diagnose just a selected bad period. Click an incident for details,
    including which apps were using the network then and whether RAM was
    short.
@@ -346,7 +352,7 @@ RESTORE POINTS: before AllScope changes drivers or Windows files (driver
 installs and updaters, removing old drivers, adapter settings, old Windows
 cleanup) it makes a System Restore point, if System Restore is on for C:.
 Windows normally allows one every 24 hours; AllScope asks for one anyway.
-Turn this off under Options.
+Turn this off in Settings > Blocks & safety.
 
 
 AUDIO TAB
@@ -386,7 +392,12 @@ AllScope uses Equalizer APO (free, open source).
    harshness, air. "Talkback" plays your mic (with the chain) into your
    output so you hear changes as you make them: use headphones, speakers
    will feed back. The meter shows your level; aim for loud speech around
-   the yellow, never red.
+   the yellow, never red. "Strength" picks Subtle, Normal or Strong
+   (twice as much); the ticks show the dB used. The line under the ticks
+   says whether it's really working: Equalizer APO has to be installed on
+   that exact mic (its Configurator, Capture devices) and Windows' "Audio
+   enhancements" have to be on for it, or Windows quietly skips the chain.
+   If either is missing it says which, and clicking it fixes it.
 9. Mic analyzer (bottom right): your voice's spectrum in dBFS (live and a
    slow "average voice" that only learns while you talk), plus a level
    meter with peak hold and clip warning. The mic changes are small on
@@ -477,7 +488,12 @@ or server (in the list, the table, or on the radar itself):
 Open connections are closed when you block, so it takes effect immediately.
 Blocks STAY IN PLACE when AllScope is closed. Undo them any time on the
 Blocks & changes tab, and use "Remove all blocks" there before you delete
-AllScope. AllScope refuses to block or end Windows' own components, and
+AllScope. To see them in Windows itself, Settings > Blocks & safety (or
+"Where are they in Windows?" on Blocks & changes): firewall rules are in
+Windows Defender Firewall with Advanced Security > Outbound Rules, named
+"AllScope block ..." in the group "AllScope"; hosts-file blocks are between
+AllScope's markers in C:\Windows\System32\drivers\etc\hosts. Both have
+a "Show AllScope's ..." button that lists exactly what's there. AllScope refuses to block or end Windows' own components, and
 Microsoft servers can only be blocked for a single app (Windows Security
 undoes hosts-file blocks of Microsoft servers).
 
@@ -518,9 +534,9 @@ PRIVACY
 AllScope doesn't collect or send anything about you. The network requests
 it makes:
   - optional lookups to the public internet registries (rdap.org) to find
-    out who owns servers that have no name (turn that off under Options)
+    out who owns servers that have no name (turn that off in Settings)
   - the Connection tab's pings to the hops you set up
-  - about once a day, a check of GitHub for a newer version (Options)
+  - about once a day, a check of GitHub for a newer version (Settings)
   - only when you ask: DB-IP's country list for the globe, the IEEE list of
     network-card makers for the device scan, and the download speed test
   - while connection monitoring is on, a DNS lookup now and then to
