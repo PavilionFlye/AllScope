@@ -82,7 +82,12 @@ namespace AllScope
 
         public static bool Confirm(IWin32Window owner, string title, string body, string warning, string okText, Color okColor)
         {
-            using (var d = new DarkDialog(title, body, warning, okText, okColor, "Cancel"))
+            return Confirm(owner, title, body, warning, okText, okColor, "Cancel");
+        }
+
+        public static bool Confirm(IWin32Window owner, string title, string body, string warning, string okText, Color okColor, string cancelText)
+        {
+            using (var d = new DarkDialog(title, body, warning, okText, okColor, cancelText))
             {
                 d.ShowDialog(owner);
                 return d._ok;

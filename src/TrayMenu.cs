@@ -21,7 +21,11 @@ namespace AllScope
             m.Items.Add(head);
             foreach (var line in TrayStatusLines()) m.Items.Add(new ToolStripMenuItem(line) { Enabled = false });
             if (_update != null)
-                m.Items.Add(Item("New version " + (_update.Version != null ? _update.Version.ToString(3) : _update.Tag) + " is out: see what's new…", (s, e) => Shell(_update.Url)));
+            {
+                string nv = _update.Version != null ? _update.Version.ToString(3) : _update.Tag;
+                if (SelfUpdate.CanInstall(_update)) m.Items.Add(Item("Update to " + nv + " now (restarts AllScope)…", (s, e) => { ShowFromTray(); InstallUpdate(); }));
+                else m.Items.Add(Item("New version " + nv + " is out: see what's new…", (s, e) => Shell(_update.Url)));
+            }
             m.Items.Add(new ToolStripSeparator());
 
             var open = Item("Open AllScope", (s, e) => ShowFromTray());

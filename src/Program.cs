@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -18,6 +19,9 @@ namespace AllScope
 {
     internal static class Program
     {
+        /// <summary>Where this copy was started from (kept from the start: an update renames the running file).</summary>
+        public static readonly string ExePath = Application.ExecutablePath;
+
         [STAThread]
         static int Main(string[] args)
         {
@@ -90,12 +94,20 @@ namespace AllScope
             return null;
         }
 
-        /// <summary>Starts a fresh copy of AllScope (to apply appearance changes); the caller then exits.</summary>
-        public static void Restart()
+        /// <summary>Starts a fresh copy of AllScope (to apply appearance changes, or after an update); the caller then exits.</summary>
+        public static void Restart(params string[] extra)
         {
-            var args = Environment.GetCommandLineArgs().Skip(1).Where(a => a != "--restarted").ToList();
+            var old = Environment.GetCommandLineArgs().Skip(1).ToList();
+            var args = new List<string>();
+            for (int i = 0; i < old.Count; i++)
+            {
+                if (old[i] == "--restarted") continue;
+                if (old[i] == "--updated") { if (i + 1 < old.Count && !old[i + 1].StartsWith("--")) i++; continue; }   // only for the first start after an update
+                args.Add(old[i]);
+            }
             args.Add("--restarted");
-            var psi = new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", args.Select(a => a.Contains(" ") ? "\"" + a + "\"" : a))) { UseShellExecute = false };
+            if (extra != null) args.AddRange(extra);
+            var psi = new ProcessStartInfo(ExePath, string.Join(" ", args.Select(a => a.Contains(" ") ? "\"" + a + "\"" : a))) { UseShellExecute = false };
             using (Process.Start(psi)) { }
         }
 

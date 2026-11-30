@@ -449,7 +449,7 @@ namespace AllScope
             if (host.Contains("rdap") || EndsWith(host, "arin.net", "ripe.net", "apnic.net", "lacnic.net", "afrinic.net", "rdap.org", "iana.org"))
             {
                 why = "owner lookup";
-                note = "AllScope asking a public internet registry (RDAP) who owns a server that has no name, so it can show you the company behind it. Only that server's address is sent, nothing about you. Turn it off under Options > \"Look up who owns unnamed servers\".";
+                note = "AllScope asking a public internet registry (RDAP) who owns a server that has no name, so it can show you the company behind it. Only that server's address is sent, nothing about you. Turn it off in Options > Settings > Live Network Map.";
             }
             else if (EndsWith(host, "ieee.org"))
             {
@@ -469,7 +469,7 @@ namespace AllScope
             else if (EndsWith(host, "github.com", "githubusercontent.com"))
             {
                 why = "update check";
-                note = "AllScope checking GitHub for a newer version, about once a day (or when you choose Check for updates now). Only the version number is fetched; nothing about you is sent. Turn it off under Options > \"Tell me when a new version is out\".";
+                note = "AllScope checking GitHub for a newer version, about once a day (or when you choose Check for updates now), and, only when you click Update now, downloading the new version's zip from GitHub's release files (githubusercontent.com). Nothing about you is sent. Turn the daily check off in Options > Settings > Updates & help.";
             }
             else if (EndsWith(host, "db-ip.com"))
             {

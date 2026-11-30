@@ -146,6 +146,7 @@ static class CoreTests
         var sx = Classifier.ExplainSelf("rdap.arin.net", "192.0.2.1", null);
         Check(sx.Self && sx.Why == "owner lookup" && sx.Note.Contains("Options") && sx.Company.StartsWith("AllScope"), "rdap.arin.net -> " + sx.Company);
         Check(Classifier.ExplainSelf("api.github.com", "192.0.2.2", null).Why == "update check", "api.github.com -> update check");
+        Check(Classifier.ExplainSelf("release-assets.githubusercontent.com", "192.0.2.8", null).Why == "update check", "the update download -> update check");
         Check(Classifier.ExplainSelf("standards-oui.ieee.org", "192.0.2.3", null).Why == "device-maker list", "ieee -> device-maker list");
         Check(Classifier.ExplainSelf("speed.cloudflare.com", "192.0.2.4", null).Why == "speed test", "cloudflare speed test");
         Check(Classifier.ExplainSelf(null, "1.1.1.1", null).Why == "DNS timing", "1.1.1.1 -> DNS timing");

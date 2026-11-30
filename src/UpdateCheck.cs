@@ -40,7 +40,35 @@ namespace AllScope
             return new Version(latest.Major, latest.Minor, Math.Max(0, latest.Build)) > new Version(current.Major, current.Minor, Math.Max(0, current.Build));
         }
 
-        public sealed class Release { public Version Version; public string Tag, Url, Notes; }
+        public sealed class Release
+        {
+            public Version Version;
+            public string Tag, Url, Notes;
+            public string ZipUrl, Sha256;   // the AllScope-x.y.z.zip asset and its checksum (from GitHub), for installing it
+            public long ZipSize;
+        }
+
+        /// <summary>A release from GitHub's API answer (a JSON object). Pure, for tests.</summary>
+        public static Release ParseRelease(Dictionary<string, object> o)
+        {
+            if (o == null) return null;
+            Func<Dictionary<string, object>, string, string> str = (d, k) => d.ContainsKey(k) ? d[k] as string : null;
+            string tag = str(o, "tag_name");
+            var r = new Release { Tag = tag, Version = ParseTag(tag), Url = str(o, "html_url") ?? RepoUrl + "/releases", Notes = str(o, "body") };
+            var assets = o.ContainsKey("assets") ? o["assets"] as object[] : null;
+            if (assets != null)
+                foreach (var a in assets.OfType<Dictionary<string, object>>())
+                {
+                    string name = str(a, "name");
+                    if (name == null || !Regex.IsMatch(name, @"^AllScope-\d+(\.\d+){1,3}\.zip$", RegexOptions.IgnoreCase)) continue;   // not the add-on or source zips
+                    r.ZipUrl = str(a, "browser_download_url");
+                    try { r.ZipSize = a.ContainsKey("size") ? Convert.ToInt64(a["size"]) : 0; } catch { r.ZipSize = 0; }
+                    string dg = str(a, "digest");
+                    if (dg != null && dg.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) r.Sha256 = dg.Substring(7).Trim().ToLowerInvariant();
+                    break;
+                }
+            return r;
+        }
 
         /// <summary>The latest published (non-draft, non-prerelease) release, or null.</summary>
         public static Release Latest(out string error)
@@ -56,10 +84,8 @@ namespace AllScope
                 using (var resp = req.GetResponse())
                 using (var rd = new StreamReader(resp.GetResponseStream()))
                 {
-                    var o = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(rd.ReadToEnd()) as Dictionary<string, object>;
-                    if (o == null) return null;
-                    string tag = o.ContainsKey("tag_name") ? o["tag_name"] as string : null;
-                    return new Release { Tag = tag, Version = ParseTag(tag), Url = o.ContainsKey("html_url") ? o["html_url"] as string : RepoUrl + "/releases", Notes = o.ContainsKey("body") ? o["body"] as string : null };
+                    var json = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
+                    return ParseRelease(json.DeserializeObject(rd.ReadToEnd()) as Dictionary<string, object>);
                 }
             }
             catch (WebException ex) when (ex.Response is HttpWebResponse && ((HttpWebResponse)ex.Response).StatusCode == HttpStatusCode.NotFound) { return null; }   // no release yet
@@ -141,10 +167,17 @@ namespace AllScope
 
         void StartUpdateChecks()
         {
+            FinishUpdate();
             _header.UpdateButton.Click += (s, e) => UpdateMenu();
             if (_demo)
             {
-                if (Program.Arg("--update") != null) { _update = new UpdateCheck.Release { Version = new Version(9, 9, 0), Tag = "v9.9.0", Url = UpdateCheck.RepoUrl + "/releases" }; ShowUpdate(); }
+                if (Program.Arg("--update") != null)
+                {
+                    _update = new UpdateCheck.Release { Version = new Version(9, 9, 0), Tag = "v9.9.0", Url = UpdateCheck.RepoUrl + "/releases", ZipUrl = UpdateCheck.RepoUrl + "/releases/download/v9.9.0/AllScope-9.9.0.zip", ZipSize = 712781, Sha256 = new string('0', 64),
+                        Notes = "A real Settings window, a way to see exactly where AllScope's blocks live in Windows, and a legend for the Connection graph." };
+                    ShowUpdate();
+                    if (Program.Arg("--update-now") != null) { var ut = new Timer { Interval = 5000 }; ut.Tick += (s, e) => { ut.Stop(); ut.Dispose(); if (Program.Arg("--update-now") == "ask") OfferUpdate(); else InstallUpdate(); }; ut.Start(); }
+                }
                 return;
             }
             _updateTimer = new Timer { Interval = 30 * 1000 };   // first look 30 s after start, then hourly (it only asks GitHub once a day)
@@ -166,6 +199,7 @@ namespace AllScope
                         bool newer = r != null && UpdateCheck.IsNewer(r.Version, UpdateCheck.Current);
                         if (newer && (manual || r.Tag != _settings.SkipVersion)) { _update = r; ShowUpdate(); }
                         if (!manual) return;
+                        if (newer) { OfferUpdate(); return; }
                         if (err != null) DarkDialog.Info(this, "Couldn't check for updates", err);
                         else if (!newer)
                         {
@@ -192,7 +226,15 @@ namespace AllScope
         {
             if (_update == null) return;
             var m = DarkMenus.New();
-            m.Items.Add(DarkMenus.Item("See what's new and download " + _update.Tag, () => Shell(_update.Url)));
+            string v = _update.Version != null ? _update.Version.ToString(3) : _update.Tag;
+            if (SelfUpdate.CanInstall(_update))
+            {
+                var now = DarkMenus.Item("Update to " + v + " now (restarts AllScope)", () => InstallUpdate());
+                now.Font = Theme.UiBold;
+                m.Items.Add(now);
+                m.Items.Add(DarkMenus.Item("See what's new", () => Shell(_update.Url)));
+            }
+            else m.Items.Add(DarkMenus.Item("See what's new and download " + _update.Tag, () => Shell(_update.Url)));
             m.Items.Add(DarkMenus.Item("Remind me later", () => { _header.UpdateShown = false; }));
             m.Items.Add(DarkMenus.Item("Skip this version", () => { _settings.SkipVersion = _update.Tag; _settings.Save(); _header.UpdateShown = false; }));
             m.Show(_header.UpdateButton, new Point(0, _header.UpdateButton.Height + Theme.S(4)));

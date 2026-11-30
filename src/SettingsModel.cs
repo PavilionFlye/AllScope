@@ -127,14 +127,17 @@ namespace AllScope
             updates.Rows.Add(new SettingRow
             {
                 Title = "Tell me when a new version is out",
-                Desc = "Checks GitHub about once a day. Only the latest version number is fetched; nothing about you is sent.",
+                Desc = "Checks GitHub about once a day. Only the latest version number is fetched; nothing about you is sent. Updating is always your call: \"Update now\" downloads the new version, checks it against GitHub's checksum, swaps it in and restarts.",
                 Get = () => _settings.UpdateChecks, Set = v => { _settings.UpdateChecks = v; save(); },
             });
-            updates.Rows.Add(new SettingRow
+            var version = new SettingRow
             {
                 Title = "Version",
                 Status = () => "You have AllScope " + UpdateCheck.Current.ToString(3) + (_update != null ? ". " + (_update.Version != null ? _update.Version.ToString(3) : _update.Tag) + " is out." : "."),
-            }.Button("Check now", () => CheckForUpdate(true), true).Button("What's new", () => Shell(UpdateCheck.RepoUrl + "/releases")));
+            };
+            if (_update != null && SelfUpdate.CanInstall(_update)) version.Button("Update to " + _update.Version.ToString(3) + " now", InstallUpdate, true);
+            else version.Button("Check now", () => CheckForUpdate(true), true);
+            updates.Rows.Add(version.Button("What's new", () => Shell(_update != null ? _update.Url : UpdateCheck.RepoUrl + "/releases")));
             updates.Rows.Add(new SettingRow { Title = "Something not working?", Desc = "Report a problem opens a GitHub issue with your version and recent errors filled in (your user name taken out). You see it all before anything is sent." }
                 .Button("Report a problem…", ReportProblem, true).Button("AllScope on GitHub", () => Shell(UpdateCheck.RepoUrl)).Button("About AllScope", ShowAbout, true));
             list.Add(updates);
