@@ -37,7 +37,7 @@ jobs:
         shell: pwsh
         run: |
           $failed = @()
-          foreach ($t in 'CoreTests','BlockTests','SuggestTest','ReportTest','OldWinTest','FileWatchTest','DownloadTest','NetScanTest') {
+          foreach ($t in 'CoreTests','BlockTests','SuggestTest','ReportTest','OldWinTest','FileWatchTest','DownloadTest','NetScanTest','UpdateTest') {
             Write-Host "::group::$t"
             dotnet build test/LeakTests.csproj -c Release -p:Test=$t --source https://api.nuget.org/v3/index.json -p:AutomaticallyUseReferenceAssemblyPackages=true
             if ($LASTEXITCODE -ne 0) { $failed += "$t (build)"; Write-Host "::endgroup::"; continue }

@@ -304,7 +304,7 @@ namespace AllScope
             return it;
         }
 
-        ToolStripMenuItem _optIncoming, _optOwners, _optNotify, _optTray, _optKeepClosed;
+        ToolStripMenuItem _optIncoming, _optOwners, _optNotify, _optTray, _optKeepClosed, _optUpdates;
 
         void BuildMenus()
         {
@@ -314,9 +314,10 @@ namespace AllScope
             _optNotify = Item("Notify me about new trackers when minimized", (s, e) => { _settings.Notify = !_settings.Notify; ApplySettingsToUi(); _settings.Save(); });
             _optKeepClosed = Item("Show apps after they close (history)", (s, e) => SetAppFilter(_settings.AppKind, _settings.AppState == 0 ? 2 : 0));
             _optTray = Item("Keep watching in the tray when I close the window", (s, e) => { _settings.CloseToTray = !_settings.CloseToTray; ApplySettingsToUi(); _settings.Save(); });
+            _optUpdates = Item("Tell me when a new version is out (asks GitHub once a day)", (s, e) => { _settings.UpdateChecks = !_settings.UpdateChecks; ApplySettingsToUi(); _settings.Save(); });
             _optionsMenu.Items.AddRange(new ToolStripItem[]
             {
-                _optIncoming, _optKeepClosed, _optOwners, _optNotify, _optTray,
+                _optIncoming, _optKeepClosed, _optOwners, _optNotify, _optTray, _optUpdates,
                 new ToolStripSeparator(),
                 Item("Appearance (themes, text size, font)...", (s, e) => ShowAppearance()),
                 Item("Blocks & changes", (s, e) => ShowTab(TabStrip.Blocks)),
@@ -331,6 +332,9 @@ namespace AllScope
                 Item("Reset all stats", (s, e) => ResetStats()),
                 Item("Open AllScope's data folder", (s, e) => SafeStart("explorer.exe", "\"" + AppPaths.DataDir + "\"")),
                 Item("About AllScope / what it can and can't see", (s, e) => ShowAbout()),
+                Item("Check for updates now", (s, e) => CheckForUpdate(true)),
+                Item("Report a problem…", (s, e) => ReportProblem()),
+                Item("AllScope on GitHub", (s, e) => Shell(UpdateCheck.RepoUrl)),
                 new ToolStripSeparator(),
                 Item("Exit AllScope", (s, e) => ExitApp()),
             });
@@ -343,6 +347,7 @@ namespace AllScope
             _optOwners.Checked = _settings.OwnerLookups;
             _optNotify.Checked = _settings.Notify;
             _optTray.Checked = _settings.CloseToTray;
+            _optUpdates.Checked = _settings.UpdateChecks;
             _optKeepClosed.Checked = _settings.KeepClosedApps;
             _radar.ShowInbound = _settings.ShowIncoming;
             _header.Filter.On = _settings.GamesOnly;

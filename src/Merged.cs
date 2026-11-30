@@ -91,6 +91,7 @@ namespace AllScope
             BuildAudioTab();
             BuildFileWatchTab();
             BuildDownloadCheck();
+            StartUpdateChecks();
         }
 
         // ------------------------------------------------------------------ Live Network Map toolbar (map / list, zoom, network buttons)

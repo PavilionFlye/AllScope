@@ -27,6 +27,11 @@ namespace AllScope
         public readonly FlatButton Copy = new FlatButton("Copy summary") { Glyph = "copy" };
         public readonly FlatButton Export = new FlatButton("Export report") { Glyph = "doc" };
         public readonly FlatButton Menu = new FlatButton("Options") { Glyph = "menu" };
+        /// <summary>"1.9.1 is out": only shown when GitHub has a newer release.</summary>
+        public readonly FlatButton Update = new FlatButton("") { Glyph = "dot", Visible = false };
+        /// <summary>Whether the update button is in use (Control.Visible also reads false while the window is hidden).</summary>
+        public bool UpdateShown { get { return _updateShown; } set { _updateShown = value; Update.Visible = value; RelayoutButtons(); } }
+        bool _updateShown;
 
         public string StatusText = "";
         public Color StatusColor = Theme.TextDim;
@@ -41,7 +46,7 @@ namespace AllScope
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             BackColor = Theme.Bg;
             // only Options lives here; the Live Network Map's own buttons sit on that tab
-            _buttons = new List<FlatButton> { Menu };
+            _buttons = new List<FlatButton> { Update, Menu };
             foreach (var b in _buttons) { b.BackColor = Theme.Bg; Controls.Add(b); }
             Height = Theme.S(66);
         }
@@ -62,6 +67,7 @@ namespace AllScope
             for (int i = _buttons.Count - 1; i >= 0; i--)
             {
                 var b = _buttons[i];
+                if (b == Update && !_updateShown) continue;
                 int w = Math.Max(Theme.S(48), b.PreferredWidth());
                 x -= w;
                 b.SetBounds(x, (Height - h) / 2, w, h);
@@ -75,7 +81,7 @@ namespace AllScope
         {
             int min = Width;
             if (_buttons == null) return min;
-            foreach (var b in _buttons) min = Math.Min(min, b.Left);
+            foreach (var b in _buttons) if (b != Update || _updateShown) min = Math.Min(min, b.Left);
             return min;
         }
 

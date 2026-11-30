@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace AllScope
+{
+    /// <summary>
+    /// Asks GitHub (at most once a day) whether a newer AllScope has been released. Nothing else is sent:
+    /// it's a plain request for the latest release of the public repository.
+    /// </summary>
+    internal static class UpdateCheck
+    {
+        public const string Repo = "kylemerhi1/AllScope";
+        public static string RepoUrl { get { return "https://github.com/" + Repo; } }
+
+        public static Version Current { get { return Assembly.GetExecutingAssembly().GetName().Version; } }
+
+        /// <summary>"v1.9.0", "1.9", "AllScope 1.9.2" -> a Version (null if there's none). Pure, for tests.</summary>
+        public static Version ParseTag(string tag)
+        {
+            var m = Regex.Match(tag ?? "", @"(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?");
+            if (!m.Success) return null;
+            int a = int.Parse(m.Groups[1].Value), b = int.Parse(m.Groups[2].Value);
+            int c = m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0, d = m.Groups[4].Success ? int.Parse(m.Groups[4].Value) : 0;
+            return new Version(a, b, c, d);
+        }
+
+        /// <summary>Is <paramref name="latest"/> newer than <paramref name="current"/> (ignoring the 4th part)?</summary>
+        public static bool IsNewer(Version latest, Version current)
+        {
+            if (latest == null || current == null) return false;
+            return new Version(latest.Major, latest.Minor, Math.Max(0, latest.Build)) > new Version(current.Major, current.Minor, Math.Max(0, current.Build));
+        }
+
+        public sealed class Release { public Version Version; public string Tag, Url, Notes; }
+
+        /// <summary>The latest published (non-draft, non-prerelease) release, or null.</summary>
+        public static Release Latest(out string error)
+        {
+            error = null;
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                var req = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + Repo + "/releases/latest");
+                req.UserAgent = "AllScope/" + Current;
+                req.Accept = "application/vnd.github+json";
+                req.Timeout = 10000;
+                using (var resp = req.GetResponse())
+                using (var rd = new StreamReader(resp.GetResponseStream()))
+                {
+                    var o = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(rd.ReadToEnd()) as Dictionary<string, object>;
+                    if (o == null) return null;
+                    string tag = o.ContainsKey("tag_name") ? o["tag_name"] as string : null;
+                    return new Release { Tag = tag, Version = ParseTag(tag), Url = o.ContainsKey("html_url") ? o["html_url"] as string : RepoUrl + "/releases", Notes = o.ContainsKey("body") ? o["body"] as string : null };
+                }
+            }
+            catch (WebException ex) when (ex.Response is HttpWebResponse && ((HttpWebResponse)ex.Response).StatusCode == HttpStatusCode.NotFound) { return null; }   // no release yet
+            catch (Exception ex) { error = ex.Message; return null; }
+        }
+
+        /// <summary>A GitHub "new issue" link with AllScope's and Windows' versions and the last errors filled in.</summary>
+        public static string IssueUrl(string title, string recentErrors)
+        {
+            var body = new StringBuilder();
+            body.AppendLine("**What happened?**");
+            body.AppendLine();
+            body.AppendLine("**What did you expect?**");
+            body.AppendLine();
+            body.AppendLine("**Steps (which tab, what you clicked)**");
+            body.AppendLine();
+            body.AppendLine("---");
+            body.AppendLine("AllScope " + Current + " · " + WindowsVersion() + " · " + (Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit") + " · " + System.Globalization.CultureInfo.CurrentCulture.Name);
+            if (!string.IsNullOrWhiteSpace(recentErrors))
+            {
+                body.AppendLine();
+                body.AppendLine("Recent errors from allscope.log:");
+                body.AppendLine("```");
+                body.AppendLine(recentErrors.Trim());
+                body.AppendLine("```");
+            }
+            string b = body.ToString();
+            if (b.Length > 5500) b = b.Substring(0, 5500) + "\n…```";   // links have a length limit
+            return RepoUrl + "/issues/new?title=" + Uri.EscapeDataString(title) + "&body=" + Uri.EscapeDataString(b);
+        }
+
+        static string WindowsVersion()
+        {
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                {
+                    string name = k?.GetValue("ProductName") as string, disp = k?.GetValue("DisplayVersion") as string, build = k?.GetValue("CurrentBuildNumber") as string;
+                    int b; if (name != null && int.TryParse(build, out b) && b >= 22000) name = name.Replace("Windows 10", "Windows 11");   // the registry still says 10 on 11
+                    if (name != null) return name + (disp != null ? " " + disp : "") + (build != null ? " (build " + build + ")" : "");
+                }
+            }
+            catch { }
+            return Environment.OSVersion.VersionString;
+        }
+
+        /// <summary>The last few error entries of the log, with the Windows user name taken out of paths.</summary>
+        public static string RecentErrors(string logFile, int max)
+        {
+            try
+            {
+                if (!File.Exists(logFile)) return null;
+                var lines = File.ReadAllLines(logFile);
+                var take = lines.Skip(Math.Max(0, lines.Length - 400)).Where(l => l.Length > 0).ToList();
+                // keep the tail around the last exceptions
+                int last = take.FindLastIndex(l => l.IndexOf("Exception", StringComparison.Ordinal) >= 0 || l.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (last < 0) return null;
+                var part = take.Skip(Math.Max(0, last - max + 1)).Take(max + 8);
+                return Scrub(string.Join("\n", part));
+            }
+            catch { return null; }
+        }
+
+        /// <summary>C:\Users\Kyle\... -> C:\Users\…\... (and the PC's name), so a public issue doesn't carry them.</summary>
+        public static string Scrub(string text)
+        {
+            if (text == null) return null;
+            text = Regex.Replace(text, @"(?i)([A-Z]:\\Users\\)[^\\\r\n""]+", "$1…");
+            try { if (Environment.MachineName.Length > 2) text = Regex.Replace(text, Regex.Escape(Environment.MachineName), "PC", RegexOptions.IgnoreCase); } catch { }
+            try { if (Environment.UserName.Length > 2) text = Regex.Replace(text, @"\b" + Regex.Escape(Environment.UserName) + @"\b", "user", RegexOptions.IgnoreCase); } catch { }
+            return text;
+        }
+    }
+
+    internal sealed partial class MainForm
+    {
+        UpdateCheck.Release _update;
+        Timer _updateTimer;
+
+        void StartUpdateChecks()
+        {
+            _header.Update.Click += (s, e) => UpdateMenu();
+            if (_demo)
+            {
+                if (Program.Arg("--update") != null) { _update = new UpdateCheck.Release { Version = new Version(9, 9, 0), Tag = "v9.9.0", Url = UpdateCheck.RepoUrl + "/releases" }; ShowUpdate(); }
+                return;
+            }
+            _updateTimer = new Timer { Interval = 30 * 1000 };   // first look 30 s after start, then hourly (it only asks GitHub once a day)
+            _updateTimer.Tick += (s, e) => { _updateTimer.Interval = 60 * 60 * 1000; CheckForUpdate(false); };
+            _updateTimer.Start();
+        }
+
+        void CheckForUpdate(bool manual)
+        {
+            if (!manual && (!_settings.UpdateChecks || (DateTime.UtcNow - new DateTime(_settings.LastUpdateCheck, DateTimeKind.Utc)).TotalHours < 23)) return;
+            _settings.LastUpdateCheck = DateTime.UtcNow.Ticks; _settings.Save();
+            Task.Run(() =>
+            {
+                string err; var r = UpdateCheck.Latest(out err);
+                try
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        bool newer = r != null && UpdateCheck.IsNewer(r.Version, UpdateCheck.Current);
+                        if (newer && (manual || r.Tag != _settings.SkipVersion)) { _update = r; ShowUpdate(); }
+                        if (!manual) return;
+                        if (err != null) DarkDialog.Info(this, "Couldn't check for updates", err);
+                        else if (!newer) DarkDialog.Info(this, "You're up to date", "AllScope " + UpdateCheck.Current.ToString(3) + " is the latest version." + (r == null ? "" : ""));
+                    }));
+                }
+                catch { }
+            });
+        }
+
+        void ShowUpdate()
+        {
+            _header.Update.Text = (_update.Version != null ? _update.Version.ToString(3) : _update.Tag) + " is out";
+            _header.Update.On = true; _header.Update.OnColor = Theme.Good;
+            _header.UpdateShown = true;
+        }
+
+        void UpdateMenu()
+        {
+            if (_update == null) return;
+            var m = DarkMenus.New();
+            m.Items.Add(DarkMenus.Item("See what's new and download " + _update.Tag, () => Shell(_update.Url)));
+            m.Items.Add(DarkMenus.Item("Remind me later", () => { _header.UpdateShown = false; }));
+            m.Items.Add(DarkMenus.Item("Skip this version", () => { _settings.SkipVersion = _update.Tag; _settings.Save(); _header.UpdateShown = false; }));
+            m.Show(_header.Update, new Point(0, _header.Update.Height + Theme.S(4)));
+        }
+
+        void ReportProblem()
+        {
+            string errors = UpdateCheck.RecentErrors(Path.Combine(AppPaths.DataDir, "allscope.log"), 25);
+            if (!DarkDialog.Confirm(this, "Report a problem",
+                "This opens a new issue on AllScope's GitHub page in your browser, with your AllScope and Windows versions" + (errors != null ? " and the last errors from AllScope's log" : "") + " already filled in. Nothing is sent until you press Submit there, and you can edit or delete anything first.\n\nYou'll need a (free) GitHub account. Your Windows user name and PC name are taken out of the log lines.",
+                null, "Open GitHub", Theme.Accent)) return;
+            Shell(UpdateCheck.IssueUrl("", errors));
+        }
+    }
+}

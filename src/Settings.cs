@@ -111,6 +111,9 @@ namespace AllScope
         public int EqLevelMode;
         public readonly List<string> UserPresets = new List<string>();
         public readonly HashSet<int> MicFilters = new HashSet<int> { 0 };
+        public bool UpdateChecks = true;
+        public long LastUpdateCheck;
+        public string SkipVersion;
         public bool FileWatchOn;
         public string FileWatchPrev;    // Windows' audit setting before File watch changed it (put back when it's turned off)
         public long FileWatchLast;      // UTC ticks of the newest Security-log event handled
@@ -166,6 +169,9 @@ namespace AllScope
                         case "MarkedGame": if (v.Length > 0) s.MarkedGames.Add(v); break;
                         case "HomeHidden": if (v.Length > 0) s.HomeHidden.Add(v); break;
                         case "FileWatchOn": s.FileWatchOn = v == "1"; break;
+                        case "UpdateChecks": s.UpdateChecks = v != "0"; break;
+                        case "LastUpdateCheck": long.TryParse(v, out s.LastUpdateCheck); break;
+                        case "SkipVersion": s.SkipVersion = v.Length > 0 ? v : null; break;
                         case "FileWatchPrev": s.FileWatchPrev = v.Length > 0 ? v : null; break;
                         case "FileWatchLast": long.TryParse(v, out s.FileWatchLast); break;
                         case "FileWatchArmed": if (v.Length > 2) s.FileWatchArmed.Add(v); break;
@@ -241,6 +247,9 @@ namespace AllScope
                 foreach (var g in MarkedGames) sb.AppendLine("MarkedGame=" + g);
                 foreach (var g in HomeHidden) sb.AppendLine("HomeHidden=" + g);
                 sb.AppendLine("FileWatchOn=" + (FileWatchOn ? "1" : "0"));
+                sb.AppendLine("UpdateChecks=" + (UpdateChecks ? "1" : "0"));
+                sb.AppendLine("LastUpdateCheck=" + LastUpdateCheck);
+                if (SkipVersion != null) sb.AppendLine("SkipVersion=" + SkipVersion);
                 if (FileWatchPrev != null) sb.AppendLine("FileWatchPrev=" + FileWatchPrev);
                 sb.AppendLine("FileWatchLast=" + FileWatchLast);
                 foreach (var a in FileWatchArmed) sb.AppendLine("FileWatchArmed=" + a);
