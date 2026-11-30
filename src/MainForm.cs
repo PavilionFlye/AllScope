@@ -1013,7 +1013,7 @@ namespace AllScope
             ClientSize = new Size(Theme.S(620), Theme.S(640));
 
             var sb = new StringBuilder();
-            sb.AppendLine("AllScope 1.9.0: LeakScope's network monitor (Live Network Map), with the Connection tab from DropScope " + DropScope.UI.ConnectionView.EngineVersion + " and the Memory tab from MemScope " + MemScope.UI.MemoryView.EngineVersion + ")");
+            sb.AppendLine("AllScope " + UpdateCheck.Current.ToString(3) + ": LeakScope's network monitor (Live Network Map), with the Connection tab from DropScope " + DropScope.UI.ConnectionView.EngineVersion + " and the Memory tab from MemScope " + MemScope.UI.MemoryView.EngineVersion + ")");
             sb.AppendLine();
             sb.AppendLine("Three tools in one, with a Home tab that sums them up. The Live Network Map shows which servers your games (and other apps) talk to, how much data they send, and what kind of company runs each server. The Connection tab finds where network drops and lag spikes start, and the Memory tab shows where your RAM goes. Suggestions collects what's worth a look from all three.");
             sb.AppendLine();
@@ -1053,7 +1053,7 @@ namespace AllScope
             sb.AppendLine("The Globe button on the Live Network Map shows the same traffic by country: your country in the middle, an arc to every country a server sits in. It uses DB-IP's free country list, which AllScope downloads only after you click the button on the globe and then refreshes about once a month. Every lookup happens on this PC. A country is where an address is registered, which for big cloud and CDN companies isn't always where the machine physically is.");
             sb.AppendLine();
             sb.AppendLine("YOUR PRIVACY");
-            sb.AppendLine("AllScope doesn't collect or send anything about you. What it does fetch from the internet: optional lookups to the public internet registries (RDAP) to find out who owns unnamed servers (turn them off under Options), the Connection tab's pings to the hops you set up, a check of GitHub for a new version about once a day (also under Options), and, only when you ask for them, DB-IP's country list for the globe, the IEEE list of network-card makers for the device scan, and Cloudflare's speed test for the download check.");
+            sb.AppendLine("AllScope doesn't collect or send anything about you. What it does fetch from the internet: optional lookups to the public internet registries (RDAP) to find out who owns unnamed servers (turn them off under Options), the Connection tab's pings to the hops you set up, a check of GitHub for a new version about once a day (also under Options), a DNS lookup now and then to Cloudflare's 1.1.1.1 while connection monitoring is on, and, only when you ask for them, DB-IP's country list for the globe, the IEEE list of network-card makers for the device scan, and Cloudflare's speed test for the download check. Each of these shows up in AllScope's own map and list, tagged ALLSCOPE with what it was for.");
             sb.AppendLine();
             sb.AppendLine("CREDITS");
             sb.AppendLine("IP Geolocation by DB-IP (db-ip.com), used under CC BY 4.0. World outlines from Natural Earth (public domain) via world-atlas. Device makers from the IEEE registry.");

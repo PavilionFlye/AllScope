@@ -2,6 +2,42 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.10.0] - 2026-11-30
+
+Mostly about not losing your place: updating or restarting AllScope no longer
+throws away what it had learned. Plus a smoother globe, a proper tray menu, and
+File watch is gone.
+
+### New
+
+- **Picks up where it left off.** Close AllScope (to update it, a restart, even a
+  crash) and start it again within 12 hours, and it carries on: every app and server
+  with its totals, the trackers it already told you about (no "new tracker" flood),
+  stopped attempts, the live feed, what the suggestions have learned, the heat
+  history, and the Connection tab's recording, which continues the same session so
+  the diagnosis keeps its history. The gap while it was closed isn't counted as a
+  problem. Anything not seen for a day is dropped. You can turn it off in Options.
+- **Themes switch instantly.** Picking a theme or accent in Appearance applies right
+  away. Text size and font changes still restart, but now it picks up where it left off.
+- **A real tray menu.** Right-click the tray icon for a quick status line and
+  shortcuts: open any tab, pause monitoring, block an app's internet, start or stop
+  connection monitoring, mark a drop, check a slow download, clean up memory, sound
+  effects and presets, notifications, updates, report a problem.
+- **AllScope explains its own connections.** Owner lookups, the update check, the
+  speed test, DNS timing, the device-maker list, the globe's country list and driver
+  updates are tagged ALLSCOPE with a plain reason and how to turn each one off.
+  Anything else AllScope connects to gets flagged as unexpected.
+
+### Changed
+
+- **The globe is smoother and opens faster.** It only redraws the globe itself when
+  it turns, keeps lines unsmoothed while you're dragging, and the country list loads
+  in one read (and in the background, once you've used the globe).
+- **File watch has been removed.** Good antivirus already covers it, and antivirus kept
+  flagging it. If you had it turned on, AllScope removes the audit entries it added and
+  puts Windows' audit setting back the first time it starts. You can delete
+  `AllScope.FileWatch.dll` if it's still in the folder.
+
 ## [1.9.0] - 2026-11-30
 
 The big one this time is the globe, plus a proper look at driver health and a few

@@ -1,5 +1,5 @@
-AllScope 1.9.0 - network privacy, connection drops and memory, 3 in 1
-=====================================================================
+AllScope 1.10.0 - network privacy, connection drops and memory, 3 in 1
+======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
 
@@ -93,8 +93,24 @@ undone from AllScope (Blocks & changes tab).
    connection closed: who sent how much, and how long ago.
 
 Closing the window keeps AllScope watching from the system tray (all three
-monitors keep running). Right-click the tray icon for Mark a connection drop,
-Clean up memory, or Exit.
+monitors keep running). Right-click the tray icon for a quick summary (data
+sent, trackers, connection, RAM) and shortcuts: open any tab, pause
+monitoring, block an app's internet, mark a connection drop, start or stop
+connection monitoring, check a slow game download, clean up memory, note
+that the fans just kicked up, sound effects and presets, notifications,
+updates, report a problem, and Exit.
+
+PICKING UP WHERE IT LEFT OFF
+When AllScope closes (to update it, a restart, or even a crash) and starts
+again within 12 hours, it carries on with what it had: every app and server
+with its byte counts, the trackers it already told you about (they aren't
+"new" again), stopped attempts, the live feed, what the suggestions have
+learned this session, the heat history, and the Connection tab's recording
+(the same session carries on, so the diagnosis keeps its history; the gap
+while AllScope was closed isn't counted as a problem). The Memory tab
+carries on its session as long as Windows hasn't restarted. Anything not
+seen for a day is dropped. Turn it off under Options; "Reset all stats"
+starts fresh.
 
 New versions: when one is out, a button appears next to Options with the
 download (AllScope checks GitHub about once a day; turn it off under
@@ -128,7 +144,8 @@ Snapshot               Saves the radar or globe as a picture (Pictures\AllScope)
 Copy                   Copies a text summary of the selected game (or all).
 Report                 Saves a full HTML report you can send to people.
 Options (top right)    Appearance, incoming-data particles, notifications,
-                       tray behaviour, update checks, restore points,
+                       tray behaviour, picking up where it left off,
+                       update checks, restore points,
                        check for updates, report a problem, reset stats, about.
 Right-click a game     "Count this as a game" for anything AllScope didn't
                        recognize automatically.
@@ -437,8 +454,10 @@ Options > Appearance... picks how AllScope looks:
   - Text size: Normal, Large, Larger, Largest
   - Font: Segoe UI, Verdana, Tahoma, Calibri, Bahnschrift
   - Bolder text, and Reduce motion (no radar sweep, fewer particles)
-A preview shows the choice before you apply it. "Apply and restart" reopens
-AllScope with the new look; monitoring carries on where it left off.
+A preview shows the choice before you apply it. Themes, accent colours and
+Reduce motion change straight away. Text size, font and bolder text need a
+restart ("Apply and restart"), because every size in the window is worked
+out from them; AllScope picks up right where it left off.
 
 
 BLOCKING AND ENDING TASKS
@@ -504,6 +523,11 @@ it makes:
   - about once a day, a check of GitHub for a newer version (Options)
   - only when you ask: DB-IP's country list for the globe, the IEEE list of
     network-card makers for the device scan, and the download speed test
+  - while connection monitoring is on, a DNS lookup now and then to
+    Cloudflare's public DNS (1.1.1.1), to tell DNS trouble from line trouble
+Every one of these shows up in AllScope's own map and list like any other
+app, tagged ALLSCOPE with a plain explanation of what it was for. Anything
+else AllScope itself connects to is marked "unexpected".
 "Report a problem" (Options) only opens a pre-filled GitHub issue in your
 browser; nothing is sent until you submit it there.
 
@@ -521,8 +545,9 @@ pages, "Start it again", restarting an app) is started as you, through
 Explorer, not as administrator.
 
 Settings, your list of blocks, per-app totals used to judge what's normal
-(just byte counts per kind of server), an IP-owner cache and a log live in
-%LOCALAPPDATA%\AllScope.
+(just byte counts per kind of server), an IP-owner cache, the saved session
+it picks up from (resume.dat), the globe's country list (geoip.dat) and a
+log live in %LOCALAPPDATA%\AllScope.
 Connection sessions: Documents\DropScope\Sessions (CSV), setup in
 %APPDATA%\DropScope. Memory sessions: Documents\MemScope\Sessions (CSV,
 about 10-20 MB per day of tracking).

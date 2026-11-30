@@ -5,7 +5,7 @@ A Windows check-up tool in one small `.exe`: who your games and apps send data t
 | Tab | What it does |
 |---|---|
 | **Home** | The essentials from every tab on one customizable page |
-| **Live Network Map** | Every server each game/app talks to, how much it sends, what kind of company runs it (ads, trackers, analytics, anti-cheat…), a privacy grade, one-click blocks. Shown as a map, a globe (which countries your data goes to) or a list. Also scans the devices on your network |
+| **Live Network Map** | Every server each game/app talks to, how much it sends, what kind of company runs it (ads, trackers, analytics, anti-cheat…), a privacy grade, one-click blocks. Shown as a map, a globe (which countries your data goes to) or a list. Also scans the devices on your network. AllScope's own connections show up too, each with a plain reason |
 | **Suggestions** | One list of everything worth a look |
 | **Connection** | Live ping graph and diagnosis of where drops and lag start (PC, cable, Wi-Fi, mesh, router, ISP), plus a Steam/Epic download speed check |
 | **Memory** | Where your RAM goes, leaks, idle apps, stutter |
@@ -23,7 +23,7 @@ Full details are in [README.txt](README.txt) (also shipped with the app), and wh
 
 Get the latest zip from the [Releases](https://github.com/kylemerhi1/AllScope/releases/latest) page, unzip it anywhere and run `AllScope.exe`. Windows 10 (1903+) or 11, 64-bit. Nothing to install: it uses .NET Framework 4.8, which is part of Windows. It asks for administrator rights because it reads Windows' network events and makes firewall changes when you ask it to.
 
-AllScope tells you when a new version is out (a dot next to Options; you can turn that off). Found a bug? **Options > Report a problem…** opens a GitHub issue with your version and recent errors filled in (with your user name taken out of any paths), and you see it all before sending.
+AllScope tells you when a new version is out (a button next to Options; you can turn that off). To update, exit it from the tray icon and unzip the new version over the old one: it picks up where it left off (apps, servers, trackers already seen, the feed, the Connection recording and more), as long as it was closed for less than 12 hours. Found a bug? **Options > Report a problem…** opens a GitHub issue with your version and recent errors filled in (with your user name taken out of any paths), and you see it all before sending.
 
 Before it changes drivers or Windows files (old Windows removal, driver updates and cleanup, adapter settings), AllScope makes a System Restore point first, if System Restore is on. That's under Options too.
 
