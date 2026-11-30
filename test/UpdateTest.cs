@@ -14,7 +14,7 @@ static class UpdateTest {
     string s = UpdateCheck.Scrub(@"at C:\Users\Kyle Smith\AppData\Local\AllScope\x.txt and c:\users\bob\Desktop");
     Check(!s.Contains("Kyle") && !s.Contains("bob") && s.Contains(@"C:\Users\…\AppData"), "user names removed from paths: " + s);
     string url = UpdateCheck.IssueUrl("Crash on Audio tab", "System.NullReferenceException at X");
-    Check(url.StartsWith("https://github.com/kylemerhi1/AllScope/issues/new?title=Crash%20on%20Audio%20tab&body="), "issue link points at the repo with the title");
+    Check(url.StartsWith("https://github.com/PavilionFlye/AllScope/issues/new?title=Crash%20on%20Audio%20tab&body="), "issue link points at the repo with the title");
     Check(Uri.UnescapeDataString(url).Contains("AllScope " + UpdateCheck.Current) && Uri.UnescapeDataString(url).Contains("NullReferenceException"), "issue body has the version and the errors");
     Check(UpdateCheck.IssueUrl("t", new string('x', 20000)).Length < 20000, "very long logs are cut so the link still works");
     Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED");

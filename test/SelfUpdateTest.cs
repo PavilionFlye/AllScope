@@ -13,24 +13,24 @@ static class SelfUpdateTest {
 
   static int Main() {
     // the release as GitHub's API describes it
-    var json = "{\"tag_name\":\"v1.12.0\",\"html_url\":\"https://github.com/kylemerhi1/AllScope/releases/tag/v1.12.0\",\"body\":\"## [1.12.0]\\n\\nOne-click **updates**: AllScope can now update `itself`.\\nSecond line.\\n\\n### New\\n- stuff\",\"assets\":[" +
-      "{\"name\":\"AllScope-FileWatch-addon-1.12.0.zip\",\"size\":20807,\"digest\":\"sha256:43617086707930fed1e5c140f3f5941983367c6ef5c463472f926b955b3dbebd\",\"browser_download_url\":\"https://github.com/kylemerhi1/AllScope/releases/download/v1.12.0/AllScope-FileWatch-addon-1.12.0.zip\"}," +
-      "{\"name\":\"AllScope-1.12.0.zip\",\"size\":712781,\"digest\":\"sha256:9FAF6E2D2DD31BDF4B9ED5936DD6472C52386C3EAAFDEAF1A315D182BDDA4201\",\"browser_download_url\":\"https://github.com/kylemerhi1/AllScope/releases/download/v1.12.0/AllScope-1.12.0.zip\"}]}";
+    var json = "{\"tag_name\":\"v1.12.0\",\"html_url\":\"https://github.com/PavilionFlye/AllScope/releases/tag/v1.12.0\",\"body\":\"## [1.12.0]\\n\\nOne-click **updates**: AllScope can now update `itself`.\\nSecond line.\\n\\n### New\\n- stuff\",\"assets\":[" +
+      "{\"name\":\"AllScope-FileWatch-addon-1.12.0.zip\",\"size\":20807,\"digest\":\"sha256:43617086707930fed1e5c140f3f5941983367c6ef5c463472f926b955b3dbebd\",\"browser_download_url\":\"https://github.com/PavilionFlye/AllScope/releases/download/v1.12.0/AllScope-FileWatch-addon-1.12.0.zip\"}," +
+      "{\"name\":\"AllScope-1.12.0.zip\",\"size\":712781,\"digest\":\"sha256:9FAF6E2D2DD31BDF4B9ED5936DD6472C52386C3EAAFDEAF1A315D182BDDA4201\",\"browser_download_url\":\"https://github.com/PavilionFlye/AllScope/releases/download/v1.12.0/AllScope-1.12.0.zip\"}]}";
     var o = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(json) as Dictionary<string, object>;
     var r = UpdateCheck.ParseRelease(o);
     Check(r.Version == new Version(1, 12, 0, 0) && r.Tag == "v1.12.0", "release version parsed");
-    Check(r.ZipUrl == "https://github.com/kylemerhi1/AllScope/releases/download/v1.12.0/AllScope-1.12.0.zip", "the app zip is picked, not the add-on");
+    Check(r.ZipUrl == "https://github.com/PavilionFlye/AllScope/releases/download/v1.12.0/AllScope-1.12.0.zip", "the app zip is picked, not the add-on");
     Check(r.ZipSize == 712781 && r.Sha256 == "9faf6e2d2dd31bdf4b9ed5936dd6472c52386c3eaafdeaf1a315d182bdda4201", "size and checksum read (lower-cased)");
     Check(SelfUpdate.CanInstall(r), "release with a checksum can be installed");
     var noDigest = UpdateCheck.ParseRelease(new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(json.Replace("\"digest\":\"sha256:9FAF6E2D2DD31BDF4B9ED5936DD6472C52386C3EAAFDEAF1A315D182BDDA4201\",", "")) as Dictionary<string, object>);
     Check(noDigest.ZipUrl != null && noDigest.Sha256 == null && !SelfUpdate.CanInstall(noDigest), "no checksum -> not installed automatically");
     Check(UpdateCheck.ParseRelease(new Dictionary<string, object> { { "tag_name", "v2.0.0" } }).ZipUrl == null, "release without assets -> no zip");
 
-    Check(SelfUpdate.IsOurAsset("https://github.com/kylemerhi1/AllScope/releases/download/v1.12.0/AllScope-1.12.0.zip"), "our release link accepted");
-    Check(!SelfUpdate.IsOurAsset("http://github.com/kylemerhi1/AllScope/releases/download/v1.12.0/AllScope-1.12.0.zip"), "plain http refused");
+    Check(SelfUpdate.IsOurAsset("https://github.com/PavilionFlye/AllScope/releases/download/v1.12.0/AllScope-1.12.0.zip"), "our release link accepted");
+    Check(!SelfUpdate.IsOurAsset("http://github.com/PavilionFlye/AllScope/releases/download/v1.12.0/AllScope-1.12.0.zip"), "plain http refused");
     Check(!SelfUpdate.IsOurAsset("https://github.com/someone/AllScope/releases/download/v1.12.0/AllScope-1.12.0.zip"), "another repository refused");
-    Check(!SelfUpdate.IsOurAsset("https://github.com.evil.example/kylemerhi1/AllScope/releases/download/v1/x.zip"), "look-alike host refused");
-    Check(!SelfUpdate.IsOurAsset("https://evil.example/?https://github.com/kylemerhi1/AllScope/releases/download/"), "link to another site refused");
+    Check(!SelfUpdate.IsOurAsset("https://github.com.evil.example/PavilionFlye/AllScope/releases/download/v1/x.zip"), "look-alike host refused");
+    Check(!SelfUpdate.IsOurAsset("https://evil.example/?https://github.com/PavilionFlye/AllScope/releases/download/"), "link to another site refused");
 
     string sum = SelfUpdate.Summary(r.Notes);
     Check(sum == "One-click updates: AllScope can now update itself. Second line.", "what's new summary: " + sum);

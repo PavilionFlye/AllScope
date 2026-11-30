@@ -21,7 +21,7 @@ Full details are in [README.txt](README.txt) (also shipped with the app), and wh
 
 ## Download
 
-Get the latest zip from the [Releases](https://github.com/kylemerhi1/AllScope/releases/latest) page, unzip it anywhere and run `AllScope.exe`. Windows 10 (1903+) or 11, 64-bit. Nothing to install: it uses .NET Framework 4.8, which is part of Windows. It asks for administrator rights because it reads Windows' network events and makes firewall changes when you ask it to.
+Get the latest zip from the [Releases](https://github.com/PavilionFlye/AllScope/releases/latest) page, unzip it anywhere and run `AllScope.exe`. Windows 10 (1903+) or 11, 64-bit. Nothing to install: it uses .NET Framework 4.8, which is part of Windows. It asks for administrator rights because it reads Windows' network events and makes firewall changes when you ask it to.
 
 AllScope tells you when a new version is out (a button next to Options; you can turn that off in **Options > Settings…**). To update, click that button and **Update now**: AllScope downloads the new zip from this repository's releases, checks it against the SHA-256 checksum GitHub lists for it, swaps the files in (no installer; the old files are put back if anything fails) and restarts. It picks up where it left off (apps, servers, trackers already seen, the feed, the Connection recording and more). Updating is always your call; it never installs anything on its own. You can also exit AllScope and unzip a new version over the old one yourself (1.11 and older have to be updated that way once). Found a bug? **Options > Report a problem…** opens a GitHub issue with your version and recent errors filled in (with your user name taken out of any paths), and you see it all before sending.
 

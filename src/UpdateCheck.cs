@@ -18,7 +18,7 @@ namespace AllScope
     /// </summary>
     internal static class UpdateCheck
     {
-        public const string Repo = "kylemerhi1/AllScope";
+        public const string Repo = "PavilionFlye/AllScope";
         public static string RepoUrl { get { return "https://github.com/" + Repo; } }
 
         public static Version Current { get { return Assembly.GetExecutingAssembly().GetName().Version; } }

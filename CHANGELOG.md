@@ -2,6 +2,16 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.13.1] - 2026-11-30
+
+### Changed
+
+- AllScope's home is now github.com/PavilionFlye/AllScope. Update checks, Update
+  now, Report a problem and every link point there, and Update now only installs
+  releases from that address. Copies of 1.12.0 and 1.13.0 still find new
+  versions (GitHub forwards the old address) but open the download page instead
+  of updating in one click, so update those by hand once.
+
 ## [1.13.0] - 2026-11-30
 
 ### New
