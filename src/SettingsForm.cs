@@ -47,6 +47,7 @@ namespace AllScope
         public string Text;
         public Action Click;
         public bool CloseFirst;   // closes Settings before running (for things that open a tab or another window)
+        public Func<bool> IsOn;   // shown as the selected choice (a row of options)
     }
 
     internal sealed class SettingRow
@@ -60,6 +61,13 @@ namespace AllScope
         public SettingRow Button(string text, Action click, bool closeFirst = false)
         {
             Buttons.Add(new SettingButton { Text = text, Click = click, CloseFirst = closeFirst });
+            return this;
+        }
+
+        /// <summary>One of a row of choices; the one where <paramref name="isOn"/> is true shows as picked.</summary>
+        public SettingRow Choice(string text, Func<bool> isOn, Action pick)
+        {
+            Buttons.Add(new SettingButton { Text = text, Click = pick, IsOn = isOn });
             return this;
         }
     }
@@ -77,6 +85,9 @@ namespace AllScope
         readonly Panel _page = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         readonly NavList _nav;
         int _current;
+        readonly TextBox _search = new TextBox();
+        readonly Label _searchHint = new Label();
+        string Query { get { return (_search.Text ?? "").Trim(); } }
 
         public SettingsForm(List<SettingSection> sections, int start)
         {
@@ -91,47 +102,112 @@ namespace AllScope
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(Theme.S(940), Theme.S(640));
             KeyPreview = true;
-            KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
+            KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Escape) return;
+                if (Query.Length > 0) { _search.Text = ""; e.Handled = true; e.SuppressKeyPress = true; return; }   // first Esc clears the search
+                Close();
+            };
 
             _nav = new NavList(sections.Select(x => x.Name).ToList()) { Dock = DockStyle.Left, Width = Theme.S(220) };
-            _nav.Picked += i => ShowSection(i);
+            _nav.Picked += i => { if (Query.Length > 0) _search.Text = ""; ShowSection(i); };
+            KeyDown += (s, e) => { if (e.Control && e.KeyCode == Keys.F) { _search.Focus(); _search.SelectAll(); e.Handled = true; } };
+
+            // search across every section
+            var bar = new Panel { Dock = DockStyle.Top, Height = Theme.S(56), BackColor = Theme.PanelAlt };
+            var field = new Panel { BackColor = Theme.Field, Height = Theme.S(34), Location = new Point(Theme.S(16), Theme.S(11)), Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top };
+            field.Width = ClientSize.Width - Theme.S(32);
+            field.Paint += (s, e) =>
+            {
+                var g = e.Graphics; Theme.Quality(g);
+                float cx = Theme.F(16), cy = field.Height / 2f, r = Theme.F(5);
+                var pen = Theme.Pen(Theme.TextDim, Math.Max(1.3f, Theme.F(1.5f)));
+                g.DrawEllipse(pen, cx - r, cy - r - Theme.F(1), r * 2, r * 2);
+                g.DrawLine(pen, cx + r * 0.7f, cy + r * 0.7f - Theme.F(1), cx + r * 1.6f, cy + r * 1.6f - Theme.F(1));
+                g.DrawRectangle(Theme.Pen(_search.Focused ? Theme.Accent : Theme.Border, 1), 0, 0, field.Width - 1, field.Height - 1);
+            };
+            _search.BorderStyle = BorderStyle.None; _search.BackColor = Theme.Field; _search.ForeColor = Theme.Text; _search.Font = Theme.Ui;
+            _search.Location = new Point(Theme.S(32), (field.Height - _search.PreferredHeight) / 2 + Theme.S(1));
+            _search.Width = field.Width - Theme.S(44); _search.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+            _searchHint.Text = "Search settings  (Ctrl+F)"; _searchHint.UseMnemonic = false; _searchHint.AutoSize = true; _searchHint.Font = Theme.Ui; _searchHint.ForeColor = Theme.TextFaint; _searchHint.BackColor = Theme.Field;
+            _searchHint.Location = new Point(_search.Left, _search.Top); _searchHint.Cursor = Cursors.IBeam;
+            _searchHint.Click += (s, e) => _search.Focus();
+            _search.TextChanged += (s, e) => { _searchHint.Visible = _search.Text.Length == 0; if (Query.Length > 0) ShowSearch(); else ShowSection(_current); };
+            _search.GotFocus += (s, e) => field.Invalidate();
+            _search.LostFocus += (s, e) => field.Invalidate();
+            field.Controls.Add(_searchHint); field.Controls.Add(_search);
+            _searchHint.BringToFront();
+            bar.Controls.Add(field);
             _page.BackColor = Theme.Panel;
             _page.Padding = new Padding(Theme.S(28), Theme.S(18), Theme.S(18), Theme.S(18));
             Controls.Add(_page);
             Controls.Add(_nav);
+            Controls.Add(bar);
             DarkUi.DarkScrollbars(this);
             ShowSection(Math.Max(0, Math.Min(sections.Count - 1, start)));
         }
 
-        public void Refresh2() { ShowSection(_current); }
+        public void Search(string q) { _search.Text = q; _search.Focus(); _search.SelectionStart = q.Length; }
+
+        public void Refresh2() { if (Query.Length > 0) ShowSearch(); else ShowSection(_current); }
 
         void ShowSection(int index)
         {
             _current = index;
             _nav.Selected = index;
             var sec = _sections[index];
+            Render(index, sec.Name, sec.Blurb, sec.Rows.Select(r => Tuple.Create((string)null, r)).ToList());
+        }
+
+        /// <summary>Every row, in any section, that has all the words typed (title, explanation, buttons, section name).</summary>
+        void ShowSearch()
+        {
+            var words = Query.ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            var hits = new List<Tuple<string, SettingRow>>();
+            foreach (var sec in _sections)
+                foreach (var row in sec.Rows)
+                {
+                    string st = null;
+                    try { st = row.Status != null ? row.Status() : null; } catch { }
+                    string hay = (sec.Name + " " + row.Title + " " + row.Desc + " " + st + " " + string.Join(" ", row.Buttons.Select(b => b.Text))).ToLowerInvariant();
+                    if (words.All(w => hay.Contains(w))) hits.Add(Tuple.Create(sec.Name, row));
+                }
+            _nav.Selected = -1;
+            Render(-1 - Query.GetHashCode(), hits.Count == 0 ? "Nothing matches \u201c" + Query + "\u201d" : hits.Count + (hits.Count == 1 ? " setting matches" : " settings match") + " \u201c" + Query + "\u201d",
+                hits.Count == 0 ? "Try a shorter word, like \"tray\", \"update\", \"block\" or \"font\"." : null, hits);
+        }
+
+        void Render(int tag, string heading, string blurbText, List<Tuple<string, SettingRow>> rows)
+        {
             int keepScroll = _page.VerticalScroll.Value;
-            bool same = _page.Tag is int && (int)_page.Tag == index;
-            _page.Tag = index;
+            bool same = _page.Tag is int && (int)_page.Tag == tag;
+            _page.Tag = tag;
             _page.SuspendLayout();
             foreach (Control c in _page.Controls.Cast<Control>().ToList()) c.Dispose();
             _page.Controls.Clear();
 
             int pad = Theme.S(28), width = ClientSize.Width - _nav.Width - pad - Theme.S(36);
             int y = Theme.S(18);
-            var title = new Label { Text = sec.Name, UseMnemonic = false, Font = Theme.Big, ForeColor = Theme.Text, AutoSize = true, Location = new Point(pad, y), BackColor = Color.Transparent };
+            var title = new Label { Text = heading, UseMnemonic = false, Font = Theme.Big, ForeColor = Theme.Text, AutoSize = true, Location = new Point(pad, y), BackColor = Color.Transparent };
             _page.Controls.Add(title);
             y += Theme.S(34);
-            if (!string.IsNullOrEmpty(sec.Blurb))
+            if (!string.IsNullOrEmpty(blurbText))
             {
-                var blurb = MakeText(sec.Blurb, Theme.UiSmall, Theme.TextDim, width);
+                var blurb = MakeText(blurbText, Theme.UiSmall, Theme.TextDim, width);
                 blurb.Location = new Point(pad, y);
                 _page.Controls.Add(blurb);
                 y += blurb.Height + Theme.S(18);
             }
 
-            foreach (var row in sec.Rows)
+            foreach (var hit in rows)
             {
+                var row = hit.Item2;
+                if (hit.Item1 != null)
+                {
+                    var where = new Label { Text = hit.Item1.ToUpperInvariant(), UseMnemonic = false, Font = Theme.TinyBold, ForeColor = Theme.Accent, AutoSize = true, Location = new Point(pad, y), BackColor = Color.Transparent };
+                    _page.Controls.Add(where);
+                    y += where.Height + Theme.S(2);
+                }
                 // right-hand side: a switch, or the buttons
                 int rightW = 0;
                 ToggleSwitch sw = null;
@@ -146,6 +222,7 @@ namespace AllScope
                 foreach (var b in row.Buttons)
                 {
                     var fb = new FlatButton(b.Text) { BackColor = Theme.Panel, Height = Theme.S(30) };
+                    if (b.IsOn != null) { try { fb.On = b.IsOn(); } catch { } }
                     fb.Width = fb.PreferredWidth() + Theme.S(8);
                     var bb = b;
                     fb.Click += (s, e) =>

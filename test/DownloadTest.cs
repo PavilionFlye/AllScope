@@ -4,7 +4,8 @@ static class DownloadTest {
   static void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) fails++; }
   static string Top(DownloadFacts f) { return DownloadVerdict.Judge(f).First().Title; }
   static int Main() {
-    Check(Top(new DownloadFacts { Launcher = null, LinePeakMbps = 500 }).StartsWith("No Steam"), "nothing downloading -> asks to start one");
+    Check(Top(new DownloadFacts { Launcher = null, LinePeakMbps = 500 }).StartsWith("No game launcher download"), "nothing downloading -> asks to start one");
+    Check(DownloadVerdict.ServerFixes("Battle.net")[0].StartsWith("Battle.net"), "Battle.net gets its own server tips");
     Check(Top(new DownloadFacts { Launcher = "Steam", LauncherMbps = 90, LinePeakMbps = 95, LinkMbps = 100 }).Contains("cable link is only 100"), "100 Mbps link on Ethernet -> cable");
     Check(!DownloadVerdict.Judge(new DownloadFacts { Launcher = "Steam", LauncherMbps = 80, LinePeakMbps = 90, LinkMbps = 100 }).Any(d => d.Title.Contains("cable")) == false, "100 Mbps link still flagged when line ~= link");
     Check(!DownloadVerdict.Judge(new DownloadFacts { Launcher = "Steam", LauncherMbps = 40, LinePeakMbps = 50, LinkMbps = 100, Wifi = false }).Any(d => d.Title.Contains("cable")), "100 Mbps link on a 50 Mbps plan is fine");

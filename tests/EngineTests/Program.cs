@@ -151,6 +151,24 @@ static class Program
         Check(e.EveningPattern, "ISP congestion evening pattern");
         var b = Analyzer.Analyze(ScenarioGenerator.Generate("bufferbloat", 2));
         Check(b.BufferbloatLift > 3, "bufferbloat lift " + b.BufferbloatLift.ToString("0.0"));
+        // A mesh node that stops answering pings (or changed address) while the router and internet work: not an outage,
+        // and it must not take the blame for problems further out.
+        foreach (var key in new[] { "ispline", "backhaul" })
+        {
+            var q = ScenarioGenerator.Generate(key, 2);
+            int nk = q.Targets.FindIndex(t => t.Role == TargetRole.MeshNode);
+            int a = q.TickCount / 3, z = q.TickCount; // from a third of the way through to the end
+            for (int i = a; i < z; i++) q.Rtt[i][nk] = -1f;
+            var rq = Analyzer.Analyze(q);
+            var baseR = Analyzer.Analyze(ScenarioGenerator.Generate(key, 2));
+            Check(rq.Stats[nk].SilentTicks > (z - a) * 0.7, key + ": quiet node stretch recognised (" + rq.Stats[nk].SilentTicks + " of " + (z - a) + " ticks)");
+            Check(rq.Stats[nk].SilentAtEnd, key + ": quiet node flagged as quiet now");
+            Check(rq.Stats[nk].LossPct < 5, key + ": quiet node isn't reported as lost (" + rq.Stats[nk].LossPct.ToString("0.0") + "%)");
+            Check(rq.Top != null && baseR.Top != null && rq.Top.Culprit == baseR.Top.Culprit, key + ": same top suspect with a quiet node (" + rq.Top?.Culprit + " vs " + baseR.Top?.Culprit + ")");
+            Check(!rq.Incidents.Any(x => x.Layer == FaultLayer.PcSegment && x.StartMs > q.TimeMs[a] + 60000), key + ": no incidents blamed on the quiet node");
+            var silentMask = Analyzer.SilentMask(q, 0, q.TickCount);
+            Check(silentMask[nk] != null && silentMask[q.Targets.FindIndex(t => t.Role == TargetRole.Internet)] == null, key + ": only the node is masked");
+        }
         // Marker matching
         var sm = ScenarioGenerator.Generate("backhaul", 4);
         var rr0 = Analyzer.Analyze(sm);

@@ -66,7 +66,7 @@ namespace AllScope
                 m.Items.Add(Item("Stop connection monitoring", (s, e) => _connView.StopMonitoring()));
             }
             else m.Items.Add(Item("Start connection monitoring", (s, e) => { ShowFromTray(); ShowTab(TabStrip.Connection); _connView.StartMonitoring(); }));
-            m.Items.Add(Item("Check why a game download is slow…", (s, e) => { ShowFromTray(); ShowTab(TabStrip.Connection); _connView.ShowExtraPage(); RunDownloadCheck(); }));
+            m.Items.Add(Item("Check why a game download is slow…", (s, e) => { ShowFromTray(); ShowDetail(TabStrip.Connection); _connView.ShowExtraPage(); RunDownloadCheck(); }));
 
             // memory and heat
             m.Items.Add(new ToolStripSeparator());

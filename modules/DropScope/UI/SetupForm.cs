@@ -293,7 +293,8 @@ namespace DropScope.UI
                 string id = role.ToString().ToLowerInvariant().Substring(0, Math.Min(4, role.ToString().Length)) + targets.Count;
                 while (!ids.Add(id)) id += "x";
                 bool on = r.Cells[0].Value is bool ? (bool)r.Cells[0].Value : true;
-                targets.Add(new TargetInfo(id, role, label, addr) { Enabled = on });
+                var was = _src.Targets.FirstOrDefault(t => t.Role == role && string.Equals(t.Address, addr, StringComparison.OrdinalIgnoreCase));
+                targets.Add(new TargetInfo(id, role, label, addr) { Enabled = on, Mac = was?.Mac ?? "" });
             }
             for (int i = 0; i < CommonServices.All.Length; i++)
             {

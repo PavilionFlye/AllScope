@@ -2,6 +2,50 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.15.0] - 2026-11-30
+
+### New
+
+- **Basic mode for every tab.** In Basic, each tab opens on a plain page: one
+  verdict ("Drops out now and then", "2 apps talk to trackers", "Plenty of
+  space"), a few rows in everyday words, and the obvious buttons: Block all
+  trackers, Block its trackers per app, Free up memory, Find space to free,
+  Undo for each block, "I just had a problem", "Why is my download slow?".
+  The Connection page walks each step from the PC to the internet ("Your
+  router: drops now and then") and lists what to do about the likely cause.
+  "Show full details" opens the tab as in Advanced; a strip at the top goes
+  back to the simple view.
+- **Suggestions: Now and Earlier.** Things that happen for a while and stop (an
+  app uploading far more than usual, big one-way uploads, a launcher uploading
+  with no game running) only count as warnings while they're happening. After
+  15 quiet minutes they move to Earlier with when, how much, where the data
+  went, which other apps were busy at the time and how many times it has
+  happened, so you can still decide whether to block it. Kept 14 days.
+- **DOWNLOAD along the top.** How fast this PC is receiving right now, in MB/s
+  like game launchers show it, plus RECEIVED and SENT totals. Click it for the
+  download-speed check.
+- **Right-click a country on the globe** to see the apps with servers there and
+  jump to one on the map.
+- **Active only: pick the window.** 5 s, 15 s, 30 s, 1 min or 5 min, by
+  right-clicking the button or in Settings > Live Network Map.
+- **Search in Settings.** A search box at the top (Ctrl+F) finds a setting in
+  any section.
+- **Disk space: scan one drive.** The drive button next to Scan picks all drives
+  or just one (much faster); remembered.
+
+### Fixed
+
+- **A mesh node "100% lost" while the internet works.** A hop that stops
+  answering pings while everything past it keeps working is now shown as "not
+  answering" (hatched on the graph, "no reply" in the table, "ignoring pings" on
+  Home) instead of lost, with a banner explaining it isn't an outage. Those
+  stretches are left out of the diagnosis, so the node no longer takes the blame
+  for problems further out. AllScope learns each node's hardware address and, if
+  the mesh gives it a new IP, finds it again and follows it (marked on the
+  timeline); "Find it again" picks it by hand.
+- Download speed check: Battle.net and EA app get their own tips, and the
+  "nothing downloading" message no longer says only Steam or Epic.
+
 ## [1.14.0] - 2026-11-30
 
 ### New

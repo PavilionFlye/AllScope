@@ -200,6 +200,10 @@ namespace DropScope.Core
             return string.Join("; ", lines.Where(l => !l.TrimStart().StartsWith("#")));
         }
 
+        /// <summary>Notes AllScope adds itself (e.g. "found the node at a new address"): shown on the graph, never counted as a drop you marked.</summary>
+        public const string InfoPrefix = "[info] ";
+        public static bool IsInfoMarker(Marker m) { return m != null && m.Note != null && m.Note.StartsWith(InfoPrefix, StringComparison.Ordinal); }
+
         public static bool IsChangeMarker(Marker m) { return m != null && m.Note != null && m.Note.StartsWith(MarkerPrefix, StringComparison.Ordinal); }
 
         public static List<FixDef> RecommendedFor(AnalysisResult r)

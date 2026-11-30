@@ -13,7 +13,7 @@ namespace AllScope
         /// <summary>Tabs Basic mode leaves out (they're one click away by switching to Advanced).</summary>
         static readonly int[] BasicHiddenTabs = { TabStrip.Drivers, TabStrip.Audio };
         /// <summary>Header numbers Basic mode leaves out.</summary>
-        static readonly string[] BasicHiddenStats = { "ATTEMPTS", "INCIDENTS", "LEAKS", "FANS", "DRIVERS" };
+        static readonly string[] BasicHiddenStats = { "RECEIVED ↓", "SENT ↑", "ATTEMPTS", "INCIDENTS", "LEAKS", "FANS", "DRIVERS" };
 
         void SetBasicMode(bool basic)
         {
@@ -30,6 +30,8 @@ namespace AllScope
             _tabs.SetHidden(basic ? BasicHiddenTabs : new int[0]);
             if (_tabs.Hidden.Contains(_tabs.Selected)) _tabs.Selected = TabStrip.Home;
             _homeView.BasicMode = basic;
+            _detailTabs.Clear();
+            SwitchTab();
             RefreshHome();
             RefreshViews();
             _homeView.Invalidate();

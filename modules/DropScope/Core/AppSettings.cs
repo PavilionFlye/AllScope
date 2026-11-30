@@ -64,7 +64,7 @@ namespace DropScope.Core
                             if (p.Length >= 4)
                             {
                                 TargetRole role; Enum.TryParse(p[1], out role);
-                                targets[i] = new TargetInfo(p[0], role, p[2], p[3]) { Enabled = p.Length < 5 || p[4] != "0" };
+                                targets[i] = new TargetInfo(p[0], role, p[2], p[3]) { Enabled = p.Length < 5 || p[4] != "0", Mac = p.Length > 5 ? p[5] : "" };
                             }
                         }
                         break;
@@ -94,7 +94,7 @@ namespace DropScope.Core
             for (int i = 0; i < Targets.Count; i++)
             {
                 var t = Targets[i];
-                kv("target." + i, string.Join("|", t.Id, t.Role.ToString(), t.Label.Replace("|", "/"), t.Address, t.Enabled ? "1" : "0"));
+                kv("target." + i, string.Join("|", t.Id, t.Role.ToString(), t.Label.Replace("|", "/"), t.Address, t.Enabled ? "1" : "0", t.Mac ?? ""));
             }
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         }

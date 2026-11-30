@@ -337,6 +337,10 @@ namespace DropScope.UI
             var inetIdx = Enumerable.Range(0, K).Where(k => s.Targets[k].Role == TargetRole.Internet).ToArray();
             if (inetIdx.Length == 0) inetIdx = Enumerable.Range(0, K).Where(k => s.Targets[k].Role != TargetRole.Loopback && s.Targets[k].Role != TargetRole.LanDevice && s.Targets[k].Role != TargetRole.Service).Reverse().Take(1).ToArray();
             var realSpike = new bool[K, W]; var quietSpike = new bool[K, W]; var realLost = new int[K, W];
+            // hops that stopped answering while everything past them worked: drawn as "not answering", not as loss
+            int qa = Math.Max(0, ia - 3600);
+            var silent = Analyzer.SilentMask(s, qa, ib + 1);
+            var quiet = new int[K, W];
             // pass 2: aggregate into columns
             for (int i = ia; i <= ib; i++)
             {
@@ -358,6 +362,7 @@ namespace DropScope.UI
                 {
                     float v = row[k];
                     if (float.IsNaN(v)) continue;
+                    if (silent[k] != null && silent[k][i - qa]) { quiet[k, x]++; continue; }
                     pr[k, x]++;
                     bool loopK = s.Targets[k].Role == TargetRole.Loopback;
                     if (v < 0) { lost[k, x]++; if (through || loopK) realLost[k, x]++; continue; }
@@ -473,12 +478,13 @@ namespace DropScope.UI
                     var h = hist[k];
                     int total = 0; for (int q = 0; q < h.Length; q++) total += h[q];
                     float med = HistPct(h, total, 0.5f), p95 = HistPct(h, total, 0.95f), p99 = HistPct(h, total, 0.995f);
-                    int probes = 0, lostN = 0; for (int x = 0; x < W; x++) { probes += pr[k, x]; lostN += lost[k, x]; }
-                    string stats = total > 0 ? "med " + med.ToString("0", IC) + " · p95 " + p95.ToString("0", IC) + " ms" : "no replies";
+                    int probes = 0, lostN = 0, quietN = 0; for (int x = 0; x < W; x++) { probes += pr[k, x]; lostN += lost[k, x]; quietN += quiet[k, x]; }
+                    string stats = total > 0 ? "med " + med.ToString("0", IC) + " · p95 " + p95.ToString("0", IC) + " ms" : quietN > 0 ? "not answering pings" : "no replies";
                     if (probes > 0) stats += " · loss " + (100.0 * lostN / probes).ToString(lostN == 0 ? "0" : "0.0", IC) + "%";
                     string cur = "";
                     var last = s.Rtt[ib];
-                    if (FollowLive && k < last.Length) cur = float.IsNaN(last[k]) ? "" : last[k] < 0 ? "  now: LOST" : "  now: " + last[k].ToString("0", IC) + " ms";
+                    bool quietNow = silent[k] != null && silent[k][ib - qa];
+                    if (FollowLive && k < last.Length) cur = float.IsNaN(last[k]) ? "" : quietNow ? "  now: quiet (path OK)" : last[k] < 0 ? "  now: LOST" : "  now: " + last[k].ToString("0", IC) + " ms";
                     DrawLaneLabel(g, lr, Theme.Role(tgt.Role), Theme.RoleName(tgt.Role), tgt.Label, tgt.Address + cur, stats, txt, muted);
 
                     float ymax = NiceMax(Math.Max(Math.Max(10, med * 3), p99 * 1.15f));
@@ -503,6 +509,20 @@ namespace DropScope.UI
                             if (mx[k, x] > ymax) g.FillRectangle(real ? capBrush : capQuiet, _plot.Left + x - 1, lr.Top + 2 * S, 3, 3 * S);
                         }
                     }
+                    if (quietN > 0)
+                        using (var qb = new HatchBrush(HatchStyle.WideUpwardDiagonal, Color.FromArgb(70, Theme.Muted), Color.FromArgb(18, Theme.Muted)))
+                        {
+                            for (int x = 0; x < W; x++)
+                                if (quiet[k, x] > 0 && pr[k, x] == 0) g.FillRectangle(qb, _plot.Left + x, lr.Top + 1, colW, lr.Height - 2);
+                            if (quietN * 2 > quietN + probes)
+                            {
+                                string qt = "Not answering pings here, but traffic gets through (hops past it answer). Not an outage.";
+                                var qsz = g.MeasureString(qt, _fs);
+                                float qx = _plot.Left + (_plot.Width - qsz.Width) / 2, qy = lr.Top + (lr.Height - qsz.Height) / 2;
+                                using (var bg = new SolidBrush(Color.FromArgb(210, Theme.Bg))) g.FillRectangle(bg, qx - 6 * S, qy - 1, qsz.Width + 12 * S, qsz.Height + 2);
+                                g.DrawString(qt, _fs, muted, qx, qy);
+                            }
+                        }
                     for (int x = 0; x < W; x++)
                     {
                         if (lost[k, x] == 0) continue;
@@ -566,16 +586,19 @@ namespace DropScope.UI
                 using (var mb = new SolidBrush(Theme.Marker))
                 using (var cp = new Pen(Theme.Good, 1.5f * S) { DashStyle = DashStyle.Dash })
                 using (var cb = new SolidBrush(Theme.Good))
+                using (var ip = new Pen(Theme.Muted, 1.2f * S) { DashStyle = DashStyle.Dot })
+                using (var ib2 = new SolidBrush(Theme.Muted))
                 {
                     foreach (var m in s.MarkersSnapshot())
                     {
                         if (m.TimeMs < vs || m.TimeMs > ve) continue;
                         float x = TimeToX(m.TimeMs);
-                        bool change = Fixes.IsChangeMarker(m);
-                        var pen = change ? cp : mp; var br = change ? cb : mb;
+                        bool change = Fixes.IsChangeMarker(m), info = Fixes.IsInfoMarker(m);
+                        var pen = change ? cp : info ? ip : mp; var br = change ? cb : info ? ib2 : mb;
                         g.DrawLine(pen, x, top, x, axisY);
                         g.FillPolygon(br, new[] { new PointF(x, top), new PointF(x + 9 * S, top + 4 * S), new PointF(x, top + 8 * S) });
                         if (change) g.DrawString(m.Note.Substring(Fixes.MarkerPrefix.Length), _fs, br, x + 11 * S, top);
+                        else if (info) g.DrawString(m.Note.Substring(Fixes.InfoPrefix.Length), _fs, br, x + 11 * S, top);
                     }
                 }
 
@@ -748,11 +771,14 @@ namespace DropScope.UI
             lines.Add(new KeyValuePair<string, Color>("Link " + link + " · ↓" + FmtMbps(sy.RxMbps) + " ↑" + FmtMbps(sy.TxMbps) + " · CPU " + (float.IsNaN(sy.Cpu) ? "?" : sy.Cpu.ToString("0", IC) + "%"),
                 sy.Link == SysSample.LinkUp ? Theme.Muted : Theme.Loss));
             var row = s.Rtt[i];
+            int h0 = Math.Max(0, i - 3600);
+            var silent = Analyzer.SilentMask(s, h0, Math.Min(s.TickCount, i + 3600));
             for (int k = 0; k < s.Targets.Count && k < row.Length; k++)
             {
                 float v = row[k];
-                string vv = float.IsNaN(v) ? "—" : v < 0 ? "LOST" : v.ToString("0", IC) + " ms";
-                lines.Add(new KeyValuePair<string, Color>(s.Targets[k].Label + ": " + vv, v < 0 ? Theme.Loss : Theme.Text));
+                bool q = silent[k] != null && silent[k][i - h0];
+                string vv = float.IsNaN(v) ? "—" : q ? "no reply (ignoring pings; path past it fine)" : v < 0 ? "LOST" : v.ToString("0", IC) + " ms";
+                lines.Add(new KeyValuePair<string, Color>(s.Targets[k].Label + ": " + vv, q ? Theme.Muted : v < 0 ? Theme.Loss : Theme.Text));
             }
             if (Result != null)
             {
@@ -767,6 +793,7 @@ namespace DropScope.UI
                 if (Math.Abs(m.TimeMs - t) < (ViewEnd - ViewStart) / Math.Max(1, _plot.Width) * 4)
                     lines.Add(Fixes.IsChangeMarker(m)
                         ? new KeyValuePair<string, Color>("You applied: " + m.Note.Substring(Fixes.MarkerPrefix.Length), Theme.Good)
+                        : Fixes.IsInfoMarker(m) ? new KeyValuePair<string, Color>(m.Note.Substring(Fixes.InfoPrefix.Length), Theme.Muted)
                         : new KeyValuePair<string, Color>("You marked a drop" + (string.IsNullOrEmpty(m.Note) ? "" : ": " + m.Note), Theme.Marker));
             foreach (var e in s.EventsSnapshot())
                 if (!e.Historical && e.Kind != EventKind.Unknown && Math.Abs(e.TimeMs - t) < Math.Max(3000, (ViewEnd - ViewStart) / Math.Max(1, _plot.Width) * 4))

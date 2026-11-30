@@ -51,6 +51,7 @@ namespace DropScope.Core
             new Scenario { Key = "direct_cable", Title = "Bad cable, PC wired straight to router", Description = "Cable fault with no mesh in the path.", Expected = Culprit.EthernetCable, ShowInMenu = false },
             new Scenario { Key = "isp_silent", Title = "Backhaul problem, ISP hop ignores pings", Description = "ISP first hop never answers pings; the backhaul is flaky.", Expected = Culprit.Backhaul, ShowInMenu = false },
             new Scenario { Key = "isp_ratelimit", Title = "Backhaul problem with ping rate-limiting routers", Description = "ISP hop drops 30% and router 10% of pings to themselves all day (harmless) while the backhaul is flaky.", Expected = Culprit.Backhaul, ShowInMenu = false },
+            new Scenario { Key = "quietnode", Title = "Mesh node stops answering pings", Description = "Part-way through, the mesh node stops answering pings (its address changed) while the router and internet keep working. The backhaul is flaky. The quiet node must not take the blame.", Expected = Culprit.Backhaul, ShowInMenu = false },
             new Scenario { Key = "sleep", Title = "Healthy PC that sleeps", Description = "PC sleeps three times; the link is down for a few seconds after each wake-up (normal).", ExpectHealthy = true, ShowInMenu = false },
             new Scenario { Key = "heavyuser", Title = "Healthy line, big downloads/uploads", Description = "Large transfers with a well-managed queue (no latency rise).", ExpectHealthy = true, ShowInMenu = false },
             new Scenario { Key = "mild_backhaul", Title = "Mild backhaul problem", Description = "A handful of short backhaul bursts in a day.", Expected = Culprit.Backhaul, AcceptHealthy = true, ShowInMenu = false },
@@ -139,7 +140,7 @@ namespace DropScope.Core
             switch (key)
             {
                 case "healthy": break;
-                case "backhaul": case "nonode": Backhaul(m, 45 * 60, 12 * 60); break;
+                case "backhaul": case "nonode": case "quietnode": Backhaul(m, 45 * 60, 12 * 60); break;
                 case "cable": case "direct_cable": Cable(s, m); break;
                 case "nic": Nic(s, m); break;
                 case "node": Node(s, m); break;
@@ -167,6 +168,11 @@ namespace DropScope.Core
             }
 
             Render(s, m);
+            if (key == "quietnode")
+            {
+                int nk = s.Targets.FindIndex(t => t.Role == TargetRole.MeshNode);
+                for (int i = s.TickCount * 3 / 5; i < s.TickCount; i++) s.Rtt[i][nk] = -1f;
+            }
             return s;
         }
 

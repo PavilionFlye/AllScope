@@ -130,7 +130,22 @@ namespace AllScope
             _allAppsBtn.Click += (s, e) => { if (_appList.SelectedIndex > 0) _appList.SelectedIndex = 0; };
             _fullBtn.Click += (s, e) => ToggleFullScreen();
             // only the servers moving data right now (the last few seconds)
-            _activeBtn = new FlatButton("Active only (last 5 s)") { Glyph = "pulse", On = _settings.ActiveOnly, OnColor = Theme.Good };
+            _activeBtn = new FlatButton("Active only (last " + ActiveLabel(_settings.ActiveSeconds) + ")") { Glyph = "pulse", On = _settings.ActiveOnly, OnColor = Theme.Good };
+            // right-click: how far back counts as "active"
+            _activeBtn.MouseUp += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Right) return;
+                var m = DarkMenus.New();
+                var head = DarkMenus.Item("Count a server as active if it moved data in the last…", null); head.Enabled = false; m.Items.Add(head);
+                foreach (int sec in ActiveChoices)
+                {
+                    int ss = sec;
+                    var it = DarkMenus.Item("   " + ActiveLabel(sec), () => { SetActiveSeconds(ss); if (!_settings.ActiveOnly) { _settings.ActiveOnly = true; _activeBtn.On = true; _settings.Save(); RefreshViews(); } });
+                    it.Checked = _settings.ActiveSeconds == sec;
+                    m.Items.Add(it);
+                }
+                m.Show(_activeBtn, new Point(0, _activeBtn.Height + Theme.S(4)));
+            };
             _activeBtn.Click += (s, e) =>
             {
                 _settings.ActiveOnly = !_settings.ActiveOnly;
@@ -243,12 +258,28 @@ namespace AllScope
 
         // ------------------------------------------------------------------ header numbers from every monitor
 
+        /// <summary>Header "DOWNLOAD" number: opens the Download speed check (why is it slow?).</summary>
+        const int DownloadStat = 102;
+        double _downSmooth;
+
+        /// <summary>Bytes per second the way launchers show it (MB/s), e.g. "4.8 MB/s".</summary>
+        static string RateText(double bytesPerSec)
+        {
+            if (bytesPerSec < 1000) return "0 KB/s";
+            if (bytesPerSec < 1e6) return (bytesPerSec / 1e3).ToString("0") + " KB/s";
+            return (bytesPerSec / 1e6).ToString(bytesPerSec < 1e7 ? "0.0" : "0") + " MB/s";
+        }
+
         void UpdateHeaderStats(Snapshot snap)
         {
+            double down = 0; foreach (var av in snap.Apps) down += av.DownRate;
+            _downSmooth = _downSmooth * 0.5 + down * 0.5;   // steadier number, still follows a download within a couple of seconds
             var list = new List<HeaderStat>
             {
-                new HeaderStat("SENT ↑", Theme.Bytes(snap.Sent), Theme.Text, TabStrip.LiveMap, true),
-                new HeaderStat("TRACKERS", snap.TrackerCompanies.ToString(), snap.TrackerCompanies > 0 ? Theme.Bad : Theme.Good, TrackersStat),
+                new HeaderStat("DOWNLOAD ↓", RateText(_downSmooth), _downSmooth >= 1e6 ? Theme.Accent : Theme.Text, DownloadStat, true),
+                new HeaderStat("RECEIVED ↓", Theme.Bytes(snap.Recv), Theme.Text, TabStrip.LiveMap),
+                new HeaderStat("SENT ↑", Theme.Bytes(snap.Sent), Theme.Text, TabStrip.LiveMap),
+                new HeaderStat("TRACKERS", snap.TrackerCompanies.ToString(), snap.TrackerCompanies > 0 ? Theme.Bad : Theme.Good, TrackersStat, true),
                 new HeaderStat("BLOCKS", ActiveBlocks.ToString("N0"), ActiveBlocks > 0 ? Theme.Good : Theme.TextFaint, TabStrip.Blocks),
                 new HeaderStat("ATTEMPTS", _blockedTotal.ToString("N0"), _blockedTotal > 0 ? Theme.Bad : Theme.TextFaint, AttemptsStat),
             };
@@ -389,12 +420,17 @@ namespace AllScope
             }
             if (r != null && (!example || _demo))
             {
-                var links = r.Stats.Where(st => st.Target != null && st.Sent > 0).ToList();
+                var links = r.Stats.Where(st => st.Target != null && (st.Sent > 0 || st.SilentTicks > 0)).ToList();
                 if (links.Count > 0)
                 {
                     con.Rows.Add(HomeData.Row.Head("EACH LINK  ·  TYPICAL PING  ·  LOST"));
                     foreach (var st in links)
                     {
+                        if (st.SilentAtEnd || (st.SilentTicks > 0 && st.Sent < 60))
+                        {
+                            con.Rows.Add(new HomeData.Row { Label = st.Target.Label, Value = "ignoring pings (path OK)", Dot = Theme.TextFaint, ValueColor = Theme.TextDim });
+                            continue;
+                        }
                         Color c = st.LossPct >= 2 ? Theme.Bad : st.LossPct >= 0.3 || st.P95Ms > 150 ? Theme.Warn : Theme.Good;
                         con.Rows.Add(new HomeData.Row { Label = st.Target.Label, Value = Math.Round(st.MedianMs) + " ms  ·  " + (st.LossPct >= 0.05 ? st.LossPct.ToString(st.LossPct < 10 ? "0.0" : "0") + "%" : "0%"), Dot = c, ValueColor = Theme.Text });
                     }
@@ -603,6 +639,8 @@ namespace AllScope
             int tab;
             if (_demo && Program.Arg("--demo-blocks") != null) SeedDemoBlocks();
             if (int.TryParse(Program.Arg("--tab"), out tab) && tab >= 0 && tab < TabStrip.Count) _tabs.Selected = tab;
+            if (Program.Arg("--quiet-banner") != null) _connView.DemoQuietBanner();
+            if (Program.Arg("--earlier") != null) { BuildSuggestions(); _suggestView.Scope.Selected = 1; }
             int page;
             if (int.TryParse(Program.Arg("--page"), out page))
             {
@@ -746,6 +784,15 @@ namespace AllScope
         void ShowTab(int t)
         {
             if (_tabs.Selected != t) _tabs.Selected = t;
+        }
+
+        /// <summary>Opens a tab on its full view, even in Basic mode (for "show me this incident / app / page" buttons).</summary>
+        void ShowDetail(int t)
+        {
+            bool was = _detailTabs.Contains(t);
+            if (_settings.BasicMode) _detailTabs.Add(t);
+            if (_tabs.Selected != t) _tabs.Selected = t;
+            else if (!was && _settings.BasicMode) SwitchTab();
         }
 
         // ------------------------------------------------------------------ tab strip values (ping, RAM) and tray text
@@ -951,10 +998,10 @@ namespace AllScope
             s.NormalText = top.Culprit == DS.Culprit.Bufferbloat
                 ? "Some latency while uploading is normal, but a well-behaved connection stays under ~30 ms extra. Big rises mean the router's queue fills up; turning on SQM / Smart Queue (or capping the app's upload speed) usually fixes it."
                 : "A few brief blips a day are normal on any home network. Repeated drops that start at the same place, and carry through to the internet, aren't: that's what this is based on.";
-            s.Actions.Add(new SuggestedAction { Label = "See the diagnosis", Glyph = "doc", Primary = true, Run = () => { ShowTab(TabStrip.Connection); _connView.ShowDiagnosis(); } });
-            if (worst.Count > 0) { var ep0 = worst[0]; s.Actions.Add(new SuggestedAction { Label = "Show the worst incident", Glyph = "dot", Run = () => { ShowTab(TabStrip.Connection); _connView.JumpTo(ep0); } }); }
+            s.Actions.Add(new SuggestedAction { Label = "See the diagnosis", Glyph = "doc", Primary = true, Run = () => { ShowDetail(TabStrip.Connection); _connView.ShowDiagnosis(); } });
+            if (worst.Count > 0) { var ep0 = worst[0]; s.Actions.Add(new SuggestedAction { Label = "Show the worst incident", Glyph = "dot", Run = () => { ShowDetail(TabStrip.Connection); _connView.JumpTo(ep0); } }); }
             s.Actions.Add(new SuggestedAction { Label = "Diagnose again", Glyph = "doc", Run = () => _connView.RefreshNow() });
-            if (DS.Fixes.RecommendedFor(r).Count > 0) s.Actions.Add(new SuggestedAction { Label = "PC-side fixes", Glyph = "shield", Run = () => { ShowTab(TabStrip.Connection); _connView.ShowFixes(); } });
+            if (DS.Fixes.RecommendedFor(r).Count > 0) s.Actions.Add(new SuggestedAction { Label = "PC-side fixes", Glyph = "shield", Run = () => { ShowDetail(TabStrip.Connection); _connView.ShowFixes(); } });
             if (busiest != null)
             {
                 var av = _fullSnap.Apps.FirstOrDefault(x => x.App.Name == busiest);
@@ -999,10 +1046,10 @@ namespace AllScope
                 {
                     var kk = k; var ff = f; var gg = g;
                     bool confirm = MemScope.Platform.MemActions.NeedsConfirm(k);
-                    s.Actions.Add(new SuggestedAction { Label = FindingCard.Label(k), Glyph = confirm ? "shield" : "doc", Primary = first && confirm, Run = () => { ShowTab(TabStrip.Memory); _memView.DoAction(kk, gg, ff); } });
+                    s.Actions.Add(new SuggestedAction { Label = FindingCard.Label(k), Glyph = confirm ? "shield" : "doc", Primary = first && confirm, Run = () => { ShowDetail(TabStrip.Memory); _memView.DoAction(kk, gg, ff); } });
                     if (confirm) first = false;
                 }
-                if (g != null) { string grp = g.Group; s.Actions.Add(new SuggestedAction { Label = "Show in Memory", Glyph = "dot", Run = () => { ShowTab(TabStrip.Memory); _memView.SelectGroup(grp); } }); }
+                if (g != null) { string grp = g.Group; s.Actions.Add(new SuggestedAction { Label = "Show in Memory", Glyph = "dot", Run = () => { ShowDetail(TabStrip.Memory); _memView.SelectGroup(grp); } }); }
                 else s.Actions.Add(new SuggestedAction { Label = "Open Memory", Glyph = "dot", Run = () => ShowTab(TabStrip.Memory) });
                 s.Actions.Add(new SuggestedAction { Label = _memView.Checking ? "Checking…" : "Check again", Glyph = "dot", Run = () => { _memView.RefreshNow(); BuildSuggestions(); if (_suggestView.Visible) RefreshSuggestionsView(); } });
                 list.Add(s);

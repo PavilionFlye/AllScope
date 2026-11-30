@@ -36,6 +36,19 @@ namespace AllScope
     /// <summary>Turns the measurements into "what's slowing it down", most likely first. Pure, for tests.</summary>
     internal static class DownloadVerdict
     {
+        /// <summary>What to try when the launcher's download server is the slow part.</summary>
+        public static string[] ServerFixes(string launcher)
+        {
+            const string evening = "Evenings are busiest: the same download is often much faster in the morning.";
+            switch (launcher)
+            {
+                case "Steam": return new[] { "Steam > Settings > Downloads > Download region: pick a different nearby city (try 2-3), then restart the download.", "Same page: Clear Download Cache, and make sure \"Limit bandwidth\" is off and \"Throttle downloads while streaming\" isn't on.", evening };
+                case "Battle.net": return new[] { "Battle.net > Settings > Downloads: set the Network Bandwidth limits (latest updates and future patch data) to 0, which means no limit.", "Pause the download, wait 10 seconds and resume it: Battle.net picks a new server. Restarting the Battle.net app does the same.", "Battle.net also downloads in the background for other games; pause those in the Downloads list.", evening };
+                case "EA app": return new[] { "EA app > Settings > Download: turn off any download speed limit.", "Pause and resume the download, or restart the EA app, so it picks a different server.", evening };
+                default: return new[] { "Epic Games Launcher > Settings: make sure \"Throttle downloads\" is off.", "Restart the launcher (it picks a different download server), or pause and resume the download.", evening };
+            }
+        }
+
         public static List<DownloadFinding> Judge(DownloadFacts f)
         {
             var r = new List<DownloadFinding>();
@@ -44,7 +57,7 @@ namespace AllScope
             string mb = Mbps(f.LauncherMbps) + " (" + (f.LauncherMbps / 8).ToString("0.0") + " MB/s, which is how " + L + " shows it)";
             if (f.Launcher == null || f.LauncherMbps < 0.5)
             {
-                r.Add(new DownloadFinding { Title = "No Steam or Epic download was running", Detail = "Start (or resume) the slow download, then press Check again while it runs.", Color = Theme.TextDim, Weight = 100 });
+                r.Add(new DownloadFinding { Title = "No game launcher download was running (Steam, Epic, Battle.net, EA)", Detail = "Start (or resume) the slow download, then press Check again while it runs.", Color = Theme.TextDim, Weight = 100 });
                 if (line > 0) r.Add(new DownloadFinding { Title = "Your connection does " + Mbps(line) + " (" + (line / 8).ToString("0.0") + " MB/s)", Detail = "Measured just now from a fast public server.", Color = Theme.Good, Weight = 1 });
                 return r;
             }
@@ -102,9 +115,7 @@ namespace AllScope
                     {
                         Title = L + "'s download server is the slow part", Weight = 65, Color = Theme.Warn,
                         Detail = L + " gets " + mb + " while your connection did " + Mbps(line) + " from another server just now. The PC, drive and network are fine, so it's the server " + L + " picked, or the route to it.",
-                        Fixes = f.Launcher == "Steam"
-                            ? new[] { "Steam > Settings > Downloads > Download region: pick a different nearby city (try 2-3), then restart the download.", "Same page: Clear Download Cache, and make sure \"Limit bandwidth\" is off and \"Throttle downloads while streaming\" isn't on.", "Evenings are busiest: the same download is often much faster in the morning." }
-                            : new[] { "Epic Games Launcher > Settings: make sure \"Throttle downloads\" is off.", "Restart the launcher (it picks a different download server), or pause and resume the download.", "Evenings are busiest: the same download is often much faster in the morning." },
+                        Fixes = ServerFixes(f.Launcher),
                     });
             }
             else if (f.LineError != null)

@@ -1,4 +1,4 @@
-AllScope 1.14.0 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.15.0 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -18,7 +18,15 @@ LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
 Basic or Advanced (top of Home, or Settings > General): Basic shows how
 things are in plain words (internet, privacy, memory, temperature, storage,
 blocks) and the few suggestions worth doing, and leaves out the Drivers and
-Audio tabs and the technical numbers. Advanced is everything below.
+Audio tabs and the technical numbers. In Basic every tab opens on a simple
+page too: one verdict, a few plain rows and the obvious buttons (Block all
+trackers, Free up memory, Find space to free, Undo a block...). "Show full
+details" there opens the tab as in Advanced; "Back to the simple view" at the
+top goes back. Advanced is everything below.
+
+Along the top, DOWNLOAD is how fast this PC is receiving right now (in MB/s,
+the way game launchers show it), RECEIVED and SENT the totals. Click DOWNLOAD
+to check why a download is slow.
 
 Click TRACKERS along the top for the tracking companies your apps sent data
 to, with Show and Block for each.
@@ -156,7 +164,11 @@ Center: This PC        The devices on your network: scan, see each one's
                        or a Pi-hole / AdGuard Home DNS server.
 All apps               (With one app picked) back to all of them (or Esc).
 Active only            (Heartbeat button) Map and globe show only servers that
-                       moved data in the last 5 seconds: what's talking now.
+                       moved data in the last few seconds: what's talking now.
+                       Right-click it (or Settings > Live Network Map) to pick
+                       how far back: 5 s, 15 s, 30 s, 1 min or 5 min.
+Right-click the globe  On a country: the apps with servers there; pick one to
+                       jump to it on the map.
 -  +  Fit              Zoom the radar or globe (or scroll on it).
 Expand all             (List view) Show every app's servers, or fold them.
 Full screen            Just the map or list, filling the monitor (F11 / Esc).
@@ -174,7 +186,8 @@ Settings               Every on/off option with a plain explanation, in
                        Connection, Blocks & safety (restore points, and
                        where the blocks are in Windows), Updates & help,
                        Your data. Changes take effect straight away. Also
-                       on the tray icon's right-click menu.
+                       on the tray icon's right-click menu. The search box
+                       at the top (Ctrl+F) finds a setting in any section.
 Right-click a game     "Count this as a game" for anything AllScope didn't
                        recognize automatically.
 
@@ -200,6 +213,14 @@ memory leaks, idle background apps and running short of RAM. When a
 memory-hungry app is also on the Live Network Map, the suggestion links the two.
 Select a game on the left to see only its suggestions. "Hide" removes a
 suggestion you've decided is fine (Settings > Your data shows them again).
+
+Now and Earlier: something that happens for a while and stops (an app
+uploading far more than usual, a big one-way upload, a launcher uploading
+with no game running) is only a warning while it's happening. Once it has
+been quiet for 15 minutes it moves to Earlier, out of the count, with when
+it happened, how much, where the data went, which other apps were busy then
+and how many times it has happened. Block it from there if you decide to.
+Earlier keeps 14 days.
 
 
 CONNECTION TAB (was DropScope)
@@ -229,6 +250,15 @@ A real fault at one point affects everything beyond it, so each incident
 is pinned on the first hop where trouble starts and carries through. A hop
 that's only slow on its own (routers answer pings at low priority) is
 ignored and drawn gray.
+
+A hop that stops answering altogether while everything past it still works
+(your mesh node, say) isn't an outage: traffic is getting through it. It's
+shown as "not answering" (hatched on the graph, "no reply" in the table)
+instead of 100% lost, and left out of the diagnosis so it can't take the
+blame for problems further out. A banner says so. AllScope remembers each
+node's hardware (MAC) address, so when a mesh system gives the node a new IP
+it finds it again by itself and pings the new address; "Find it again" on
+the banner lets you pick it yourself.
 
 Fixes page: PC-side fixes for whatever the diagnosis points at (star =
 suggested). Each shows the exact PowerShell first and runs it in a normal,
@@ -304,7 +334,9 @@ it yourself in LibreHardwareMonitor: Options > Remote Web Server > Run.
 
 DISK SPACE TAB
 --------------
-Press Scan. AllScope looks at your Steam and Epic games (their own "last
+Press Scan. The drive button next to it picks what to scan: all drives, or
+just one (Only C:, much faster). It's remembered, and picking a drive the
+last scan didn't cover scans it. AllScope looks at your Steam and Epic games (their own "last
 played" records), installed programs (Windows' record of when each last
 started), big folders on your other drives, other copies of Windows, and the
 usual leftovers (Recycle Bin, temporary files, Windows.old, Downloads).
@@ -447,8 +479,8 @@ can delete AllScope.FileWatch.dll if it's still in the folder.
 
 CONNECTION: DOWNLOAD SPEED
 --------------------------
-Slow Steam or Epic downloads? Start the download, open Connection >
-Download speed and press Check. AllScope watches the download for 10
+Slow Steam, Epic, Battle.net or EA app downloads? Start the download, open
+Connection > Download speed (or click DOWNLOAD along the top) and press Check. AllScope watches the download for 10
 seconds (from its own traffic counts), then measures your connection's top
 speed against Cloudflare's speed-test server (~100-500 MB), and checks the
 link speed, Wi-Fi signal, the drive being written, CPU, other downloads

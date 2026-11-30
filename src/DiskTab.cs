@@ -112,25 +112,62 @@ namespace AllScope
             _diskView = new DiskView { Dock = DockStyle.Fill, Visible = false };
             _diskView.Scan.Click += (s, e) => { if (_diskCts != null) _diskCts.Cancel(); else StartDiskScan(); };
             _diskView.Search.QueryChanged += (s, e) => RefreshDiskView();
-            _diskView.Drives.SelectedChanged += RefreshDiskView;
-            _diskView.DriveBtn.Click += (s, e) =>
-            {
-                var m = DarkMenus.New();
-                var all = DarkMenus.Item("All drives", () => { _diskView.Drives.Selected = null; _diskView.Drives.Invalidate(); RefreshDiskView(); });
-                all.Checked = _diskView.Drives.Selected == null; m.Items.Add(all);
-                foreach (var d in (_disk != null ? _disk.Drives : new List<DriveSummary>()))
-                {
-                    string key = d.Root.TrimEnd('\\');
-                    var it = DarkMenus.Item(key + "  " + (string.IsNullOrEmpty(d.Label) ? "" : d.Label) + "  (" + Theme.Bytes(d.Free) + " free)", () => { _diskView.Drives.Selected = key; _diskView.Drives.Invalidate(); RefreshDiskView(); });
-                    it.Checked = _diskView.Drives.Selected == key; m.Items.Add(it);
-                }
-                m.Show(_diskView.DriveBtn, new Point(0, _diskView.DriveBtn.Height + Theme.S(4)));
-            };
+            _diskView.Drives.SelectedChanged += () => PickDiskDrive(_diskView.Drives.Selected ?? "");
+            _diskView.DriveBtn.Click += (s, e) => DriveMenu();
+            if (!string.IsNullOrEmpty(_settings.DiskDrive)) _diskView.Drives.Selected = _settings.DiskDrive;
             _diskView.MinSize.Click += (s, e) => PickMenu(_diskView.MinSize, new[] { 250, 500, 1024, 2048, 5120, 10240, 20480, 51200 }, v => SizeLabel(v), _settings.DiskMinMB,
                 v => { _settings.DiskMinMB = v; _settings.Save(); RefreshDiskView(); });
             _diskView.Days.Click += (s, e) => PickMenu(_diskView.Days, new[] { 0, 30, 60, 90, 180, 365, 730 }, v => v == 0 ? "Any time (show everything)" : DaysLabel(v), _settings.DiskDays,
                 v => { _settings.DiskDays = v; _settings.Save(); RefreshDiskView(); });
             UpdateDiskButtons();
+        }
+
+        /// <summary>The fixed drives on this PC, read straight from Windows (no scan needed).</summary>
+        static List<DriveSummary> FixedDrives()
+        {
+            var list = new List<DriveSummary>();
+            try
+            {
+                foreach (var d in DriveInfo.GetDrives())
+                    try
+                    {
+                        if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
+                        string sys = null; try { sys = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)); } catch { }
+                        list.Add(new DriveSummary { Root = d.RootDirectory.FullName, Label = d.VolumeLabel, Total = d.TotalSize, Free = d.AvailableFreeSpace, IsSystem = string.Equals(d.RootDirectory.FullName, sys, StringComparison.OrdinalIgnoreCase) });
+                    }
+                    catch { }
+            }
+            catch { }
+            return list;
+        }
+
+        /// <summary>Which drive to scan and show. Picking one that the last scan didn't cover scans it.</summary>
+        void DriveMenu()
+        {
+            var m = DarkMenus.New();
+            var drives = _disk != null && _disk.Scope == null ? _disk.Drives : FixedDrives();
+            if (_demo && drives.Count == 0 && _disk != null) drives = _disk.Drives;
+            var head = DarkMenus.Item("Scan and show…", null); head.Enabled = false; m.Items.Add(head);
+            var all = DarkMenus.Item("   All drives" + (drives.Count > 1 ? "  (slower: measures every drive)" : ""), () => PickDiskDrive(""));
+            all.Checked = string.IsNullOrEmpty(_settings.DiskDrive); m.Items.Add(all);
+            foreach (var d in drives)
+            {
+                string key = d.Root.TrimEnd('\\').ToUpperInvariant();
+                var it = DarkMenus.Item("   Only " + key + "  " + (string.IsNullOrEmpty(d.Label) ? "" : d.Label + "  ") + "·  " + Theme.Bytes(d.Free) + " free" + (d.IsSystem ? "  (Windows)" : ""), () => PickDiskDrive(key));
+                it.Checked = string.Equals(_settings.DiskDrive, key, StringComparison.OrdinalIgnoreCase); m.Items.Add(it);
+            }
+            m.Show(_diskView.DriveBtn, new Point(0, _diskView.DriveBtn.Height + Theme.S(4)));
+        }
+
+        void PickDiskDrive(string key)
+        {
+            _settings.DiskDrive = key ?? "";
+            _settings.Save();
+            _diskView.Drives.Selected = string.IsNullOrEmpty(key) ? null : key;
+            _diskView.Drives.Invalidate();
+            bool covered = _disk != null && (_disk.Scope == null || (!string.IsNullOrEmpty(key) && _disk.Covers(key)));
+            if (_diskCts == null && (_disk != null || _diskView.Visible) && !covered) { StartDiskScan(); return; }
+            RefreshDiskView();
         }
 
         static string SizeLabel(int mb) { return mb >= 1024 ? (mb / 1024.0).ToString("0.#") + " GB" : mb + " MB"; }
@@ -141,8 +178,8 @@ namespace AllScope
             _diskView.MinSize.Text = "Bigger than " + SizeLabel(_settings.DiskMinMB);
             _diskView.Days.Text = _settings.DiskDays == 0 ? "Used any time" : "Not used for " + DaysLabel(_settings.DiskDays);
             _diskView.Scan.Text = _diskCts != null ? "Stop" : _disk == null ? "Scan" : "Scan again";
-            _diskView.DriveBtn.Text = _diskView.Drives.Selected == null ? "All drives" : "Drive " + _diskView.Drives.Selected;
-            _diskView.DriveBtn.On = _diskView.Drives.Selected != null;
+            _diskView.DriveBtn.Text = string.IsNullOrEmpty(_settings.DiskDrive) ? "All drives" : "Only " + _settings.DiskDrive;
+            _diskView.DriveBtn.On = !string.IsNullOrEmpty(_settings.DiskDrive);
             _diskView.Bar.Relayout();
         }
 
@@ -169,7 +206,8 @@ namespace AllScope
             RefreshDiskView();
             Task.Run(() =>
             {
-                var r = DiskScan.Run(msg => { _diskProgress = msg; try { BeginInvoke((Action)RefreshDiskStatus); } catch { } }, ct);
+                string only = _settings.DiskDrive;
+                var r = DiskScan.Run(msg => { _diskProgress = msg; try { BeginInvoke((Action)RefreshDiskStatus); } catch { } }, ct, string.IsNullOrEmpty(only) ? null : new[] { only });
                 try
                 {
                     BeginInvoke((Action)(() =>
@@ -220,7 +258,8 @@ namespace AllScope
             if (_disk == null)
             {
                 view.Drives.Set(null);
-                items.Add(ChangeItem.Note(_diskCts != null ? "Scanning your drives… this can take a minute or two the first time." : "Press Scan to look for big games and programs you haven't used in a while, other copies of Windows, and leftovers. Nothing is changed until you press a button.", 0));
+                string which = string.IsNullOrEmpty(_settings.DiskDrive) ? "all your drives" : _settings.DiskDrive;
+                items.Add(ChangeItem.Note(_diskCts != null ? "Scanning " + which + "… this can take a minute or two the first time." : "Press Scan to look for big games and programs you haven't used in a while, other copies of Windows, and leftovers on " + which + ". To scan just one drive (much faster), pick it with the drive button next to Scan. Nothing is changed until you press a button.", 0));
                 view.List.SetItems(items);
                 if (_diskCts != null) RefreshDiskStatus(); else view.SetStatus("Not scanned yet", Theme.TextDim);
                 return;

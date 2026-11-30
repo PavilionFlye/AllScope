@@ -49,6 +49,17 @@ namespace AllScope
             public DateTime When = DateTime.Now;
             public string Error;
             public bool PrefetchAvailable;
+            /// <summary>The drives that were scanned ("C:"), or null for all of them.</summary>
+            public HashSet<string> Scope;
+            public bool Covers(string drive) { return Scope == null || drive == null || Scope.Contains(drive); }
+        }
+
+        [ThreadStatic] static HashSet<string> _scope;
+        /// <summary>Whether a path is on one of the drives being scanned.</summary>
+        static bool InScope(string path)
+        {
+            if (_scope == null || string.IsNullOrEmpty(path)) return true;
+            try { return _scope.Contains(System.IO.Path.GetPathRoot(path).TrimEnd('\\').ToUpperInvariant()); } catch { return true; }
         }
 
         static readonly string SysRoot = SystemRoot();
@@ -59,9 +70,14 @@ namespace AllScope
             return @"C:\";
         }
 
-        public static Result Run(Action<string> progress, CancellationToken ct)
+        public static Result Run(Action<string> progress, CancellationToken ct) { return Run(progress, ct, null); }
+
+        /// <summary>Scans the drives in <paramref name="drives"/> ("C:", "D:"), or every fixed drive when it's null or empty.</summary>
+        public static Result Run(Action<string> progress, CancellationToken ct, ICollection<string> drives)
         {
             var r = new Result();
+            _scope = drives != null && drives.Count > 0 ? new HashSet<string>(drives.Select(d => d.TrimEnd('\\').ToUpperInvariant())) : null;
+            r.Scope = _scope;
             try
             {
                 foreach (var d in DriveInfo.GetDrives())
@@ -87,9 +103,10 @@ namespace AllScope
                 foreach (var it in Programs(prefetch, claimed, progress, ct)) { r.Items.Add(it); if (it.Path != null) claimed.Add(it.Path); }
 
                 progress("Looking for other Windows installs…");
-                foreach (var it in OtherWindows(r.Drives, progress, ct)) { r.Items.Add(it); claimed.Add(it.Path); }
+                var scanDrives = r.Drives.Where(d => InScope(d.Root)).ToList();
+                foreach (var it in OtherWindows(scanDrives, progress, ct)) { r.Items.Add(it); claimed.Add(it.Path); }
                 progress("Checking big folders on your other drives…");
-                foreach (var it in BigFolders(r.Drives, claimed, prefetch, progress, ct)) r.Items.Add(it);
+                foreach (var it in BigFolders(scanDrives, claimed, prefetch, progress, ct)) r.Items.Add(it);
                 progress("Checking the usual leftovers…");
                 foreach (var it in Extras(ct)) r.Items.Add(it);
                 progress("Checking Windows' own leftovers…");
@@ -97,6 +114,7 @@ namespace AllScope
             }
             catch (OperationCanceledException) { r.Error = "Stopped."; }
             catch (Exception ex) { r.Error = ex.Message; Log.Write("Disk scan: " + ex); }
+            finally { _scope = null; }
             return r;
         }
 
@@ -242,6 +260,7 @@ namespace AllScope
                         long size; long.TryParse(Vdf(t, "SizeOnDisk") ?? "0", out size);
                         long played; long.TryParse(Vdf(t, "LastPlayed") ?? "0", out played);
                         string folder = System.IO.Path.Combine(apps, "common", dir);
+                        if (!InScope(folder)) continue;
                         var it = new SpaceItem { Kind = "steam", Source = "Steam", Name = name, Path = folder, Bytes = size, SteamAppId = id };
                         if (played > 0) { it.LastUsed = DateTimeOffset.FromUnixTimeSeconds(played).LocalDateTime; it.LastUsedHow = "Steam: last played"; }
                         else
@@ -284,6 +303,7 @@ namespace AllScope
                     string t = File.ReadAllText(f);
                     string name = Json(t, "DisplayName"), loc = Json(t, "InstallLocation"), app = Json(t, "AppName"), exe = Json(t, "LaunchExecutable");
                     if (name == null || loc == null) continue;
+                    if (!InScope(loc)) continue;
                     long size; long.TryParse(Json(t, "InstallSize") ?? "0", out size);
                     var it = new SpaceItem { Kind = "epic", Source = "Epic Games", Name = name, Path = loc, Bytes = size, EpicApp = app };
                     var lr = LastRun(loc, prefetch, exe);
@@ -356,6 +376,7 @@ namespace AllScope
                 catch { }
                 finally { if (un != null) un.Dispose(); if (baseKey != null) baseKey.Dispose(); }
             }
+            list.RemoveAll(i => i.Path != null && !InScope(i.Path));
             // Measure the folders the uninstall list gives a location for (its own size is often missing or stale).
             int n = 0, total = list.Count(i => i.Path != null);
             foreach (var it in list.Where(i => i.Path != null))
@@ -418,7 +439,7 @@ namespace AllScope
             }
             // Windows.old on the system drive (left by an upgrade or reinstall)
             string old = System.IO.Path.Combine(SysRoot, "Windows.old");
-            if (Directory.Exists(old))
+            if (InScope(old) && Directory.Exists(old))
             {
                 DateTime nw;
                 long b = FolderSize(old, ct, out nw);
@@ -479,14 +500,14 @@ namespace AllScope
             {
                 string tmp = System.IO.Path.GetTempPath();
                 DateTime nw;
-                long b = FolderSize(tmp, ct, out nw);
+                long b = InScope(tmp) ? FolderSize(tmp, ct, out nw) : 0;
                 if (b > 100L << 20) list.Add(new SpaceItem { Kind = "temp", Source = "Windows", Name = "Temporary files (" + tmp.TrimEnd('\\') + ")", Path = tmp, Bytes = b, Note = "Installers and apps leave files here. Cleaning removes ones older than a week that aren't in use." });
             }
             catch { }
             try
             {
                 string dl = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-                if (Directory.Exists(dl))
+                if (InScope(dl) && Directory.Exists(dl))
                 {
                     DateTime nw;
                     long b = FolderSize(dl, ct, out nw);
@@ -502,7 +523,7 @@ namespace AllScope
         {
             var list = new List<SpaceItem>();
             string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            if (string.IsNullOrEmpty(win)) return list;
+            if (string.IsNullOrEmpty(win) || !InScope(win)) return list;
             Action<string, string, string, string, long> add = (kind, name, path, note, min) =>
             {
                 try

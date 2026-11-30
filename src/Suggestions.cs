@@ -7,7 +7,7 @@ using System.Text;
 
 namespace AllScope
 {
-    internal enum Severity { High, Medium, Low, Learning, Normal }
+    internal enum Severity { High, Medium, Low, Learning, Normal, Earlier }
 
     internal sealed class SuggestedAction
     {
@@ -35,6 +35,12 @@ namespace AllScope
         public readonly List<DestView> Servers = new List<DestView>();
         public readonly List<string> AlsoSeenIn = new List<string>();
         public readonly List<SuggestedAction> Actions = new List<SuggestedAction>();
+        /// <summary>Something that happens for a while and stops (a data spike, a big upload), as opposed to a standing fact (an app has trackers).</summary>
+        public bool Episodic;
+        /// <summary>For episodic ones: still happening in the last 15 minutes. When it stops it moves to "Earlier" instead of staying a warning.</summary>
+        public bool Ongoing = true;
+        /// <summary>Server group to offer blocking for, and who runs it (episodic ones, so the choice survives in "Earlier").</summary>
+        public string BlockGroup, BlockCompany;
 
         public static Color ColorOf(Severity s)
         {
@@ -50,6 +56,7 @@ namespace AllScope
                 case Severity.Medium: return Theme.Warn;
                 case Severity.Low: return Color.FromArgb(77, 163, 255);
                 case Severity.Learning: return Color.FromArgb(167, 139, 250);
+                case Severity.Earlier: return Theme.TextDim;
                 default: return Theme.Good;
             }
         }
@@ -62,6 +69,7 @@ namespace AllScope
                 case Severity.Medium: return "MEDIUM";
                 case Severity.Low: return "LOW";
                 case Severity.Learning: return "LEARNING";
+                case Severity.Earlier: return "EARLIER";
                 default: return "LOOKS NORMAL";
             }
         }
@@ -395,7 +403,11 @@ namespace AllScope
                                 Stat = shown.ToString("0.0") + "× usual",
                             };
                             s.Servers.AddRange(top.Take(8));
+                            long recent = act.SentLastMinutes(15);
+                            s.Episodic = true;
+                            s.Ongoing = recent >= 512 * KB && recent / 15.0 >= 2 * baseRate;
                             var first = top.FirstOrDefault();
+                            if (first != null && first.Class.Cat != Category.Services && first.Class.Cat != Category.Gameplay) { s.BlockGroup = first.Class.GroupKey; s.BlockCompany = first.Class.Company; }
                             if (first != null && !first.Blocked && first.Class.Cat != Category.Services && first.Class.Cat != Category.Gameplay)
                             {
                                 string gk = first.Class.GroupKey;
@@ -438,21 +450,22 @@ namespace AllScope
                 }
 
                 // ---- big one-way uploads to specific places ----
+                long recent15 = act != null ? act.SentLastMinutes(15) : 0;
                 var bigTracker = dests.Where(d => !d.Blocked && d.Class.Info.IsTracker && d.Sent >= 1 * MB).ToList();
                 if (bigTracker.Count > 0)
                     list.Add(UploadSuggestion("bigtracker|" + app.Key, av, Severity.High, bigTracker,
                         app.Name + " uploaded " + Theme.Bytes(bigTracker.Sum(d => d.Sent)) + " to " + Names(bigTracker, 2),
-                        "Tracking SDKs normally send small reports. More than a megabyte to an ad or analytics company is unusual and worth blocking.", r, app));
+                        "Tracking SDKs normally send small reports. More than a megabyte to an ad or analytics company is unusual and worth blocking.", r, app, recent15));
                 var heavyTelemetry = dests.Where(d => !d.Blocked && d.Class.Cat == Category.Telemetry && d.Sent >= 5 * MB).ToList();
                 if (heavyTelemetry.Count > 0)
                     list.Add(UploadSuggestion("heavytelemetry|" + app.Key, av, Severity.Medium, heavyTelemetry,
                         "Heavy telemetry from " + app.Name + ": " + Theme.Bytes(heavyTelemetry.Sum(d => d.Sent)),
-                        "Telemetry is usually a few hundred KB to a few MB per session. This is more than that, often from detailed performance or crash data.", r, app));
+                        "Telemetry is usually a few hundred KB to a few MB per session. This is more than that, often from detailed performance or crash data.", r, app, recent15));
                 var oneWay = dests.Where(d => !d.Blocked && (d.Class.Cat == Category.Unknown || d.Class.Cat == Category.Cloud) && d.Sent >= 5 * MB && d.Sent > 3 * d.Recv).ToList();
                 if (oneWay.Count > 0)
                     list.Add(UploadSuggestion("oneway|" + app.Key, av, Severity.Medium, oneWay,
                         app.Name + " sent " + Theme.Bytes(oneWay.Sum(d => d.Sent)) + " one way to " + (oneWay.Count == 1 ? oneWay[0].Display : oneWay.Count + " servers"),
-                        "It's sending far more than it receives to a server AllScope can't identify. That's normal for uploading clips, screenshots, crash dumps or cloud saves, so check whether you did any of that.", r, app));
+                        "It's sending far more than it receives to a server AllScope can't identify. That's normal for uploading clips, screenshots, crash dumps or cloud saves, so check whether you did any of that.", r, app, recent15));
 
                 // ---- uploading in the background ----
                 if (act != null && (app.Kind == AppKind.Launcher || app.Kind == AppKind.AntiCheat) && !gameOnline && act.SentLastMinutes(10) >= 2 * MB)
@@ -461,6 +474,7 @@ namespace AllScope
                     list.Add(new Suggestion
                     {
                         Key = "background|" + app.Key, App = av, Sev = Severity.Medium, SortBytes = last,
+                        Episodic = true,
                         Title = app.Name + " is uploading while no game is running",
                         Reason = "↑ " + Theme.Bytes(last) + " in the last 10 minutes",
                         Detail = "No game has been online for 10 minutes, but " + app.Name + " is still sending data. Launchers do sync cloud saves and screenshots, but a big steady upload with nothing running is worth a look.",
@@ -582,7 +596,7 @@ namespace AllScope
                     s.AlsoSeenIn.Add(other.App.Name);
         }
 
-        static Suggestion UploadSuggestion(string key, AppView av, Severity sev, List<DestView> dests, string title, string detail, IRemedies r, AppGroup app)
+        static Suggestion UploadSuggestion(string key, AppView av, Severity sev, List<DestView> dests, string title, string detail, IRemedies r, AppGroup app, long recentSent)
         {
             long sent = dests.Sum(d => d.Sent), recv = dests.Sum(d => d.Recv);
             var s = new Suggestion
@@ -596,6 +610,9 @@ namespace AllScope
             s.Servers.AddRange(dests.OrderByDescending(d => d.Sent));
             var first = dests.OrderByDescending(d => d.Sent).First();
             string gk = first.Class.GroupKey;
+            s.Episodic = true;
+            s.Ongoing = recentSent >= 256 * KB;
+            if (first.Class.Cat != Category.Gameplay) { s.BlockGroup = gk; s.BlockCompany = first.Class.Company; }
             s.Actions.Add(new SuggestedAction { Label = "Block " + first.Class.Company + " for this app", Glyph = "block", Primary = true, Color = Theme.Bad, Run = () => r.BlockForApp(gk, app) });
             if (first.Class.Cat != Category.Gameplay && first.Display.Contains("."))
             {

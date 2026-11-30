@@ -480,7 +480,7 @@ namespace AllScope
                 PerformLayout();
             }
             _hide.Visible = s != null && s.Sev != Severity.Learning;
-            _hide.Text = s != null && s.Sev == Severity.Normal ? "Hide" : "Hide, it's expected";
+            _hide.Text = s != null && s.Sev == Severity.Earlier ? "Forget it" : s != null && s.Sev == Severity.Normal ? "Hide" : "Hide, it's expected";
             PerformLayout();
             Invalidate();
         }
@@ -652,11 +652,18 @@ namespace AllScope
         readonly Card _listCard = new Card("SUGGESTED ACTIONS");
         readonly Card _detailCard = new Card("DETAILS");
 
+        /// <summary>"Now" (things happening or standing) and "Earlier" (spikes and uploads that stopped).</summary>
+        public readonly PillTabs Scope = new PillTabs("Now", "Earlier");
+
         public SuggestionsView()
         {
             BackColor = Theme.Bg;
             List.Dock = DockStyle.Fill;
             _listCard.Controls.Add(List);
+            var pillRow = new Panel { Dock = DockStyle.Top, Height = Theme.S(40), BackColor = Theme.Panel, Padding = new Padding(Theme.S(10), Theme.S(4), Theme.S(10), Theme.S(4)) };
+            Scope.Dock = DockStyle.Fill;
+            pillRow.Controls.Add(Scope);
+            _listCard.Controls.Add(pillRow);
             Detail.Dock = DockStyle.Fill;
             _detailCard.Controls.Add(Detail);
             _listCard.Dock = DockStyle.Left;

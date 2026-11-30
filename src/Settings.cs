@@ -91,6 +91,8 @@ namespace AllScope
         public bool KeepClosedApps { get { return AppState != 0; } set { AppState = value ? 2 : 0; } }
         /// <summary>Disk space tab: list things at least this big (MB) and unused for at least this many days.</summary>
         public int DiskMinMB = 1024, DiskDays = 90;
+        /// <summary>Disk space tab: the one drive to scan and show ("C:"), or "" for all of them.</summary>
+        public string DiskDrive = "";
         public bool ShowIncoming = true;
         public bool OwnerLookups = true;
         public bool Notify = true;
@@ -101,6 +103,8 @@ namespace AllScope
         /// <summary>Live Network Map shown as a list instead of the radar.</summary>
         public bool LiveList;
         public bool ActiveOnly;
+        /// <summary>"Active only": how far back counts as active, in seconds.</summary>
+        public int ActiveSeconds = 5;
         public bool BasicMode;    // Basic: plain Home, fewer tabs and numbers; Advanced: everything   // map and globe: only servers that moved data in the last few seconds
         // appearance (applied at startup)
         public string ThemeName = "Midnight", Accent = "Theme default", TextSize = "Normal", FontFamily = "Segoe UI";
@@ -163,6 +167,7 @@ namespace AllScope
                         case "LiveSort": { int n; if (int.TryParse(v, out n) && n >= 0 && n <= 5) s.LiveSort = n; } break;
                         case "LiveSortDesc": s.LiveSortDesc = v == "1"; break;
                         case "AppState": { int n; if (int.TryParse(v, out n) && n >= 0 && n <= 2) s.AppState = n; } break;
+                        case "DiskDrive": s.DiskDrive = (v ?? "").Trim().ToUpperInvariant(); break;
                         case "DiskMinMB": { int n; if (int.TryParse(v, out n) && n > 0) s.DiskMinMB = n; } break;
                         case "DiskDays": { int n; if (int.TryParse(v, out n) && n >= 0) s.DiskDays = n; } break;
                         case "ShowIncoming": s.ShowIncoming = v == "1"; break;
@@ -175,6 +180,7 @@ namespace AllScope
                             break;
                         case "LiveList": s.LiveList = v == "1"; break;
                         case "ActiveOnly": s.ActiveOnly = v == "1"; break;
+                        case "ActiveSeconds": { int n; if (int.TryParse(v, out n) && n >= 1 && n <= 3600) s.ActiveSeconds = n; } break;
                         case "BasicMode": s.BasicMode = v == "1"; break;
                         case "Theme": if (v.Length > 0) s.ThemeName = v; break;
                         case "Accent": if (v.Length > 0) s.Accent = v; break;
@@ -256,6 +262,7 @@ namespace AllScope
                 sb.AppendLine("LiveSort=" + LiveSort);
                 sb.AppendLine("LiveSortDesc=" + (LiveSortDesc ? "1" : "0"));
                 sb.AppendLine("DiskMinMB=" + DiskMinMB);
+                sb.AppendLine("DiskDrive=" + DiskDrive);
                 sb.AppendLine("DiskDays=" + DiskDays);
                 sb.AppendLine("ShowIncoming=" + (ShowIncoming ? "1" : "0"));
                 sb.AppendLine("OwnerLookups=" + (OwnerLookups ? "1" : "0"));
@@ -265,6 +272,7 @@ namespace AllScope
                 if (TabOrder != null) sb.AppendLine("TabOrder=" + string.Join(",", TabOrder));
                 sb.AppendLine("LiveList=" + (LiveList ? "1" : "0"));
                 sb.AppendLine("ActiveOnly=" + (ActiveOnly ? "1" : "0"));
+                sb.AppendLine("ActiveSeconds=" + ActiveSeconds);
                 sb.AppendLine("BasicMode=" + (BasicMode ? "1" : "0"));
                 sb.AppendLine("Theme=" + ThemeName);
                 sb.AppendLine("Accent=" + Accent);

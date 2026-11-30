@@ -24,6 +24,7 @@ namespace AllScope
                 _globe.SetHome(code);
                 RefreshViews();
             };
+            _globe.AppPicked += key => ShowOnMap(key);
             _globe.DownloadRequested += () =>
             {
                 _settings.GeoIpOk = true;
@@ -91,8 +92,9 @@ namespace AllScope
             var places = new Dictionary<string, GlobePlace>();
             var cats = new Dictionary<string, long[]>();
             var companies = new Dictionary<string, Dictionary<string, long>>();
-            var apps = new Dictionary<string, HashSet<string>>();
+            var apps = new Dictionary<string, Dictionary<string, long>>();
             long unknown = 0;
+            var names = new Dictionary<string, string>();
             bool activeOnly = _settings.ActiveOnly;
             long activeSince = DateTime.UtcNow.Ticks - ActiveWindowTicks;
             if (activeOnly) _globe.EmptyMessage = "Nothing is moving data right now (Active only is on)";
@@ -111,7 +113,7 @@ namespace AllScope
                             places[cc] = p = new GlobePlace { Code = cc };
                             cats[cc] = new long[Categories.All.Length];
                             companies[cc] = new Dictionary<string, long>();
-                            apps[cc] = new HashSet<string>();
+                            apps[cc] = new Dictionary<string, long>();
                         }
                         p.Sent += ep.Sent; p.Recv += ep.Recv;
                         var cl = ep.Class ?? dv.Class;
@@ -123,7 +125,8 @@ namespace AllScope
                             companies[cc].TryGetValue(cl.Company ?? "Unknown", out c);
                             companies[cc][cl.Company ?? "Unknown"] = c + b;
                         }
-                        apps[cc].Add(av.App.Key);
+                        long ab; apps[cc].TryGetValue(av.App.Key, out ab); apps[cc][av.App.Key] = ab + b;
+                        names[av.App.Key] = av.App.Name;
                     }
             foreach (var p in places.Values)
             {
@@ -133,6 +136,7 @@ namespace AllScope
                 p.Cat = Categories.All[best].Id;
                 p.Companies = companies[p.Code].OrderByDescending(kv => kv.Value).ToList();
                 p.Apps = apps[p.Code].Count;
+                p.AppList = apps[p.Code].OrderByDescending(kv => kv.Value).Select(kv => Tuple.Create(kv.Key, names[kv.Key], kv.Value)).ToList();
             }
             _globe.SetModel(places.Values.ToList(), unknown, up, down);
         }

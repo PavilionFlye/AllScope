@@ -48,6 +48,10 @@ namespace DropScope.Core
     {
         public TargetInfo Target;
         public int Sent, Lost, Spikes;
+        /// <summary>Ticks left out because this hop had stopped answering pings while everything past it worked.</summary>
+        public int SilentTicks;
+        /// <summary>The last tick of the range was inside such a stretch (it's quiet right now).</summary>
+        public bool SilentAtEnd;
         public double MedianMs, P95Ms, P99Ms, MaxMs, JitterMs, ThresholdMs;
         public double LossPct { get { return Sent > 0 ? 100.0 * Lost / Sent : 0; } }
     }
@@ -226,18 +230,22 @@ namespace DropScope.Core
                 return r;
             }
 
+            // ---- hops that went quiet while everything past them kept working (ignored pings / moved address)
+            var silent = SilentMask(s, i0, i1);
+
             // ---- per target baseline + thresholds
             var med = new double[K];
             var thr = new double[K];
             for (int k = 0; k < K; k++)
             {
                 var vals = new List<float>(N);
-                int sent = 0, lost = 0;
+                int sent = 0, lost = 0, quiet = 0;
                 double jitSum = 0; int jitN = 0; float prev = float.NaN;
                 for (int i = i0; i < i1; i++)
                 {
                     float v = s.Rtt[i][k];
                     if (float.IsNaN(v)) continue;
+                    if (silent[k] != null && silent[k][i - i0]) { quiet++; continue; }
                     sent++;
                     if (v < 0) { lost++; prev = float.NaN; continue; }
                     vals.Add(v);
@@ -245,7 +253,7 @@ namespace DropScope.Core
                     prev = v;
                 }
                 vals.Sort();
-                var ts = new TargetStats { Target = s.Targets[k], Sent = sent, Lost = lost };
+                var ts = new TargetStats { Target = s.Targets[k], Sent = sent, Lost = lost, SilentTicks = quiet, SilentAtEnd = silent[k] != null && N > 0 && silent[k][N - 1] };
                 if (vals.Count > 0)
                 {
                     ts.MedianMs = Pct(vals, 0.5); ts.P95Ms = Pct(vals, 0.95); ts.P99Ms = Pct(vals, 0.99); ts.MaxMs = vals[vals.Count - 1];
@@ -269,6 +277,7 @@ namespace DropScope.Core
                 for (int j = 0; j < N; j++)
                 {
                     float v = s.Rtt[i0 + j][k];
+                    if (silent[k] != null && silent[k][j]) v = float.NaN;
                     if (float.IsNaN(v)) { st[k][j] = StNone; ex[k][j] = float.NaN; }
                     else if (v < 0) { st[k][j] = StLoss; ex[k][j] = float.PositiveInfinity; }
                     else
@@ -286,6 +295,10 @@ namespace DropScope.Core
             for (int k = 0; k < K; k++)
             {
                 var ts = r.Stats[k];
+                if (ts.SilentTicks > 0)
+                    r.Notes.Add(s.Targets[k].Label + " (" + s.Targets[k].Address + ") stopped answering pings for " + TimeUtil.Duration(ts.SilentTicks * interval) +
+                                (ts.SilentAtEnd ? " (and still isn't)" : "") + " while everything past it kept working. That isn't an outage: the device ignores pings, or its address changed. Those stretches are left out of the diagnosis.");
+                if (ts.SilentTicks > 0 && ts.Sent < 60 && s.Targets[k].Role != TargetRole.Loopback) { unresponsive[k] = true; continue; }
                 if (ts.Sent >= 60 && ts.LossPct >= 80 && s.Targets[k].Role != TargetRole.Loopback)
                 {
                     unresponsive[k] = true;
@@ -451,7 +464,7 @@ namespace DropScope.Core
 
             foreach (var m in markers)
             {
-                if (Fixes.IsChangeMarker(m)) continue;
+                if (Fixes.IsChangeMarker(m) || Fixes.IsInfoMarker(m)) continue;
                 if (m.TimeMs < r.FromMs - 60000 || m.TimeMs > r.ToMs + 60000) continue;
                 r.MarkersTotal++;
                 bool hit = false;
@@ -881,6 +894,68 @@ namespace DropScope.Core
                 }
                 if (r.BaselineLinkMbps < maxSp) r.BaselineLinkMbps = maxSp;
             }
+        }
+
+        /// <summary>Ticks in a row a hop must stay quiet (while hops past it answer) before it counts as "not answering" rather than lost.</summary>
+        public const int SilentMinTicks = 30;
+
+        /// <summary>Order along the path from the PC outwards; -1 for targets that aren't on it.</summary>
+        public static int HopRank(TargetRole r)
+        {
+            switch (r)
+            {
+                case TargetRole.Loopback: return 0;
+                case TargetRole.MeshNode: return 1;
+                case TargetRole.Gateway: return 2;
+                case TargetRole.IspHop: return 3;
+                case TargetRole.Internet: return 4;
+                default: return -1;
+            }
+        }
+
+        /// <summary>
+        /// For each target, which ticks of [i0, i1) fall in a long stretch where that inner hop (node, router, ISP hop) didn't
+        /// answer while hops further out did. Traffic got through the device, so it was ignoring pings, or something else now
+        /// has its address: not an outage. Null for a target with no such stretch.
+        /// </summary>
+        public static bool[][] SilentMask(SessionData s, int i0, int i1)
+        {
+            int K = s.Targets.Count;
+            var res = new bool[K][];
+            var rank = s.Targets.Select(t => HopRank(t.Role)).ToArray();
+            for (int k = 0; k < K; k++)
+            {
+                if (rank[k] < 1 || rank[k] > 3) continue;
+                int run0 = -1, n = 0, beyond = 0;
+                for (int i = i0; i <= i1; i++)
+                {
+                    float v;
+                    if (i < i1)
+                    {
+                        var row = s.Rtt[i];
+                        if (k >= row.Length) continue;
+                        v = row[k];
+                        if (float.IsNaN(v)) continue;
+                    }
+                    else v = 0; // closes a stretch that runs to the end
+                    if (v < 0)
+                    {
+                        if (run0 < 0) { run0 = i; n = 0; beyond = 0; }
+                        n++;
+                        var row = s.Rtt[i];
+                        for (int q = 0; q < K && q < row.Length; q++)
+                            if (rank[q] > rank[k] && !float.IsNaN(row[q]) && row[q] >= 0) { beyond++; break; }
+                        continue;
+                    }
+                    if (run0 >= 0 && n >= SilentMinTicks && beyond * 2 >= n)
+                    {
+                        if (res[k] == null) res[k] = new bool[Math.Max(0, i1 - i0)];
+                        for (int q = run0; q < i; q++) res[k][q - i0] = true;
+                    }
+                    run0 = -1;
+                }
+            }
+            return res;
         }
 
         private static void ComputeStatsOnly(SessionData s, AnalysisResult r, int i0, int i1)

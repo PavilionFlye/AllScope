@@ -75,6 +75,10 @@ namespace DropScope.UI
         private NicInfo _fxNic; private string _fxDns = "";
         private readonly System.Windows.Forms.Timer _ui = new System.Windows.Forms.Timer();
         private ContextMenuStrip _more;
+        private readonly QuietBanner _banner = new QuietBanner();
+        private volatile bool _quietDirty;
+        private readonly HashSet<string> _bannerHidden = new HashSet<string>();
+        private string _movedNote; private DateTime _movedAt;
 
         private sealed class FixItem { public FixDef Fix; public bool Recommended; }
 
@@ -313,7 +317,11 @@ namespace DropScope.UI
                 Text = "Wheel = zoom · drag = zoom to selection · Shift+wheel / Ctrl+drag = pan · double-click = zoom out · click a colored band = incident details · right-click = diagnose this range"
             };
             var gap = new Panel { Dock = DockStyle.Bottom, Height = LS.Theme.S(6), BackColor = LS.Theme.Panel };
+            _banner.Dock = DockStyle.Top; _banner.Visible = false;
+            _banner.FindClicked += () => FindQuietHopAgain();
+            _banner.HideClicked += () => { if (_banner.Key != null) _bannerHidden.Add(_banner.Key); _movedNote = null; UpdateBanner(); };
             p.Controls.Add(_graph);
+            p.Controls.Add(_banner);
             p.Controls.Add(_scroll);
             p.Controls.Add(hint);
             p.Controls.Add(gap);
@@ -612,6 +620,9 @@ namespace DropScope.UI
             {
                 var mon = new ProbeMonitor(_cfg, _cfg.AdapterId);
                 mon.Ticked += () => _newData = true;
+                mon.SilenceChanged += (k, q) => _quietDirty = true;
+                mon.MacLearned += (k, mac) => { try { BeginInvoke((Action)(() => RememberMac(mon, k, mac))); } catch { } };
+                mon.TargetMoved += (k, old, now) => { try { BeginInvoke((Action)(() => HopMoved(mon, k, old, now))); } catch { } };
                 mon.Start(EngineVersion + " (AllScope " + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + ")", resume);
                 _mon = mon;
                 _session = mon.Session;
@@ -921,6 +932,7 @@ namespace DropScope.UI
                 if (_tabs.Selected == 0 && Visible) _graph.OnNewData();
                 if (Visible) SyncScroll();
             }
+            if (_quietDirty || (Monitoring && DateTime.Now.Second % 5 == 0)) { _quietDirty = false; UpdateBanner(); }
             if (Visible && (DateTime.Now - _lastStats).TotalSeconds >= 3) UpdateStats(false);
             UpdateStatusText();
             if (Monitoring && _autoDiag.Checked && !_analysisRunning && (DateTime.Now - _lastAutoAnalysis).TotalSeconds >= 120 && _session != null && _session.TickCount > 120)
@@ -985,6 +997,89 @@ namespace DropScope.UI
             _graph.Invalidate();
         }
 
+        // ================================================================== quiet hops (not answering pings) and moved nodes
+        private TargetInfo CfgTarget(TargetInfo t)
+        {
+            return _cfg.Targets.FirstOrDefault(x => x.Id == t.Id) ?? _cfg.Targets.FirstOrDefault(x => x.Role == t.Role && x.Label == t.Label);
+        }
+
+        private void RememberMac(ProbeMonitor mon, int k, string mac)
+        {
+            if (mon != _mon || k >= mon.Session.Targets.Count) return;
+            var c = CfgTarget(mon.Session.Targets[k]);
+            if (c == null || string.Equals(c.Mac, mac, StringComparison.OrdinalIgnoreCase)) return;
+            c.Mac = mac;
+            try { _cfg.Save(_cfgPath); } catch { }
+        }
+
+        private void HopMoved(ProbeMonitor mon, int k, string old, string now)
+        {
+            if (mon != _mon || k >= mon.Session.Targets.Count) return;
+            var t = mon.Session.Targets[k];
+            var c = CfgTarget(t);
+            if (c != null) { c.Address = now; c.Mac = t.Mac; try { _cfg.Save(_cfgPath); } catch { } }
+            LS.Log.Write("Connection: " + t.Label + " moved from " + old + " to " + now + " (found by hardware address)");
+            _movedNote = t.Label + " had moved: it's at " + now + " now (it was " + old + "). Your mesh system gave it a new address; AllScope found it by its hardware address and pings the new one from here on.";
+            _movedAt = DateTime.Now;
+            UpdateBanner();
+            _graph.Invalidate();
+        }
+
+        private void UpdateBanner()
+        {
+            var mon = _mon;
+            if (_movedNote != null && (DateTime.Now - _movedAt).TotalMinutes < 30)
+            {
+                _banner.Show("Found it at its new address", _movedNote, LS.Theme.Good, null, "moved:" + _movedAt.Ticks, false);
+                return;
+            }
+            _movedNote = null;
+            if (mon == null || !mon.Running) { _banner.Visible = false; return; }
+            var s = mon.Session;
+            for (int k = 0; k < s.Targets.Count; k++)
+            {
+                if (!mon.IsSilent(k)) continue;
+                var t = s.Targets[k];
+                string key = t.Id + "@" + t.Address;
+                if (_bannerHidden.Contains(key)) continue;
+                string since = TimeUtil.Duration(Math.Max(1, (TimeUtil.NowMs() - mon.SilentSinceMs(k)) / 1000.0));
+                string why = mon.QuietWhy(k);
+                string role = Theme.RoleName(t.Role).ToLowerInvariant();
+                string body = "It hasn't answered a ping for " + since + ", but everything past it (your router and the internet) answers fine, so traffic is getting through: this isn't an outage, and it's left out of the diagnosis. " +
+                              "Usually the device's address changed (mesh systems hand out new ones) or it stopped answering pings." +
+                              (why != null ? "  Checked: " + why + "." : string.IsNullOrEmpty(t.Mac) ? "" : "  Looking for it by its hardware address…");
+                _banner.Show(t.Label + " (" + t.Address + ") isn't answering pings", body, LS.Theme.Warn, "Find it again", key, true);
+                return;
+            }
+            _banner.Visible = false;
+        }
+
+        private void FindQuietHopAgain()
+        {
+            var mon = _mon;
+            if (mon == null || !mon.Running) return;
+            int k = Enumerable.Range(0, mon.Session.Targets.Count).FirstOrDefault(i => mon.IsSilent(i));
+            if (!mon.IsSilent(k)) return;
+            var ad = NetDiscovery.Adapters().FirstOrDefault(a => a.Id == _cfg.AdapterId) ?? NetDiscovery.Adapters().FirstOrDefault();
+            if (ad == null) return;
+            using (var f = new NodeFinderForm(ad))
+            {
+                if (f.ShowDialog(this) != DialogResult.OK || string.IsNullOrEmpty(f.SelectedIp)) return;
+                System.Net.IPAddress ip;
+                if (!System.Net.IPAddress.TryParse(f.SelectedIp, out ip)) return;
+                var t = mon.Session.Targets[k];
+                string old = t.Address;
+                if (old == f.SelectedIp) return;
+                t.Mac = NativeMethods.ArpTable().Where(e => e.Address.Equals(ip)).Select(e => e.Mac).FirstOrDefault() ?? "";
+                mon.Retarget(k, ip, "You pointed " + t.Label + " at " + f.SelectedIp + " (was " + old + ")");
+                var c = CfgTarget(t);
+                if (c != null) { c.Address = f.SelectedIp; c.Mac = t.Mac; try { _cfg.Save(_cfgPath); } catch { } }
+                UpdateBanner();
+                UpdateStats(true);
+                _graph.Invalidate();
+            }
+        }
+
         private void UpdateStats(bool force)
         {
             _lastStats = DateTime.Now;
@@ -994,8 +1089,10 @@ namespace DropScope.UI
             long a = _graph.ViewStart, b = _graph.ViewEnd;
             int ia = Math.Max(0, s.TickAtOrBefore(a)), ib = s.TickAtOrBefore(b);
             int K = s.Targets.Count;
-            var hist = new int[K][]; var lost = new int[K]; var sent = new int[K]; var worst = new float[K];
+            var hist = new int[K][]; var lost = new int[K]; var sent = new int[K]; var worst = new float[K]; var quiet = new int[K];
             for (int k = 0; k < K; k++) hist[k] = new int[2002];
+            int qa = Math.Max(0, ia - 3600);
+            var silent = ib >= 0 ? Analyzer.SilentMask(s, qa, ib + 1) : new bool[K][];
             for (int i = ia; i <= ib && i >= 0; i++)
             {
                 var row = s.Rtt[i];
@@ -1003,6 +1100,7 @@ namespace DropScope.UI
                 {
                     float v = row[k];
                     if (float.IsNaN(v)) continue;
+                    if (silent[k] != null && silent[k][i - qa]) { quiet[k]++; continue; }
                     sent[k]++;
                     if (v < 0) { lost[k]++; continue; }
                     hist[k][Math.Min(2001, (int)v)]++;
@@ -1033,15 +1131,20 @@ namespace DropScope.UI
                 var t = s.Targets[k];
                 var row = _stats.Rows[k];
                 row.Cells[0].Value = t.Label; row.Cells[1].Value = Theme.RoleName(t.Role); row.Cells[2].Value = t.Address;
-                row.Cells[3].Value = last == null || k >= last.Length || float.IsNaN(last[k]) ? "—" : last[k] < 0 ? "LOST" : last[k].ToString("0", IC) + " ms";
+                bool quietNow = ib >= 0 && silent[k] != null && silent[k][ib - qa];
+                row.Cells[3].Value = last == null || k >= last.Length || float.IsNaN(last[k]) ? "—" : quietNow ? "no reply" : last[k] < 0 ? "LOST" : last[k].ToString("0", IC) + " ms";
+                row.Cells[3].Style.ForeColor = quietNow ? LS.Theme.TextDim : last != null && k < last.Length && last[k] < 0 ? Theme.Bad : Theme.Text;
                 row.Cells[4].Value = pct(0.5); row.Cells[5].Value = pct(0.95); row.Cells[6].Value = tot > 0 ? worst[k].ToString("0", IC) + " ms" : "—";
                 double lp = sent[k] > 0 ? 100.0 * lost[k] / sent[k] : 0;
-                row.Cells[7].Value = lp.ToString(lp == 0 ? "0" : "0.00", IC);
-                row.Cells[7].Style.ForeColor = lp >= 1 ? Theme.Bad : lp > 0 ? Theme.Warn : Theme.Text;
+                row.Cells[7].Value = sent[k] == 0 && quiet[k] > 0 ? "not answering" : lp.ToString(lp == 0 ? "0" : "0.00", IC);
+                row.Cells[7].Style.ForeColor = sent[k] == 0 && quiet[k] > 0 ? LS.Theme.TextDim : lp >= 1 ? Theme.Bad : lp > 0 ? Theme.Warn : Theme.Text;
                 var st = _result?.Stats.FirstOrDefault(x => x.Target.Id == t.Id);
                 row.Cells[8].Value = st != null ? st.Spikes.ToString(IC) : "";
                 string lk = LayerKeyFor(t.Role);
-                row.Cells[9].Value = lk != null && badSec.ContainsKey(lk) ? "started here: " + TimeUtil.Duration(badSec[lk]) : "";
+                string started = lk != null && badSec.ContainsKey(lk) ? "started here: " + TimeUtil.Duration(badSec[lk]) : "";
+                if (quiet[k] > 0) started = (started.Length > 0 ? started + " · " : "") + "ignored pings " + TimeUtil.Duration(quiet[k] * s.IntervalMs / 1000.0) + " (path past it fine)";
+                row.Cells[9].Value = started;
+                row.Cells[9].Style.ForeColor = quiet[k] > 0 && started.StartsWith("ignored") ? LS.Theme.TextDim : Theme.Text;
                 row.Cells[0].Style.ForeColor = Theme.Role(t.Role) == Color.FromArgb(75, 85, 99) ? Theme.Muted : LS.Theme.Mix(Theme.Role(t.Role), LS.Theme.IsLight ? Color.Black : Color.White, 0.25f);
             }
         }
@@ -1074,6 +1177,14 @@ namespace DropScope.UI
         {
             var ep = _result?.Incidents.OrderByDescending(x => x.Weight).FirstOrDefault();
             if (ep != null) JumpTo(ep);
+        }
+
+        /// <summary>Screenshot hook: shows the quiet-hop banner as it would look live.</summary>
+        public void DemoQuietBanner()
+        {
+            _banner.Show("Mesh node (office) (192.168.4.23) isn't answering pings",
+                "It hasn't answered a ping for 9 h 36 min, but everything past it (your router and the internet) answers fine, so traffic is getting through: this isn't an outage, and it's left out of the diagnosis. Usually the device's address changed (mesh systems hand out new ones) or it stopped answering pings.  Checked: not found on your network right now.",
+                LS.Theme.Warn, "Find it again", "demo", true);
         }
 
         public Episode TopIncident { get { return _result?.Incidents.OrderByDescending(x => x.Weight).FirstOrDefault(); } }

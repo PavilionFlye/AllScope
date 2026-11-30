@@ -15,7 +15,12 @@ namespace AllScope
 
         void ShowSettings(int section = 0)
         {
-            using (var f = new SettingsForm(SettingsModel(), section)) f.ShowDialog(this);
+            using (var f = new SettingsForm(SettingsModel(), section))
+            {
+                string q = _demo ? Program.Arg("--settings-search") : null;
+                if (!string.IsNullOrEmpty(q)) f.Shown += (s, e) => f.Search(q);
+                f.ShowDialog(this);
+            }
         }
 
         /// <summary>The window to put a dialog over: Settings when it's open, else the main window.</summary>
@@ -57,6 +62,13 @@ namespace AllScope
             list.Add(general);
 
             var map = new SettingSection { Name = "Live Network Map" };
+            var active = new SettingRow
+            {
+                Title = "\"Active only\" looks back",
+                Desc = "With Active only on (the button above the map and globe), a server shows while it has moved data within this long. Short is good for watching what's happening this second; longer keeps bursty apps from flickering in and out. You can also right-click the button to change it.",
+            };
+            foreach (int sec in ActiveChoices) { int ss = sec; active.Choice(ActiveLabel(sec), () => _settings.ActiveSeconds == ss, () => SetActiveSeconds(ss)); }
+            map.Rows.Add(active);
             map.Rows.Add(new SettingRow
             {
                 Title = "Show incoming data on the radar",

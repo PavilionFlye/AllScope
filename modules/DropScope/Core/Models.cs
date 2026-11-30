@@ -71,6 +71,8 @@ namespace DropScope.Core
         public string Address = "";
         public TargetRole Role;
         public bool Enabled = true;
+        /// <summary>Hardware (MAC) address, learned from the neighbor table when the device answers. Lets AllScope find it again if its IP changes.</summary>
+        public string Mac = "";
 
         public TargetInfo() { }
         public TargetInfo(string id, TargetRole role, string label, string address)

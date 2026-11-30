@@ -58,6 +58,7 @@ namespace AllScope
             bool side = t == TabStrip.LiveMap || t == TabStrip.Suggestions;   // the apps list belongs to the network tabs
             _appsCard.Visible = side && !_fullScreen;
             _sLeft.Visible = side && !_fullScreen;
+            ApplySimple(t);
             ResumeLayout(true);
             if (t == TabStrip.Suggestions) { BuildSuggestions(); RefreshSuggestionsView(); }
             else if (t == TabStrip.Home) RefreshHome();
@@ -138,7 +139,7 @@ namespace AllScope
         void ShowServer(string groupKey)
         {
             if (string.IsNullOrEmpty(groupKey) || groupKey == "__more") return;
-            if (_tabs.Selected != 0) _tabs.Selected = 0;
+            ShowDetail(TabStrip.LiveMap);
             _keepServerFilter = true;
             try
             {
@@ -157,7 +158,7 @@ namespace AllScope
 
         void ShowOnMap(string appKey)
         {
-            if (_tabs.Selected != 0) _tabs.Selected = 0;
+            ShowDetail(TabStrip.LiveMap);
             if (!_snap.ByKey.ContainsKey(appKey)) SetAppFilter(2, 2);
             int i = _appList.Apps.FindIndex(a => a.App.Key == appKey);
             if (i >= 0) _appList.SelectedIndex = i + 1;
@@ -182,6 +183,7 @@ namespace AllScope
                         return c != 0 ? c : b.SortBytes.CompareTo(a.SortBytes);
                     });
                 }
+                TrackEarlier();
                 int actionable = _suggestions.Count(s => s.Sev == Severity.High || s.Sev == Severity.Medium || s.Sev == Severity.Low);
                 _tabs.Badge = actionable;
                 _tabs.BadgeColor = _suggestions.Any(s => s.Sev == Severity.High) ? Theme.Bad : _suggestions.Any(s => s.Sev == Severity.Medium) ? Theme.Warn : Suggestion.ColorOf(Severity.Low);
@@ -192,10 +194,146 @@ namespace AllScope
             catch (Exception ex) { Log.Write("Suggestions: " + ex); }
         }
 
+        // ------------------------------------------------------------------ "Earlier": episodic suggestions that have stopped
+
+        EarlierLog _earlierLog;
+        DateTime _earlierSaved;
+        EarlierLog _earlier
+        {
+            get
+            {
+                if (_earlierLog == null)
+                {
+                    _earlierLog = new EarlierLog();
+                    if (_demo)
+                    {
+                        _earlierLog.FilePath = System.IO.Path.Combine(AppPaths.DataDir, "earlier-demo.txt");
+                        try { System.IO.File.Delete(_earlierLog.FilePath); } catch { }
+                        if (Program.Arg("--earlier") != null) DemoEarlier(_earlierLog);
+                    }
+                }
+                return _earlierLog;
+            }
+        }
+
+        /// <summary>Screenshot hook: a Slack upload spike that stopped an hour ago.</summary>
+        static void DemoEarlier(EarlierLog log)
+        {
+            var t0 = DateTime.Now.AddMinutes(-95);
+            log.Now = () => t0;
+            var s = new Suggestion
+            {
+                Key = "volume|demo-slack", Title = "Slack is uploading 4.6× more than usual", Reason = "Mostly cloud storage and hosting: Amazon Web Services, Slack",
+                Stat = "4.6× usual", BlockGroup = "aws", BlockCompany = "Amazon Web Services",
+            };
+            log.Seen(s, "demo-slack", "Slack", "files.slack.com  (Slack)  ↑ 182 MB\nslack-edge.com  (Slack)  ↑ 9.4 MB\nec2-3-91-12-4.compute-1.amazonaws.com  (Amazon Web Services)  ↑ 2.1 MB", "Zoom ↑ 31 MB, Chrome ↑ 2.2 MB");
+            log.Now = () => t0.AddMinutes(27);
+            log.Seen(s, "demo-slack", "Slack", null, null);
+            log.CloseAllExcept(new string[0]);
+            log.Now = () => DateTime.Now;
+        }
+
+        static string EarlierKey(EarlierEvent e) { return "earlier|" + e.Key + "|" + e.Start.Ticks; }
+
+        /// <summary>Which other apps were busy uploading over the last 15 minutes ("Zoom ↑ 30 MB, Chrome ↑ 2 MB").</summary>
+        string OthersBusy(string exceptKey)
+        {
+            var busy = new List<KeyValuePair<string, long>>();
+            foreach (var kv in _activity)
+            {
+                if (kv.Key == exceptKey) continue;
+                long sent = kv.Value.SentLastMinutes(15);
+                if (sent < 100 * 1024) continue;
+                AppView av;
+                string name = _fullSnap.ByKey.TryGetValue(kv.Key, out av) ? av.App.Name : null;
+                if (name == null || (av.App.Kind == AppKind.System)) continue;
+                busy.Add(new KeyValuePair<string, long>(name, sent));
+            }
+            return string.Join(", ", busy.OrderByDescending(b => b.Value).Take(4).Select(b => b.Key + " ↑ " + Theme.Bytes(b.Value)));
+        }
+
+        /// <summary>
+        /// Episodic suggestions (data spikes, big uploads) stay in the list only while they're happening. When they stop they
+        /// move to "Earlier" with when, how much, where to and what else was busy, so you can still decide about them.
+        /// </summary>
+        void TrackEarlier()
+        {
+            var ongoing = new HashSet<string>();
+            foreach (var s in _suggestions.Where(x => x.Episodic).ToList())
+            {
+                string appKey = s.App != null ? s.App.App.Key : null, appName = s.App != null ? s.App.App.Name : s.Subject;
+                string servers = string.Join("\n", s.Servers.Take(4).Select(d => d.Display + "  (" + d.Class.Company + ")  ↑ " + Theme.Bytes(d.Sent)));
+                var before = _earlier.Before(s.Key);
+                if (s.Ongoing)
+                {
+                    ongoing.Add(s.Key);
+                    _earlier.Seen(s, appKey, appName, servers, OthersBusy(appKey));
+                    var past = before.Where(e => (DateTime.Now - e.LastActive).TotalMinutes > EarlierLog.JoinMinutes).ToList();
+                    if (past.Count > 0) s.NormalText = (s.NormalText ?? "") + "\n\nThis happened before too: " + string.Join("; ", past.Take(3).Select(EarlierLog.When)) + ".";
+                }
+                else if (before.Count == 0 && !_earlier.Items.Any(e => e.Key == s.Key))
+                {
+                    // it happened earlier this session, before AllScope was watching for it (or before a restart): record it once
+                    var e = _earlier.Seen(s, appKey, appName, servers, "");
+                    e.Start = DateTime.MinValue;
+                }
+            }
+            _earlier.CloseAllExcept(ongoing);
+            _suggestions.RemoveAll(x => x.Episodic && !x.Ongoing);
+            foreach (var e in _earlier.Closed().Take(25)) _suggestions.Add(EarlierSuggestion(e));
+            if ((DateTime.Now - _earlierSaved).TotalSeconds > 30) { _earlierSaved = DateTime.Now; _earlier.Save(); }
+        }
+
+        Suggestion EarlierSuggestion(EarlierEvent e)
+        {
+            AppView av = null;
+            if (!string.IsNullOrEmpty(e.AppKey)) _fullSnap.ByKey.TryGetValue(e.AppKey, out av);
+            string when = e.Start == DateTime.MinValue ? "Earlier this session (before " + e.LastActive.ToString("h:mm tt") + ")" : EarlierLog.When(e);
+            var sb = new System.Text.StringBuilder();
+            sb.Append("When: ").Append(when).Append('\n');
+            if (!string.IsNullOrEmpty(e.Stat)) sb.Append("How much: ").Append(e.Stat).Append(string.IsNullOrEmpty(e.Reason) ? "" : "  ·  " + e.Reason).Append('\n');
+            if (!string.IsNullOrEmpty(e.Servers)) sb.Append("Where it went:\n   ").Append(e.Servers.Replace("\n", "\n   ")).Append('\n');
+            sb.Append("Other apps busy then: ").Append(string.IsNullOrEmpty(e.Others) ? "none that sent much" : e.Others).Append('\n');
+            if (e.Times > 1) sb.Append("This was time number ").Append(e.Times).Append(" for this.\n");
+            sb.Append("\nShould you block it? If you were sending a file, on a call, sharing your screen or updating something then, that explains it and there's nothing to do. " +
+                      "If it keeps happening when you're not doing anything like that, blocking makes sense. AllScope will list it here again if it does.");
+            var s = new Suggestion
+            {
+                Key = EarlierKey(e), Sev = Severity.Earlier, App = av, Subject = e.AppName,
+                Title = EarlierLog.PastTitle(e.Title),
+                Reason = when + (e.Times > 1 ? "  ·  happened " + e.Times + " times" : ""),
+                Stat = Ago(e.LastActive.ToUniversalTime().Ticks),
+                SortBytes = e.LastActive.Ticks,
+                Detail = "This has stopped. It isn't a warning any more, but AllScope kept the details so you can decide about it with the full picture.",
+                NormalTitle = "What was going on then?",
+                NormalText = sb.ToString(),
+            };
+            var app = string.IsNullOrEmpty(e.AppKey) ? null : AppByKey(e.AppKey);
+            if (app != null && !string.IsNullOrEmpty(e.BlockGroup) && _blocks.ForGroup(e.BlockGroup, app.Key) == null)
+            {
+                string gk = e.BlockGroup;
+                s.Actions.Add(new SuggestedAction { Label = "Block " + (string.IsNullOrEmpty(e.BlockCompany) ? "it" : e.BlockCompany) + " for this app", Glyph = "block", Color = Theme.Warn, Run = () => BlockForApp(gk, app) });
+            }
+            if (app != null) { string k = app.Key; s.Actions.Add(new SuggestedAction { Label = "Show on map", Glyph = "dot", Run = () => ShowOnMap(k) }); }
+            return s;
+        }
+
         void RefreshSuggestionsView()
         {
             string key = _appList.SelectedKey;
-            var items = key == null ? _suggestions : _suggestions.Where(s => s.App != null && s.App.App.Key == key).ToList();
+            var all = key == null ? _suggestions : _suggestions.Where(s => s.App != null && s.App.App.Key == key).ToList();
+            bool earlier = _suggestView.Scope.Selected == 1;
+            var items = all.Where(s => (s.Sev == Severity.Earlier) == earlier).ToList();
+            int nEarlier = all.Count(s => s.Sev == Severity.Earlier);
+            _suggestView.Scope.Badges[1] = nEarlier > 0 ? nEarlier.ToString() : null;
+            _suggestView.Scope.BadgeColors[1] = Theme.TextDim;
+            int nNow = all.Count - nEarlier;
+            _suggestView.Scope.Badges[0] = nNow > 0 ? nNow.ToString() : null;
+            _suggestView.Scope.BadgeColors[0] = _tabs.BadgeColor;
+            _suggestView.Scope.Invalidate();
+            _suggestView.List.EmptyText = earlier
+                ? "Nothing here yet.\nWhen something AllScope flags stops (a burst of uploading, a data spike), it moves here with when it happened,\nwhere the data went and what else was busy, so it doesn't stay a warning."
+                : "Nothing to suggest right now.\nStart a game and AllScope will point out anything worth a look:\nwho it sends data to, where connection drops start, and what's eating RAM.";
             _suggestView.List.SetItems(items);
             AppView av = null;
             if (key != null) _fullSnap.ByKey.TryGetValue(key, out av);

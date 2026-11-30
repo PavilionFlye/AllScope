@@ -185,6 +185,8 @@ namespace AllScope
 
             // Dock order: last added is outermost. Header, then the full-width tab strip, then the apps card on the left
             // (only for Live map and Suggestions), then whichever tab is showing.
+            BuildSimpleTabs();
+            Controls.Add(_simple);
             Controls.Add(_livePanel);
             Controls.Add(_suggestView);
             Controls.Add(_homeView);
@@ -197,6 +199,7 @@ namespace AllScope
             Controls.Add(_audioView);
             Controls.Add(_sLeft);
             Controls.Add(_appsCard);
+            Controls.Add(_detailStrip);
             Controls.Add(_tabs);
             Controls.Add(_header);
             ResumeLayout(true);
@@ -213,8 +216,17 @@ namespace AllScope
             };
             _tabs.SelectedChanged += (s, e) => SwitchTab();
             _suggestView.List.SelectionChanged += (s, e) => UpdateSuggestionDetail();
+            _suggestView.Scope.SelectedChanged += (s, e) => RefreshSuggestionsView();
             _suggestView.Detail.HideRequested += sug =>
             {
+                if (sug.Sev == Severity.Earlier)
+                {
+                    var ev = _earlier.Items.FirstOrDefault(x => EarlierKey(x) == sug.Key);
+                    if (ev != null) { _earlier.Forget(ev); _earlier.Save(); }
+                    BuildSuggestions();
+                    RefreshSuggestionsView();
+                    return;
+                }
                 _settings.Dismissed.Add(sug.Key);
                 _settings.DismissedTitles[sug.Key] = (sug.Area != null ? sug.Area + ": " : "") + sug.Title;
                 _settings.Save();
@@ -254,7 +266,7 @@ namespace AllScope
 
             _tabs.Order = _settings.TabOrder;
             _tabs.OrderChanged += (s, e) => { _settings.TabOrder = _tabs.Order; _settings.Save(); };
-            _header.StatClicked += t => { if (t == AttemptsStat) ShowAttempts(); else if (t == TrackersStat) ShowTrackers(); else ShowTab(t); };
+            _header.StatClicked += t => { if (t == AttemptsStat) ShowAttempts(); else if (t == TrackersStat) ShowTrackers(); else if (t == DownloadStat) { ShowDetail(TabStrip.Connection); _connView.ShowExtraPage(); } else ShowTab(t); };
             _appsCard.ActionClicked += (s, e) => ShowAppFilterMenu();
             _header.Pause.Click += (s, e) => TogglePause();
             _header.Filter.Click += (s, e) => SetAppFilter(_settings.AppKind == 0 ? 2 : 0, _settings.AppState);
@@ -432,6 +444,7 @@ namespace AllScope
                 if (showing) UpdateTabTags(now);
                 SampleUpload(now);
                 if (showing && _homeView.Visible && now - _lastHome >= 1) { _lastHome = now; RefreshHome(); }
+                if (showing && _simple != null && _simple.Visible && now - _lastSimple >= 2) { _lastSimple = now; RefreshSimple(); }
                 if (showing && _blocksView.Visible && now - _lastBlocksView >= 1) { _lastBlocksView = now; RefreshBlocksView(); }
                 if (showing && now - _lastHeatView >= 2)
                 {
@@ -532,7 +545,19 @@ namespace AllScope
         }
 
         /// <summary>How recent "active" is for the map and globe's Active only filter.</summary>
-        const long ActiveWindowTicks = 5 * TimeSpan.TicksPerSecond;
+        long ActiveWindowTicks { get { return Math.Max(1, _settings.ActiveSeconds) * TimeSpan.TicksPerSecond; } }
+
+        /// <summary>The choices for how far back "Active only" looks.</summary>
+        static readonly int[] ActiveChoices = { 5, 15, 30, 60, 300 };
+        static string ActiveLabel(int sec) { return sec < 60 ? sec + " s" : sec % 60 == 0 ? (sec / 60) + " min" : sec + " s"; }
+
+        void SetActiveSeconds(int sec)
+        {
+            _settings.ActiveSeconds = sec;
+            _settings.Save();
+            if (_activeBtn != null) { _activeBtn.Text = "Active only (last " + ActiveLabel(sec) + ")"; _liveBar.Relayout(); _activeBtn.Invalidate(); }
+            RefreshViews();
+        }
 
         void RefreshViews()
         {
@@ -599,7 +624,7 @@ namespace AllScope
             _radar.Live = !_monitor.Paused;
             _radar.Status = _monitor.Paused ? "PAUSED" : "LIVE";
             _radar.EmptyMessage = activeOnly ? "Nothing is moving data right now" : _settings.GamesOnly && snap.HiddenApps > 0 ? "No games talking to the internet yet" : "Waiting for network activity...";
-            _radar.EmptyHint = activeOnly ? "\"Active only\" is on: servers show up here while data is going to or from them (the last " + (ActiveWindowTicks / TimeSpan.TicksPerSecond) + " seconds). Click it again to see every server so far."
+            _radar.EmptyHint = activeOnly ? "\"Active only\" is on: servers show up here while data is going to or from them (the last " + ActiveLabel(_settings.ActiveSeconds) + "). Click it again to see every server so far."
                 : _settings.GamesOnly
                 ? "Start a game and AllScope will map every company it talks to." + (snap.HiddenApps > 0 ? "\n(" + snap.HiddenApps + " other apps are hidden. Switch to \"All apps\" to see them.)" : "")
                 : "Anything on this PC that uses the internet will show up here.";

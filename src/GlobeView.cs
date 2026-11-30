@@ -19,6 +19,8 @@ namespace AllScope
         public bool Trackers;
         public int Apps;
         public List<KeyValuePair<string, long>> Companies = new List<KeyValuePair<string, long>>();
+        /// <summary>The apps whose servers are in this country, busiest first (key, name, bytes).</summary>
+        public List<Tuple<string, string, long>> AppList = new List<Tuple<string, string, long>>();
         public long Bytes { get { return Sent + Recv; } }
     }
 
@@ -202,6 +204,9 @@ namespace AllScope
         public event EventHandler ZoomChanged;
         public event Action<string> HomeChanged;        // the user picked a new home country
         public event Action DownloadRequested;
+        /// <summary>The user picked one of a country's apps from the right-click menu (app key).</summary>
+        public event Action<string> AppPicked;
+        List<GlobePlace> _model = new List<GlobePlace>();
 
         public readonly FlatButton DownloadButton = new FlatButton("Download the country list") { Visible = false };
         public const float MaxZoom = 4f;
@@ -235,6 +240,7 @@ namespace AllScope
         public void SetModel(List<GlobePlace> places, long unknownBytes, double up, double down)
         {
             _up = up; _down = down; _unknown = unknownBytes;
+            _model = places;
             var keep = new HashSet<string>();
             long max = 1;
             foreach (var p in places) if (p.Bytes > max) max = p.Bytes;
@@ -581,6 +587,27 @@ namespace AllScope
         {
             string code = HitTest(at);
             var m = DarkMenus.New();
+            var place = code == null ? null : _model.FirstOrDefault(p => p.Code == code);
+            if (place != null && place.AppList.Count > 0)
+            {
+                var head = DarkMenus.Item("Apps using servers in " + WorldMap.NameOf(code), null);
+                head.Enabled = false;
+                m.Items.Add(head);
+                foreach (var a in place.AppList.Take(12))
+                {
+                    string key = a.Item1;
+                    m.Items.Add(DarkMenus.Item("   " + a.Item2.Replace("&", "&&") + "   ·   " + Theme.Bytes(a.Item3), () => { var h = AppPicked; if (h != null) h(key); }));
+                }
+                if (place.AppList.Count > 12) { var more = DarkMenus.Item("   +" + (place.AppList.Count - 12) + " more", null); more.Enabled = false; m.Items.Add(more); }
+                m.Items.Add(new ToolStripSeparator());
+            }
+            else if (code != null)
+            {
+                var none = DarkMenus.Item("No app's servers are in " + WorldMap.NameOf(code) + (Home == code ? "" : " right now"), null);
+                none.Enabled = false;
+                m.Items.Add(none);
+                m.Items.Add(new ToolStripSeparator());
+            }
             if (code != null && code != Home)
             {
                 string c = code;

@@ -56,6 +56,20 @@ namespace DropScope.Platform
         private long _lastProcSnap;
         private int _roundsSinceMedian;
 
+        // quiet hops: an inner hop that stops answering while hops past it still do (ignoring pings, or its address changed)
+        private int[] _lostRun, _okRun, _rank;
+        private bool[] _silent;
+        private long[] _silentSince, _lastArp, _lastSeek;
+        private string[] _quietWhy;
+        private int _seeking;
+        private long _lastSweep;
+        /// <summary>A hop went quiet (true) or started answering again (false). Raised on the probe thread.</summary>
+        public event Action<int, bool> SilenceChanged;
+        /// <summary>A hop was found at a new address by its hardware address (index, old IP, new IP). Raised on a worker thread.</summary>
+        public event Action<int, string, string> TargetMoved;
+        /// <summary>A hop's hardware address was learned or changed (index, MAC). Raised on a worker thread.</summary>
+        public event Action<int, string> MacLearned;
+
         private sealed class Round
         {
             public long Seq, TimeMs;
@@ -118,7 +132,7 @@ namespace DropScope.Platform
                 Topology = _cfg.Topology.Clone(),
                 Nic = NetDiscovery.ReadNicInfo(ni),
                 SystemDnsServer = NetDiscovery.FirstDnsServer(ni),
-                Targets = _cfg.Targets.Where(t => t.Enabled).Select(t => new TargetInfo(t.Id, t.Role, t.Label, t.Address)).ToList()
+                Targets = _cfg.Targets.Where(t => t.Enabled).Select(t => new TargetInfo(t.Id, t.Role, t.Label, t.Address) { Mac = t.Mac ?? "" }).ToList()
             };
             if (resume == null) s.KnownSoftware = NetDiscovery.DetectKnownSoftware();
             else
@@ -135,6 +149,10 @@ namespace DropScope.Platform
             _dnsSys = IPAddress.TryParse(s.SystemDnsServer, out dns) ? dns : null;
             _recent = s.Targets.Select(_ => new Queue<float>()).ToArray();
             _liveMedian = new float[s.Targets.Count];
+            int K0 = s.Targets.Count;
+            _lostRun = new int[K0]; _okRun = new int[K0]; _silent = new bool[K0]; _silentSince = new long[K0];
+            _lastArp = new long[K0]; _lastSeek = new long[K0]; _quietWhy = new string[K0];
+            _rank = s.Targets.Select(t => Analyzer.HopRank(t.Role)).ToArray();
 
             string root = _cfg.EffectiveDataFolder;
             Folder = resume != null ? resume.FolderPath : Path.Combine(root, SessionIO.NewFolderName(now));
@@ -373,6 +391,7 @@ namespace DropScope.Platform
                     if (q.Count > 120) q.Dequeue();
                 }
             }
+            TrackQuietHops(r);
             if (++_roundsSinceMedian >= 10)
             {
                 _roundsSinceMedian = 0;
@@ -412,6 +431,149 @@ namespace DropScope.Platform
                 }
             }
             else if (TimeUtil.NowMs() - LastProblemMs > 10000) LiveStatus = "OK";
+        }
+
+        // ------------------------------------------------------------------ quiet hops and moved nodes
+        /// <summary>Whether target <paramref name="k"/> has stopped answering pings while the hops past it still work.</summary>
+        public bool IsSilent(int k) { return _silent != null && k >= 0 && k < _silent.Length && _silent[k]; }
+        public long SilentSinceMs(int k) { return IsSilent(k) ? _silentSince[k] : 0; }
+        /// <summary>What AllScope found out about a quiet hop ("searching", "ignores pings", "not found"...), or null.</summary>
+        public string QuietWhy(int k) { return _quietWhy != null && k >= 0 && k < _quietWhy.Length ? _quietWhy[k] : null; }
+
+        private void TrackQuietHops(Round r)
+        {
+            int K = Session.Targets.Count;
+            for (int k = 0; k < K; k++)
+            {
+                if (_rank[k] < 1 || _rank[k] > 3) continue;
+                float v = r.Rtt[k];
+                if (float.IsNaN(v)) continue;
+                if (v >= 0)
+                {
+                    _lostRun[k] = 0;
+                    if (++_okRun[k] >= 3 && _silent[k]) { _silent[k] = false; _quietWhy[k] = null; Raise(k, false); }
+                    // remember its hardware address (cheap; every 10 minutes), so it can be found again if the IP changes
+                    if (!IsMono && r.TimeMs - _lastArp[k] > 600000) { _lastArp[k] = r.TimeMs; int kk = k; Task.Run(() => LearnMac(kk)); }
+                    continue;
+                }
+                _okRun[k] = 0;
+                bool beyond = false;
+                for (int q = 0; q < K; q++) if (_rank[q] > _rank[k] && !float.IsNaN(r.Rtt[q]) && r.Rtt[q] >= 0) { beyond = true; break; }
+                if (!beyond) continue; // everything past it is down too: a real outage, not a quiet hop
+                if (++_lostRun[k] == Analyzer.SilentMinTicks && !_silent[k])
+                {
+                    _silent[k] = true;
+                    _silentSince[k] = r.TimeMs - (Analyzer.SilentMinTicks - 1) * (long)Session.IntervalMs;
+                    _quietWhy[k] = null;
+                    Raise(k, true);
+                }
+                if (_silent[k] && !IsMono && r.TimeMs - _lastSeek[k] > 90000 && Interlocked.CompareExchange(ref _seeking, 1, 0) == 0)
+                {
+                    _lastSeek[k] = r.TimeMs;
+                    int kk = k;
+                    Task.Run(async () => { try { await Seek(kk); } catch { } finally { Interlocked.Exchange(ref _seeking, 0); } });
+                }
+            }
+        }
+
+        private void Raise(int k, bool quiet) { try { SilenceChanged?.Invoke(k, quiet); } catch { } }
+
+        private int IfIndex()
+        {
+            try { var ni = NetDiscovery.FindById(_nicId); return ni?.GetIPProperties().GetIPv4Properties().Index ?? -1; } catch { return -1; }
+        }
+
+        private void LearnMac(int k)
+        {
+            try
+            {
+                var a = _addrs[k];
+                if (a == null) return;
+                var e = NativeMethods.ArpTable().FirstOrDefault(x => x.Address.Equals(a));
+                if (e == null || string.IsNullOrEmpty(e.Mac) || e.Mac == "00-00-00-00-00-00") return;
+                var t = Session.Targets[k];
+                if (string.Equals(t.Mac, e.Mac, StringComparison.OrdinalIgnoreCase)) return;
+                t.Mac = e.Mac;
+                try { MacLearned?.Invoke(k, e.Mac); } catch { }
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// A quiet hop: is it still at its address (it just ignores pings), or has its hardware address turned up somewhere else
+        /// (the mesh system gave it a new IP)? Checks the neighbor table first, then wakes the subnet (at most every 10 minutes).
+        /// </summary>
+        private async Task Seek(int k)
+        {
+            var t = Session.Targets[k];
+            var cur = _addrs[k];
+            string mac = t.Mac ?? "";
+            int ifIdx = IfIndex();
+            Func<List<NativeMethods.ArpEntry>> arp = () => NativeMethods.ArpTable().Where(e => (ifIdx < 0 || e.IfIndex == ifIdx) && NetDiscovery.IsPrivate(e.Address)).ToList();
+            var table = arp();
+            var here = cur == null ? null : table.FirstOrDefault(e => e.Address.Equals(cur));
+            if (mac.Length == 0)
+            {
+                _quietWhy[k] = here != null ? "answers on the network but ignores pings" : "nothing answers at that address any more";
+                return;
+            }
+            if (here != null && string.Equals(here.Mac, mac, StringComparison.OrdinalIgnoreCase)) { _quietWhy[k] = "still there, but ignoring pings"; return; }
+            var moved = table.FirstOrDefault(e => string.Equals(e.Mac, mac, StringComparison.OrdinalIgnoreCase) && (cur == null || !e.Address.Equals(cur)));
+            if (moved == null && TimeUtil.NowMs() - _lastSweep > 600000)
+            {
+                _lastSweep = TimeUtil.NowMs();
+                _quietWhy[k] = "looking for it on your network…";
+                IPAddress local = null;
+                try
+                {
+                    var ni = NetDiscovery.FindById(_nicId);
+                    local = ni?.GetIPProperties().UnicastAddresses.Select(u => u.Address).FirstOrDefault(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+                }
+                catch { }
+                if (local != null)
+                {
+                    var b = local.GetAddressBytes();
+                    var sem = new SemaphoreSlim(32);
+                    var tasks = new List<Task>();
+                    for (int i = 1; i < 255; i++)
+                    {
+                        var ip = new IPAddress(new byte[] { b[0], b[1], b[2], (byte)i });
+                        if (ip.Equals(local)) continue;
+                        await sem.WaitAsync().ConfigureAwait(false);
+                        tasks.Add(Task.Run(async () => { try { using (var p = new Ping()) await p.SendPingAsync(ip, 400).ConfigureAwait(false); } catch { } finally { sem.Release(); } }));
+                    }
+                    await Task.WhenAll(tasks).ConfigureAwait(false);
+                    table = arp();
+                    moved = table.FirstOrDefault(e => string.Equals(e.Mac, mac, StringComparison.OrdinalIgnoreCase) && (cur == null || !e.Address.Equals(cur)));
+                }
+            }
+            if (moved == null)
+            {
+                _quietWhy[k] = here != null ? "another device now has that address, and yours wasn't found" : "not found on your network right now";
+                return;
+            }
+            string old = t.Address;
+            Retarget(k, moved.Address, "AllScope found " + t.Label + " at its new address " + moved.Address + " (was " + old + ")");
+            try { TargetMoved?.Invoke(k, old, moved.Address.ToString()); } catch { }
+        }
+
+        /// <summary>Points target <paramref name="k"/> at a new address from now on (the earlier samples keep their meaning: same device).</summary>
+        public void Retarget(int k, IPAddress addr, string note)
+        {
+            if (addr == null || k < 0 || k >= Session.Targets.Count) return;
+            var t = Session.Targets[k];
+            _addrs[k] = addr;
+            t.Address = addr.ToString();
+            _lostRun[k] = 0; _okRun[k] = 0; _lastArp[k] = 0;
+            if (_silent[k]) { _silent[k] = false; Raise(k, false); }
+            _quietWhy[k] = null;
+            if (!string.IsNullOrEmpty(note))
+            {
+                var m = new Marker { TimeMs = TimeUtil.NowMs(), Note = Fixes.InfoPrefix + note };
+                lock (Session.Sync) Session.Markers.Add(m);
+                try { _writer?.WriteMarker(m); } catch { }
+            }
+            try { SessionIO.WriteIni(Session, Path.Combine(Folder, "session.ini")); } catch { }
         }
 
         private void SnapshotProcs(string reason)
