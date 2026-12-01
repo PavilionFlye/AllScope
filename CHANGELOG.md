@@ -2,6 +2,13 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.15.4] - 2026-12-01
+
+### Fixed
+
+- Basic mode: the simple pages no longer cut off numbers and buttons ("87 MB
+  us…", "Block…") on Windows.
+
 ## [1.15.3] - 2026-12-01
 
 ### Changed

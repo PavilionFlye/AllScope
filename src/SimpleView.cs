@@ -173,6 +173,12 @@ namespace AllScope
                 }
         }
 
+        /// <summary>
+        /// Width the text really takes when drawn into a box (DrawString pads it; the tight typographic measure doesn't,
+        /// which cut "87 MB used" to "87 MB us…" on Windows).
+        /// </summary>
+        static float FullW(Graphics g, string s, Font f) { return g.MeasureString(s ?? "", f).Width + Theme.F(2); }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
@@ -229,8 +235,8 @@ namespace AllScope
                 float rowBase = Theme.F(sec.Rows.Any(r => !string.IsNullOrEmpty(r.Sub)) ? 58 : 44);
                 // rows with only a label (steps, notes) wrap onto more lines when they're long
                 bool anyDot = sec.Rows.Any(r => r.Level > -2 || r.Dot.HasValue);
-                Func<SimpleRow, float> availOf = r => col.Width - Theme.F(anyDot ? 70 : 50) - (string.IsNullOrEmpty(r.Button) ? 0 : Theme.W(g, r.Button, Theme.UiSmallBold) + Theme.F(40))
-                                  - (string.IsNullOrEmpty(r.Value) ? 0 : Math.Min(Theme.W(g, r.Value, Theme.UiBold) + Theme.F(18), col.Width * 0.4f));
+                Func<SimpleRow, float> availOf = r => col.Width - Theme.F(anyDot ? 70 : 50) - (string.IsNullOrEmpty(r.Button) ? 0 : FullW(g, r.Button, Theme.UiSmallBold) + Theme.F(40))
+                                  - (string.IsNullOrEmpty(r.Value) ? 0 : Math.Min(FullW(g, r.Value, Theme.UiBold) + Theme.F(18), col.Width * 0.4f));
                 var heights = sec.Rows.Select(r =>
                 {
                     float avail = Math.Max(40, availOf(r));
@@ -260,7 +266,7 @@ namespace AllScope
                     float right = rr.Right - Theme.F(16);
                     if (!string.IsNullOrEmpty(r.Button))
                     {
-                        float bw = Theme.W(g, r.Button, Theme.UiSmallBold) + Theme.F(26);
+                        float bw = FullW(g, r.Button, Theme.UiSmallBold) + Theme.F(26);
                         var br = new RectangleF(right - bw, rr.Y + (string.IsNullOrEmpty(r.Sub) ? (rowH0 - Theme.F(30)) / 2 : Theme.F(10)), bw, Theme.F(30));
                         bool hov = br.Contains(_hover);
                         Theme.FillRound(g, Theme.Mix(hov ? Theme.PanelAlt : Theme.PanelHover, r.ButtonColor, 0.16f), br, Theme.F(6));
@@ -272,7 +278,7 @@ namespace AllScope
                     float valW = 0;
                     if (!string.IsNullOrEmpty(r.Value))
                     {
-                        valW = Math.Min(Theme.W(g, r.Value, Theme.UiBold) + Theme.F(4), col.Width * 0.4f);
+                        valW = Math.Min(FullW(g, r.Value, Theme.UiBold) + Theme.F(4), col.Width * 0.4f);
                         g.DrawString(r.Value, Theme.UiBold, Theme.Brush(r.Level >= 1 ? LevelColor(r.Level) : Theme.Text), new RectangleF(right - valW, rr.Y, valW, string.IsNullOrEmpty(r.Sub) ? rowH0 : Theme.F(40)), Theme.RightMid);
                         right -= valW + Theme.F(14);
                     }

@@ -1,4 +1,4 @@
-AllScope 1.15.3 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.15.4 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
