@@ -395,7 +395,6 @@ namespace AllScope
             // title row: what this page is, Basic | Advanced, how to arrange it, Customize
             g.DrawString("Home", Theme.UiBold, Theme.Brush(Theme.Text), new RectangleF(Theme.F(2), 0, Theme.F(80), Theme.F(28)), Theme.LeftMid);
             float hx = Theme.F(2) + Theme.W(g, "Home", Theme.UiBold) + Theme.F(14);
-            hx = DrawModeSwitch(g, hx) + Theme.F(14);
             if (BasicMode)
             {
                 _top = Theme.F(36);

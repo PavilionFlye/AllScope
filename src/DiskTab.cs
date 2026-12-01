@@ -165,8 +165,7 @@ namespace AllScope
             _settings.Save();
             _diskView.Drives.Selected = string.IsNullOrEmpty(key) ? null : key;
             _diskView.Drives.Invalidate();
-            bool covered = _disk != null && (_disk.Scope == null || (!string.IsNullOrEmpty(key) && _disk.Covers(key)));
-            if (_diskCts == null && (_disk != null || _diskView.Visible) && !covered) { StartDiskScan(); return; }
+            // just remembers the choice; the next Scan uses it (scanning is always the user's call)
             RefreshDiskView();
         }
 
@@ -268,6 +267,8 @@ namespace AllScope
             long minBytes = (long)_settings.DiskMinMB << 20;
             string drv = view.Drives.Selected;
             Func<SpaceItem, bool> match = i => view.Search.Matches(i.Name, i.Path, i.Source, i.Publisher, i.Note) && (drv == null || string.Equals(i.Drive, drv, StringComparison.OrdinalIgnoreCase));
+            if (_diskCts == null && !string.IsNullOrEmpty(_settings.DiskDrive) && !_disk.Covers(_settings.DiskDrive))
+                items.Add(ChangeItem.Note("The last scan didn't look at " + _settings.DiskDrive + ". Press Scan to scan it.", 0));
 
             // ---- other Windows installs
             var os = _disk.Items.Where(i => i.Kind == "os" && match(i)).ToList();

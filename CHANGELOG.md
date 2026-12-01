@@ -2,6 +2,21 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.15.1] - 2026-11-30
+
+### Changed
+
+- **Basic | Advanced on every tab.** The switch now sits in the top bar, next to
+  Options, instead of only on Home.
+- **The top bar holds still.** Each number keeps its own width, so DOWNLOAD going
+  from 98 KB/s to 1.2 MB/s no longer pushes the others around.
+- **Arrange the top bar.** Drag a number sideways to move it; right-click to hide
+  one, bring hidden ones back, or reset. Remembered. When the window is narrow,
+  the ones furthest right give way first.
+- **Disk space: picking a drive doesn't start a scan.** The drive button just
+  chooses what the next Scan covers (and what's shown); press Scan when you're
+  ready. If the last scan didn't include that drive, it says so.
+
 ## [1.15.0] - 2026-11-30
 
 ### New

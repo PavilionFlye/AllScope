@@ -30,6 +30,8 @@ namespace AllScope
             _tabs.SetHidden(basic ? BasicHiddenTabs : new int[0]);
             if (_tabs.Hidden.Contains(_tabs.Selected)) _tabs.Selected = TabStrip.Home;
             _homeView.BasicMode = basic;
+            _header.BasicMode = basic;
+            _header.ResetWidths();
             _detailTabs.Clear();
             SwitchTab();
             RefreshHome();

@@ -73,6 +73,8 @@ namespace AllScope
             Scenes.Current = string.IsNullOrEmpty(Scene) ? "None" : Scene;
             Scenes.Opacity = Math.Max(40, Math.Min(100, CardOpacity));
             Theme.TextScale = Palette.TextScaleOf(TextSize);
+            // screenshot hook: render everything N times bigger (crisp marketing shots); never saved
+            { float rs; if (Program.Arg("--render-scale") != null && float.TryParse(Program.Arg("--render-scale"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out rs) && rs > 0.5f && rs <= 4) Theme.TextScale *= rs; }
             Theme.BoldText = BoldText;
             Theme.ReducedMotion = ReducedMotion;
             Theme.ApplyPalette(Palette.Find(ThemeName), Accent);
@@ -103,6 +105,8 @@ namespace AllScope
         /// <summary>Live Network Map shown as a list instead of the radar.</summary>
         public bool LiveList;
         public bool ActiveOnly;
+        /// <summary>Top bar numbers: the user's order and the hidden ones (labels, separated by |).</summary>
+        public string HeaderOrder = "", HeaderHidden = "";
         /// <summary>"Active only": how far back counts as active, in seconds.</summary>
         public int ActiveSeconds = 5;
         public bool BasicMode;    // Basic: plain Home, fewer tabs and numbers; Advanced: everything   // map and globe: only servers that moved data in the last few seconds
@@ -180,6 +184,8 @@ namespace AllScope
                             break;
                         case "LiveList": s.LiveList = v == "1"; break;
                         case "ActiveOnly": s.ActiveOnly = v == "1"; break;
+                        case "HeaderOrder": s.HeaderOrder = v ?? ""; break;
+                        case "HeaderHidden": s.HeaderHidden = v ?? ""; break;
                         case "ActiveSeconds": { int n; if (int.TryParse(v, out n) && n >= 1 && n <= 3600) s.ActiveSeconds = n; } break;
                         case "BasicMode": s.BasicMode = v == "1"; break;
                         case "Theme": if (v.Length > 0) s.ThemeName = v; break;
@@ -272,6 +278,8 @@ namespace AllScope
                 if (TabOrder != null) sb.AppendLine("TabOrder=" + string.Join(",", TabOrder));
                 sb.AppendLine("LiveList=" + (LiveList ? "1" : "0"));
                 sb.AppendLine("ActiveOnly=" + (ActiveOnly ? "1" : "0"));
+                sb.AppendLine("HeaderOrder=" + HeaderOrder);
+                sb.AppendLine("HeaderHidden=" + HeaderHidden);
                 sb.AppendLine("ActiveSeconds=" + ActiveSeconds);
                 sb.AppendLine("BasicMode=" + (BasicMode ? "1" : "0"));
                 sb.AppendLine("Theme=" + ThemeName);

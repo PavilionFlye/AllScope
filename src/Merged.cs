@@ -65,6 +65,15 @@ namespace AllScope
             _homeView.CardLayout = _settings.HomeLayout;
             _homeView.LayoutChanged += () => { _settings.HomeLayout = _homeView.CardLayout; _settings.Save(); };
             _homeView.ModeChanged += SetBasicMode;
+            _header.ModeChanged += SetBasicMode;
+            _header.Order = (_settings.HeaderOrder ?? "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+            _header.Hidden = new HashSet<string>((_settings.HeaderHidden ?? "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries));
+            _header.LayoutChanged += () =>
+            {
+                _settings.HeaderOrder = string.Join("|", _header.Order);
+                _settings.HeaderHidden = string.Join("|", _header.Hidden);
+                _settings.Save();
+            };
             _homeView.BasicMode = _settings.BasicMode;
             _homeView.CustomizeClicked += () =>
             {
