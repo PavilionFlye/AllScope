@@ -1,4 +1,4 @@
-AllScope 1.15.2 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.15.3 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -26,7 +26,8 @@ top goes back. Advanced is everything below.
 
 Along the top, DOWNLOAD is how fast this PC is receiving right now (in MB/s,
 the way game launchers show it), RECEIVED and SENT the totals. Click DOWNLOAD
-to check why a download is slow. Drag any number sideways to rearrange the
+for what's downloading right now: each app, how fast, and who it's coming
+from, plus "Why is it slow?" for the download check. Drag any number sideways to rearrange the
 bar; right-click to hide one or reset. The Basic | Advanced switch is up
 there too, next to Options, on every tab.
 

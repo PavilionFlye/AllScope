@@ -266,7 +266,7 @@ namespace AllScope
 
             _tabs.Order = _settings.TabOrder;
             _tabs.OrderChanged += (s, e) => { _settings.TabOrder = _tabs.Order; _settings.Save(); };
-            _header.StatClicked += t => { if (t == AttemptsStat) ShowAttempts(); else if (t == TrackersStat) ShowTrackers(); else if (t == DownloadStat) { ShowDetail(TabStrip.Connection); _connView.ShowExtraPage(); } else ShowTab(t); };
+            _header.StatClicked += t => { if (t == AttemptsStat) ShowAttempts(); else if (t == TrackersStat) ShowTrackers(); else if (t == DownloadStat) ShowDownloads(Cursor.Position); else ShowTab(t); };
             _appsCard.ActionClicked += (s, e) => ShowAppFilterMenu();
             _header.Pause.Click += (s, e) => TogglePause();
             _header.Filter.Click += (s, e) => SetAppFilter(_settings.AppKind == 0 ? 2 : 0, _settings.AppState);

@@ -267,7 +267,19 @@ namespace AllScope
 
         // ------------------------------------------------------------------ header numbers from every monitor
 
-        /// <summary>Header "DOWNLOAD" number: opens the Download speed check (why is it slow?).</summary>
+        DownloadsPopup _downloads;
+
+        /// <summary>What's downloading right now (DOWNLOAD in the top bar), with the way into the download-speed check.</summary>
+        void ShowDownloads(Point at)
+        {
+            if (_downloads != null && !_downloads.IsDisposed) { _downloads.Close(); return; }
+            _downloads = new DownloadsPopup(() => _fullSnap);
+            _downloads.WhyClicked += () => { ShowDetail(TabStrip.Connection); _connView.ShowExtraPage(); };
+            _downloads.AppClicked += key => ShowOnMap(key);
+            _downloads.ShowAt(this, at);
+        }
+
+        /// <summary>Header "DOWNLOAD" number: what's downloading now, and why it might be slow.</summary>
         const int DownloadStat = 102;
         double _downSmooth;
 
@@ -281,7 +293,7 @@ namespace AllScope
 
         void UpdateHeaderStats(Snapshot snap)
         {
-            double down = 0; foreach (var av in snap.Apps) down += av.DownRate;
+            double down = 0; foreach (var av in _fullSnap.Apps) down += av.DownRate;   // the whole PC, same as the list it opens
             _downSmooth = _downSmooth * 0.5 + down * 0.5;   // steadier number, still follows a download within a couple of seconds
             var list = new List<HeaderStat>
             {
@@ -649,6 +661,7 @@ namespace AllScope
             if (_demo && Program.Arg("--demo-blocks") != null) SeedDemoBlocks();
             if (int.TryParse(Program.Arg("--tab"), out tab) && tab >= 0 && tab < TabStrip.Count) _tabs.Selected = tab;
             if (Program.Arg("--quiet-banner") != null) _connView.DemoQuietBanner();
+            if (Program.Arg("--downloads") != null) { var dt = new Timer { Interval = 4000 }; dt.Tick += (s2, e2) => { dt.Stop(); ShowDownloads(PointToScreen(new Point(ClientSize.Width / 2 - Theme.S(200), Theme.S(60)))); }; dt.Start(); }
             if (Program.Arg("--egg") != null) { var et = new Timer { Interval = 3000 }; et.Tick += (s2, e2) => { et.Stop(); ShowEgg(); }; et.Start(); }
             if (Program.Arg("--earlier") != null) { BuildSuggestions(); _suggestView.Scope.Selected = 1; }
             int page;

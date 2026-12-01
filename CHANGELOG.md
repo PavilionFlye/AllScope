@@ -2,6 +2,15 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.15.3] - 2026-12-01
+
+### Changed
+
+- **What's downloading.** Click DOWNLOAD in the top bar for a live list of the
+  apps downloading right now, how fast each one is going and who it's coming
+  from. Click an app to see it on the map, or "Why is it slow?" for the
+  download check. DOWNLOAD now counts every app on the PC, the same as the list.
+
 ## [1.15.2] - 2026-12-01
 
 ### Changed
