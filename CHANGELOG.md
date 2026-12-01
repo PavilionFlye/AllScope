@@ -2,6 +2,13 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.15.2] - 2026-12-01
+
+### Changed
+
+- Something new for Melee players to find. Hint: it's a tech everyone learns
+  first.
+
 ## [1.15.1] - 2026-11-30
 
 ### Changed

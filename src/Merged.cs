@@ -649,6 +649,7 @@ namespace AllScope
             if (_demo && Program.Arg("--demo-blocks") != null) SeedDemoBlocks();
             if (int.TryParse(Program.Arg("--tab"), out tab) && tab >= 0 && tab < TabStrip.Count) _tabs.Selected = tab;
             if (Program.Arg("--quiet-banner") != null) _connView.DemoQuietBanner();
+            if (Program.Arg("--egg") != null) { var et = new Timer { Interval = 3000 }; et.Tick += (s2, e2) => { et.Stop(); ShowEgg(); }; et.Start(); }
             if (Program.Arg("--earlier") != null) { BuildSuggestions(); _suggestView.Scope.Selected = 1; }
             int page;
             if (int.TryParse(Program.Arg("--page"), out page))

@@ -995,6 +995,7 @@ namespace AllScope
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            EggKey(keyData);
             if (keyData == (Keys.Control | Keys.Q)) { ExitApp(); return true; }
             if (keyData == Keys.F11 && _tabs.Selected == TabStrip.LiveMap) { ToggleFullScreen(); return true; }
             if (keyData == Keys.Escape && _fullScreen) { ToggleFullScreen(); return true; }
