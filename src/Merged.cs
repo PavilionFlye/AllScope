@@ -125,21 +125,21 @@ namespace AllScope
             _zoomOut.Click += (s, e) => { if (_globe.Visible) _globe.ZoomBy(1 / 1.6f); else _radar.ZoomBy(1 / 1.6f); };
             _zoomIn.Click += (s, e) => { if (_globe.Visible) _globe.ZoomBy(1.6f); else _radar.ZoomBy(1.6f); };
             _zoomReset.Click += (s, e) => { if (_globe.Visible) _globe.ResetZoom(); else _radar.ResetZoom(); };
-            _expandAll = new FlatButton("Expand all");
+            _expandAll = new FlatButton("Expand All");
             _expandAll.Click += (s, e) =>
             {
                 _liveList.SetAllExpanded(!_liveList.AllExpanded);
-                _expandAll.Text = _liveList.AllExpanded ? "Collapse all" : "Expand all";
+                _expandAll.Text = _liveList.AllExpanded ? "Collapse All" : "Expand All";
                 _liveList.SetData(_snap, _appList.SelectedKey);
                 _liveBar.Relayout();
             };
-            _fullBtn = new FlatButton("Full screen") { Glyph = "full" };
+            _fullBtn = new FlatButton("Full Screen") { Glyph = "full" };
             // back to everything after clicking an app (same as Esc, or "All games" in the list)
-            _allAppsBtn = new FlatButton("All apps") { Glyph = "back", Enabled = false };
+            _allAppsBtn = new FlatButton("All Apps") { Glyph = "back", Enabled = false };
             _allAppsBtn.Click += (s, e) => { if (_appList.SelectedIndex > 0) _appList.SelectedIndex = 0; };
             _fullBtn.Click += (s, e) => ToggleFullScreen();
             // only the servers moving data right now (the last few seconds)
-            _activeBtn = new FlatButton("Active only (last " + ActiveLabel(_settings.ActiveSeconds) + ")") { Glyph = "pulse", On = _settings.ActiveOnly, OnColor = Theme.Good };
+            _activeBtn = new FlatButton("Active Only (last " + ActiveLabel(_settings.ActiveSeconds) + ")") { Glyph = "pulse", On = _settings.ActiveOnly, OnColor = Theme.Good };
             // right-click: how far back counts as "active"
             _activeBtn.MouseUp += (s, e) =>
             {
@@ -227,7 +227,7 @@ namespace AllScope
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
                 Bounds = Screen.FromControl(this).Bounds;
                 TopMost = false;
-                _fullBtn.Text = "Exit full screen  (Esc)";
+                _fullBtn.Text = "Exit Full Screen  (Esc)";
             }
             else
             {
@@ -238,7 +238,7 @@ namespace AllScope
                 SwitchTab();   // puts the apps list back
                 Bounds = _fsBounds;
                 if (_fsState == FormWindowState.Maximized) WindowState = FormWindowState.Maximized;
-                _fullBtn.Text = "Full screen";
+                _fullBtn.Text = "Full Screen";
             }
             ResumeLayout(true);
             _liveBar.Relayout();
@@ -633,7 +633,7 @@ namespace AllScope
                 bt.Rows.Add(HomeData.Row.Head("OTHER CHANGES"));
                 foreach (var c in recentChanges) bt.Rows.Add(new HomeData.Row { Label = c.Title, Value = c.When.ToString("MMM d"), Dot = Theme.Accent });
             }
-            bt.Foot = rules.Count > 0 ? "Undo any of them on the Blocks & changes tab" : "Block trackers from Suggestions or the map";
+            bt.Foot = rules.Count > 0 ? "Undo any of them on the Blocks & Changes tab" : "Block trackers from Suggestions or the map";
             bt.FootColor = Theme.TextDim;
 
             // apps right now: network activity + the same program's memory
@@ -1021,14 +1021,14 @@ namespace AllScope
             s.NormalText = top.Culprit == DS.Culprit.Bufferbloat
                 ? "Some latency while uploading is normal, but a well-behaved connection stays under ~30 ms extra. Big rises mean the router's queue fills up; turning on SQM / Smart Queue (or capping the app's upload speed) usually fixes it."
                 : "A few brief blips a day are normal on any home network. Repeated drops that start at the same place, and carry through to the internet, aren't: that's what this is based on.";
-            s.Actions.Add(new SuggestedAction { Label = "See the diagnosis", Glyph = "doc", Primary = true, Run = () => { ShowDetail(TabStrip.Connection); _connView.ShowDiagnosis(); } });
-            if (worst.Count > 0) { var ep0 = worst[0]; s.Actions.Add(new SuggestedAction { Label = "Show the worst incident", Glyph = "dot", Run = () => { ShowDetail(TabStrip.Connection); _connView.JumpTo(ep0); } }); }
-            s.Actions.Add(new SuggestedAction { Label = "Diagnose again", Glyph = "doc", Run = () => _connView.RefreshNow() });
-            if (DS.Fixes.RecommendedFor(r).Count > 0) s.Actions.Add(new SuggestedAction { Label = "PC-side fixes", Glyph = "shield", Run = () => { ShowDetail(TabStrip.Connection); _connView.ShowFixes(); } });
+            s.Actions.Add(new SuggestedAction { Label = "See the Diagnosis", Glyph = "doc", Primary = true, Run = () => { ShowDetail(TabStrip.Connection); _connView.ShowDiagnosis(); } });
+            if (worst.Count > 0) { var ep0 = worst[0]; s.Actions.Add(new SuggestedAction { Label = "Show the Worst Incident", Glyph = "dot", Run = () => { ShowDetail(TabStrip.Connection); _connView.JumpTo(ep0); } }); }
+            s.Actions.Add(new SuggestedAction { Label = "Diagnose Again", Glyph = "doc", Run = () => _connView.RefreshNow() });
+            if (DS.Fixes.RecommendedFor(r).Count > 0) s.Actions.Add(new SuggestedAction { Label = "PC-side Fixes", Glyph = "shield", Run = () => { ShowDetail(TabStrip.Connection); _connView.ShowFixes(); } });
             if (busiest != null)
             {
                 var av = _fullSnap.Apps.FirstOrDefault(x => x.App.Name == busiest);
-                if (av != null) { string key = av.App.Key; s.Actions.Add(new SuggestedAction { Label = "Show " + busiest + " on the map", Glyph = "dot", Run = () => ShowOnMap(key) }); }
+                if (av != null) { string key = av.App.Key; s.Actions.Add(new SuggestedAction { Label = "Show " + busiest + " on the Map", Glyph = "dot", Run = () => ShowOnMap(key) }); }
             }
             list.Add(s);
         }
@@ -1074,7 +1074,7 @@ namespace AllScope
                 }
                 if (g != null) { string grp = g.Group; s.Actions.Add(new SuggestedAction { Label = "Show in Memory", Glyph = "dot", Run = () => { ShowDetail(TabStrip.Memory); _memView.SelectGroup(grp); } }); }
                 else s.Actions.Add(new SuggestedAction { Label = "Open Memory", Glyph = "dot", Run = () => ShowTab(TabStrip.Memory) });
-                s.Actions.Add(new SuggestedAction { Label = _memView.Checking ? "Checking…" : "Check again", Glyph = "dot", Run = () => { _memView.RefreshNow(); BuildSuggestions(); if (_suggestView.Visible) RefreshSuggestionsView(); } });
+                s.Actions.Add(new SuggestedAction { Label = _memView.Checking ? "Checking…" : "Check Again", Glyph = "dot", Run = () => { _memView.RefreshNow(); BuildSuggestions(); if (_suggestView.Visible) RefreshSuggestionsView(); } });
                 list.Add(s);
             }
         }

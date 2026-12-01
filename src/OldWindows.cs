@@ -320,7 +320,7 @@ namespace AllScope
             cancel.Click += (o, e) => Close();
             _go.Click += (o, e) =>
             {
-                if (!DarkDialog.Confirm(this, "Remove it for good?", "Deletes " + Theme.Bytes(Freed()) + " of old Windows and programs. This can't be undone.", "Make sure you never start that Windows again (it won't work afterwards).", "Remove it", Theme.Bad)) return;
+                if (!DarkDialog.Confirm(this, "Remove it for good?", "Deletes " + Theme.Bytes(Freed()) + " of old Windows and programs. This can't be undone.", "Make sure you never start that Windows again (it won't work afterwards).", "Remove It", Theme.Bad)) return;
                 Confirmed = true; Close();
             };
             foot.Controls.Add(_go); foot.Controls.Add(cancel);

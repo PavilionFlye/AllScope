@@ -13,11 +13,11 @@ A Windows check-up tool in one small `.exe`: who your games and apps send data t
 | **Suggestions** | One list of everything worth a look. Spikes that stop move to *Earlier* with what was going on at the time, instead of piling up |
 | **Connection** | Live ping graph and diagnosis of where drops and lag start (PC, cable, Wi-Fi, mesh, router, ISP), and a "why is my download slow?" check for Steam, Epic, Battle.net and EA. Steps that ignore pings aren't counted as drops, and a mesh node that gets a new address is followed |
 | **Memory** | Where your RAM goes, leaks, idle apps, stutter |
-| **Heat & fans** | What makes the PC work hard and the fans spin up |
+| **Heat & Fans** | What makes the PC work hard and the fans spin up |
 | **Disk space** | Big games/programs you haven't used, Windows leftovers, other Windows installs |
 | **Drivers** | Driver ages, newer versions from Windows Update, the makers' own updaters, devices with problems, old leftover driver packages, and network adapter power-saving settings that cause drops |
 | **Audio** | System-wide sound effects and EQ (via Equalizer APO), presets, visualizer, mic chain with analyzer and talkback |
-| **Blocks & changes** | Every block and change AllScope made, with undo |
+| **Blocks & Changes** | Every block and change AllScope made, with undo |
 
 Full details are in [README.txt](README.txt) (also shipped with the app), and what changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 

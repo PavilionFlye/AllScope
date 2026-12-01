@@ -110,12 +110,12 @@ namespace AllScope
             _appMenu.Items.Clear();
             bool system = app.Kind == AppKind.System || Safety.IsProtectedPath(app.ExePath);
 
-            var end = Item("End task", (s, e) => EndTask(app));
+            var end = Item("End Task", (s, e) => EndTask(app));
             end.Enabled = !system;
             _appMenu.Items.Add(end);
 
             var whole = _blocks.ForApp(app.Key);
-            var net = Item(whole != null ? "Allow internet access again" : "Block internet access", (s, e) =>
+            var net = Item(whole != null ? "Allow Internet Access Again" : "Block Internet Access", (s, e) =>
             {
                 if (whole != null) Unblock(whole); else BlockApp(app);
             });
@@ -123,12 +123,12 @@ namespace AllScope
             _appMenu.Items.Add(net);
 
             int trackers = UnblockedTrackerGroups(av).Count;
-            if (trackers > 0) _appMenu.Items.Add(Item("Block its " + trackers + (trackers == 1 ? " tracker" : " trackers") + " (ads, marketing, analytics)", (s, e) => BlockTrackers(av)));
+            if (trackers > 0) _appMenu.Items.Add(Item("Block Its " + trackers + (trackers == 1 ? " Tracker" : " Trackers") + " (ads, marketing, analytics)", (s, e) => BlockTrackers(av)));
             if (system) _appMenu.Items.Add(new ToolStripMenuItem("Windows components can't be blocked or ended") { Enabled = false });
 
             _appMenu.Items.Add(new ToolStripSeparator());
             bool builtIn = app.Kind == AppKind.Game || app.Kind == AppKind.Launcher || app.Kind == AppKind.AntiCheat;
-            var mark = Item(builtIn ? "Detected as a game automatically" : "Count this as a game", (s, e) =>
+            var mark = Item(builtIn ? "Detected as a game automatically" : "Count This as a Game", (s, e) =>
             {
                 if (_settings.MarkedGames.Contains(app.Key)) _settings.MarkedGames.Remove(app.Key); else _settings.MarkedGames.Add(app.Key);
                 _settings.Save();
@@ -136,8 +136,8 @@ namespace AllScope
             }, builtIn || _settings.MarkedGames.Contains(app.Key));
             mark.Enabled = !builtIn;
             _appMenu.Items.Add(mark);
-            _appMenu.Items.Add(Item("Copy summary for " + app.Name, (s, e) => CopySummary(app.Key)));
-            var open = Item("Show the program file", (s, e) => SafeStart("explorer.exe", "/select,\"" + app.ExePath + "\""));
+            _appMenu.Items.Add(Item("Copy Summary for " + app.Name, (s, e) => CopySummary(app.Key)));
+            var open = Item("Show the Program File", (s, e) => SafeStart("explorer.exe", "/select,\"" + app.ExePath + "\""));
             open.Enabled = !string.IsNullOrEmpty(app.ExePath) && File.Exists(app.ExePath);
             _appMenu.Items.Add(open);
             _appMenu.Show(screenPos);
@@ -156,17 +156,17 @@ namespace AllScope
             else
             {
                 var f = Collect(groupKey, null);
-                var everywhere = Item("Block " + label + " for every app", (s, e) => BlockEverywhere(groupKey));
+                var everywhere = Item("Block " + label + " for Every App", (s, e) => BlockEverywhere(groupKey));
                 if (f.Hosts.Any(Safety.IsMicrosoftHost)) { everywhere.Enabled = false; everywhere.Text += " (not for Microsoft servers)"; }
                 _appMenu.Items.Add(everywhere);
                 if (app != null)
-                    _appMenu.Items.Add(Item("Block " + label + " for " + app.Name + " only", (s, e) => BlockForApp(groupKey, app)));
+                    _appMenu.Items.Add(Item("Block " + label + " for " + app.Name + " Only", (s, e) => BlockForApp(groupKey, app)));
             }
             _appMenu.Items.Add(new ToolStripSeparator());
             if (!string.IsNullOrEmpty(host))
             {
-                _appMenu.Items.Add(Item("Copy server name", (s, e) => { try { Clipboard.SetText(host); } catch { } }));
-                _appMenu.Items.Add(Item("Look it up on the web", (s, e) => SafeStart("https://duckduckgo.com/?q=" + Uri.EscapeDataString("\"" + Classifier.BaseDomain(host) + "\" what is"), null)));
+                _appMenu.Items.Add(Item("Copy Server Name", (s, e) => { try { Clipboard.SetText(host); } catch { } }));
+                _appMenu.Items.Add(Item("Look It Up on the Web", (s, e) => SafeStart("https://duckduckgo.com/?q=" + Uri.EscapeDataString("\"" + Classifier.BaseDomain(host) + "\" what is"), null)));
             }
             _appMenu.Show(screenPos);
         }
@@ -239,7 +239,7 @@ namespace AllScope
             if (rule.Hosts.Count > 0) body += "\n•  Added to the Windows hosts file: " + ListText(rule.Hosts, 4);
             if (rule.Ips.Count > 0) body += "\n•  Windows Firewall rule for: " + ListText(rule.Ips, 4);
             if (rule.AutoExtend) body += "\n•  New servers from " + f.Label + " get added automatically while AllScope runs.";
-            body += "\n\nOpen connections are closed so it takes effect right away. Undo it any time on the Blocks & changes tab.";
+            body += "\n\nOpen connections are closed so it takes effect right away. Undo it any time on the Blocks & Changes tab.";
             if (rule.Ips.Count > 0) body += "\n\nApps that look names up privately (Firefox and Chrome with secure DNS) are blocked by address. A brand-new address can get a moment through before it's added, and an already-open HTTP/3 session can carry on until it goes quiet or the app restarts.";
             string warn = BigProviderWarning(f) ?? NeededWarning(f.Cat) ?? (rule.Ips.Count > 0 ? FirewallWarning() : null);
             if (!DarkDialog.Confirm(this, "Block " + f.Label + "?", body, warn, "Block", Theme.Bad)) return;
@@ -269,7 +269,7 @@ namespace AllScope
                        "•  Windows Firewall rule for the " + rule.Ips.Count + (rule.Ips.Count == 1 ? " address" : " addresses") + " it has used: " + ListText(rule.Ips, 3) + "\n" +
                        "•  Applies to: " + ListText(programs.Select(Path.GetFileName), 3) +
                        (rule.AutoExtend ? "\n•  New addresses get added automatically while AllScope runs." : "") +
-                       "\n\nUndo it any time on the Blocks & changes tab.";
+                       "\n\nUndo it any time on the Blocks & Changes tab.";
             string warn = NeededWarning(f.Cat) ?? FirewallWarning();
             if (!DarkDialog.Confirm(this, "Block " + f.Label + " for " + app.Name + "?", body, warn, "Block", Theme.Bad)) return;
             var ips = rule.Ips.ToList();
@@ -296,7 +296,7 @@ namespace AllScope
             var body = "Windows Firewall will block every outgoing connection from " + app.Name + ".\n\n" +
                        "•  Programs: " + ListText(programs.Select(Path.GetFileName), 4) + "\n" +
                        "•  Its open connections are closed now.\n\n" +
-                       "Undo it any time with \"Allow internet access again\".";
+                       "Undo it any time with \"Allow Internet Access Again\".";
             bool gameLike = ViewModel.IsGameLike(app, _settings);
             string warn = (gameLike ? "If this is a game, it won't be able to log in or play online while it's blocked." : null) ?? FirewallWarning();
             if (!DarkDialog.Confirm(this, "Block " + app.Name + " from the internet?", body, warn, "Block", Theme.Bad)) return;
@@ -335,7 +335,7 @@ namespace AllScope
             }
             if (rules.Count == 0) { DarkDialog.Info(this, "Nothing to block", "AllScope couldn't build a safe block for these."); return; }
             var body = "These " + rules.Count + " companies will be blocked for every app on this PC:\n\n" + string.Join("\n", names.Select(n => "•  " + n)) +
-                       "\n\nTheir hostnames go into the Windows hosts file, and new ones are added automatically while AllScope runs. Undo any of them on the Blocks & changes tab.";
+                       "\n\nTheir hostnames go into the Windows hosts file, and new ones are added automatically while AllScope runs. Undo any of them on the Blocks & Changes tab.";
             string warn = what == "telemetry"
                 ? "Blocking telemetry is usually safe, but some launchers and online modes expect it. If something stops working, unblock it."
                 : "Most games keep working; the ads and tracking calls just fail. A few free games stop giving rewards for watching ads, or won't start until ads can load. If that happens, unblock the ad networks.";
@@ -368,7 +368,7 @@ namespace AllScope
                              .Select(gr => gr.Count() > 1 ? gr.Key + " ×" + gr.Count() : gr.Key).ToList();
             string body = "Force-closes " + procs.Count + (procs.Count == 1 ? " process" : " processes") + ": " + ListText(names, 5) + ".\n\nAnything unsaved in it will be lost. Its launcher may start it again; block its internet access instead if you want it to stay quiet.";
             string warn = app.Kind == AppKind.AntiCheat ? "Ending anti-cheat while a game is running usually closes the game too." : null;
-            if (!DarkDialog.Confirm(this, "End " + app.Name + "?", body, warn, "End task", Theme.Bad)) return;
+            if (!DarkDialog.Confirm(this, "End " + app.Name + "?", body, warn, "End Task", Theme.Bad)) return;
             var failed = new List<string>();
             int killed = _monitor.Processes.Kill(procs, failed);
             if (killed > 0)

@@ -50,7 +50,7 @@ namespace DropScope.UI
         // layout
         private readonly LS.Card _card = new LS.Card("CONNECTION");
         private readonly LS.ButtonRow _bar = new LS.ButtonRow();
-        private readonly LS.PillTabs _tabs = new LS.PillTabs("Live graph", "Diagnosis", "Fixes", "Windows logs", "Download speed");
+        private readonly LS.PillTabs _tabs = new LS.PillTabs("Live Graph", "Diagnosis", "Fixes", "Windows Logs", "Download Speed");
         /// <summary>The "Download speed" page: AllScope fills it (the Steam/Epic download check).</summary>
         public readonly Panel ExtraPage = new Panel { BackColor = LS.Theme.Panel };
         private readonly Panel _pages = new Panel { Dock = DockStyle.Fill, BackColor = LS.Theme.Panel };
@@ -229,13 +229,13 @@ namespace DropScope.UI
             SuspendLayout();
             _card.Dock = DockStyle.Fill;
 
-            _bStart = new LS.FlatButton("Start monitoring") { Glyph = "dot", OnColor = LS.Theme.Good };
+            _bStart = new LS.FlatButton("Start Monitoring") { Glyph = "dot", OnColor = LS.Theme.Good };
             _bStart.Click += (s, e) => { if (Monitoring) StopMonitoring(); else StartMonitoring(); };
-            _bMark = new LS.FlatButton("Mark a drop") { Glyph = "dot", OnColor = LS.Theme.Accent, On = true };
+            _bMark = new LS.FlatButton("Mark a Drop") { Glyph = "dot", OnColor = LS.Theme.Accent, On = true };
             _bMark.Click += (s, e) => MarkDrop();
             _bSetup = new LS.FlatButton("Setup") { Glyph = "menu" };
             _bSetup.Click += (s, e) => OpenSetup();
-            _bDiag = new LS.FlatButton("Diagnose now") { Glyph = "doc" };
+            _bDiag = new LS.FlatButton("Diagnose Now") { Glyph = "doc" };
             _bDiag.Click += (s, e) => RunDiagnosis(new AnalysisOptions { Sensitivity = _cfg.Sensitivity }, true);
             _bar.AddLeft(_bStart); _bar.AddLeft(_bMark); _bar.AddLeft(_bSetup); _bar.AddLeft(_bDiag);
             _bar.AddLeft(_status);
@@ -298,12 +298,12 @@ namespace DropScope.UI
             _graph.ViewChanged += () => SyncScroll();
             _graph.EpisodeClicked += ep => ShowIncident(ep);
             var cm = LS.DarkMenus.New();
-            cm.Items.Add(LS.DarkMenus.Item("Diagnose just this visible range", () => RunDiagnosis(new AnalysisOptions { Sensitivity = _cfg.Sensitivity, FromMs = _graph.ViewStart, ToMs = _graph.ViewEnd }, true)));
-            cm.Items.Add(LS.DarkMenus.Item("Diagnose the whole session", () => RunDiagnosis(new AnalysisOptions { Sensitivity = _cfg.Sensitivity }, true)));
+            cm.Items.Add(LS.DarkMenus.Item("Diagnose Just This Visible Range", () => RunDiagnosis(new AnalysisOptions { Sensitivity = _cfg.Sensitivity, FromMs = _graph.ViewStart, ToMs = _graph.ViewEnd }, true)));
+            cm.Items.Add(LS.DarkMenus.Item("Diagnose the Whole Session", () => RunDiagnosis(new AnalysisOptions { Sensitivity = _cfg.Sensitivity }, true)));
             cm.Items.Add(new ToolStripSeparator());
-            cm.Items.Add(LS.DarkMenus.Item("Zoom out", () => _graph.ZoomOut()));
-            cm.Items.Add(LS.DarkMenus.Item("Show whole session", () => { _graph.FollowLive = false; _graph.ShowAll(); }));
-            cm.Items.Add(LS.DarkMenus.Item("Follow live", () => _graph.ShowLast(_graph.LiveSpanMs > 0 ? _graph.LiveSpanMs : 30 * 60000L)));
+            cm.Items.Add(LS.DarkMenus.Item("Zoom Out", () => _graph.ZoomOut()));
+            cm.Items.Add(LS.DarkMenus.Item("Show Whole Session", () => { _graph.FollowLive = false; _graph.ShowAll(); }));
+            cm.Items.Add(LS.DarkMenus.Item("Follow Live", () => _graph.ShowLast(_graph.LiveSpanMs > 0 ? _graph.LiveSpanMs : 30 * 60000L)));
             _graph.ContextMenuStrip = cm;
             _scroll.Dock = DockStyle.Bottom;
             _scroll.Scroll += (s, e) => OnScroll();
@@ -333,7 +333,7 @@ namespace DropScope.UI
         {
             var p = new Panel { BackColor = LS.Theme.Panel };
             var top = new LS.ButtonRow { Dock = DockStyle.Top, Padding = new Padding(0, LS.Theme.S(2), 0, LS.Theme.S(4)) };
-            var bRun = new LS.FlatButton("Run diagnosis now") { Glyph = "doc", On = true };
+            var bRun = new LS.FlatButton("Run Diagnosis Now") { Glyph = "doc", On = true };
             bRun.Click += (s, e) => RunDiagnosis(new AnalysisOptions { Sensitivity = _cfg.Sensitivity }, true);
             _autoDiag.Text = "Refresh automatically while monitoring (every 2 min)";
             _autoDiag.Checked = true; _autoDiag.AutoSize = true; _autoDiag.ForeColor = LS.Theme.TextDim; _autoDiag.BackColor = LS.Theme.Panel;
@@ -379,13 +379,13 @@ namespace DropScope.UI
             _fxScript.Dock = DockStyle.Fill; _fxScript.Multiline = true; _fxScript.ReadOnly = true; _fxScript.ScrollBars = ScrollBars.Both; _fxScript.WordWrap = false;
             _fxScript.TabStop = false; _fxScript.Font = LS.Theme.Mono; _fxScript.BackColor = LS.DarkUi.Field; _fxScript.ForeColor = LS.Theme.Text; _fxScript.BorderStyle = BorderStyle.FixedSingle;
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = LS.Theme.S(46), Padding = new Padding(0, LS.Theme.S(8), 0, 0), BackColor = LS.Theme.Panel };
-            _fxRun = new LS.DarkButton("Run as administrator", true) { AutoSize = true, Margin = new Padding(0, 0, LS.Theme.S(8), 0) };
+            _fxRun = new LS.DarkButton("Run as Administrator", true) { AutoSize = true, Margin = new Padding(0, 0, LS.Theme.S(8), 0) };
             _fxRun.Click += (s, e) => RunFix(false);
             _fxUndo = new LS.DarkButton("Undo") { AutoSize = true, Margin = new Padding(0, 0, LS.Theme.S(8), 0) };
             _fxUndo.Click += (s, e) => RunFix(true);
-            var save = new LS.DarkButton("Save all fixes as .ps1 files...") { AutoSize = true, Margin = new Padding(0, 0, LS.Theme.S(8), 0) };
+            var save = new LS.DarkButton("Save All Fixes as .ps1 Files...") { AutoSize = true, Margin = new Padding(0, 0, LS.Theme.S(8), 0) };
             save.Click += (s, e) => SaveFixScripts();
-            var refresh = new LS.DarkButton("Re-check current settings") { AutoSize = true, Margin = new Padding(0) };
+            var refresh = new LS.DarkButton("Re-Check Current Settings") { AutoSize = true, Margin = new Padding(0) };
             refresh.Click += (s, e) => RefreshFixes();
             buttons.Controls.AddRange(new Control[] { _fxRun, _fxUndo, save, refresh });
             _fxNote.Dock = DockStyle.Bottom; _fxNote.Height = LS.Theme.S(48); _fxNote.ForeColor = LS.Theme.TextFaint; _fxNote.Padding = new Padding(0, LS.Theme.S(6), 0, 0);
@@ -436,14 +436,14 @@ namespace DropScope.UI
             }
             _more.Items.Add(ex);
             _more.Items.Add(new ToolStripSeparator());
-            _more.Items.Add(LS.DarkMenus.Item("Open a saved session...", OpenSession));
-            _more.Items.Add(LS.DarkMenus.Item("Open the data folder", () => LS.UserShell.OpenFolder(_session != null && !string.IsNullOrEmpty(_session.FolderPath) ? _session.FolderPath : _cfg.EffectiveDataFolder)));
+            _more.Items.Add(LS.DarkMenus.Item("Open a Saved Session...", OpenSession));
+            _more.Items.Add(LS.DarkMenus.Item("Open the Data Folder", () => LS.UserShell.OpenFolder(_session != null && !string.IsNullOrEmpty(_session.FolderPath) ? _session.FolderPath : _cfg.EffectiveDataFolder)));
             _more.Items.Add(new ToolStripSeparator());
-            var rep = LS.DarkMenus.Item("Export diagnosis report (.txt)...", ExportReport); rep.Enabled = _result != null; _more.Items.Add(rep);
-            var inc = LS.DarkMenus.Item("Export incidents (.csv)...", ExportIncidents); inc.Enabled = _result != null; _more.Items.Add(inc);
+            var rep = LS.DarkMenus.Item("Export Diagnosis Report (.txt)...", ExportReport); rep.Enabled = _result != null; _more.Items.Add(rep);
+            var inc = LS.DarkMenus.Item("Export Incidents (.csv)...", ExportIncidents); inc.Enabled = _result != null; _more.Items.Add(inc);
             _more.Items.Add(new ToolStripSeparator());
-            _more.Items.Add(LS.DarkMenus.Item("How to use the Connection tab", ShowHelp));
-            _more.Items.Add(LS.DarkMenus.Item("How the diagnosis works", ShowMethod));
+            _more.Items.Add(LS.DarkMenus.Item("How to Use the Connection Tab", ShowHelp));
+            _more.Items.Add(LS.DarkMenus.Item("How the Diagnosis Works", ShowMethod));
         }
 
         // ================================================================== fixes
@@ -494,14 +494,14 @@ namespace DropScope.UI
             {
                 bool intel = desc.IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0;
                 _fxScript.Text = intel ? "Opens: " + f.Url : "Opens Device Manager. Your adapter (" + desc + ") isn't Intel: get its driver from the chipset maker or your motherboard/PC maker's support page.";
-                _fxRun.Text = intel ? "Open the download page" : "Open Device Manager";
+                _fxRun.Text = intel ? "Open the Download Page" : "Open Device Manager";
                 _fxUndo.Visible = false;
             }
             else
             {
                 _fxScript.Text = string.Join("\r\n", Fixes.AppScript(f, false, _cfg.AdapterId, desc));
                 _fxScript.SelectionStart = 0; _fxScript.SelectionLength = 0;
-                _fxRun.Text = f.NeedsAdmin ? "Run as administrator" : "Run";
+                _fxRun.Text = f.NeedsAdmin ? "Run as Administrator" : "Run";
                 _fxUndo.Visible = f.UndoBody != null;
                 _fxUndo.Text = f.UndoTitle != null ? "Undo: " + f.UndoTitle : "Undo";
             }
@@ -613,7 +613,7 @@ namespace DropScope.UI
             }
             if (!SetupDone)
             {
-                if (!LS.DarkDialog.Confirm(this, "Set up connection monitoring", "First, tell AllScope about your network. It auto-detects your router and ISP hops; the one thing worth adding yourself is the mesh node (or switch) your PC is plugged into. The Setup window can find it for you.\n\nLeave monitoring running through good and bad periods, and press Mark a drop when you notice lag.", null, "Open setup", LS.Theme.Accent)) return;
+                if (!LS.DarkDialog.Confirm(this, "Set Up Connection Monitoring", "First, tell AllScope about your network. It auto-detects your router and ISP hops; the one thing worth adding yourself is the mesh node (or switch) your PC is plugged into. The Setup window can find it for you.\n\nLeave monitoring running through good and bad periods, and press Mark a drop when you notice lag.", null, "Open Setup", LS.Theme.Accent)) return;
                 if (!OpenSetup()) return;
             }
             try
@@ -676,7 +676,7 @@ namespace DropScope.UI
         {
             if (Monitoring)
             {
-                if (!LS.DarkDialog.Confirm(this, "Load an example?", "Loading an example stops the current monitoring session (its data is saved).", null, "Load it", LS.Theme.Accent)) return;
+                if (!LS.DarkDialog.Confirm(this, "Load an example?", "Loading an example stops the current monitoring session (its data is saved).", null, "Load It", LS.Theme.Accent)) return;
                 StopMonitoring();
             }
             UseWaitCursor = true;
@@ -856,7 +856,7 @@ namespace DropScope.UI
         private void ShowIncident(Episode ep)
         {
             if (_result == null) return;
-            if (LS.DarkDialog.Confirm(this, "Incident details", IncidentText(ep, true), null, "Zoom the graph to it", LS.Theme.Accent)) JumpTo(ep);
+            if (LS.DarkDialog.Confirm(this, "Incident Details", IncidentText(ep, true), null, "Zoom the Graph to It", LS.Theme.Accent)) JumpTo(ep);
         }
 
         public void JumpTo(Episode ep)
@@ -903,7 +903,7 @@ namespace DropScope.UI
 
         private void ShowHelp()
         {
-            LS.DarkDialog.Info(this, "How to use the Connection tab",
+            LS.DarkDialog.Info(this, "How to Use the Connection Tab",
                 "1. Setup: pick your adapter, confirm your network layout, and add the mesh node your PC plugs into (use Find my mesh node).\n\n" +
                 "2. Start monitoring and leave it running through good and bad periods. It uses almost no bandwidth (one small ping per target per second), and keeps going while AllScope sits in the tray.\n\n" +
                 "3. When you notice lag or a drop, press Mark a drop (here or on the tray icon).\n\n" +
@@ -915,7 +915,7 @@ namespace DropScope.UI
 
         private void ShowMethod()
         {
-            LS.DarkDialog.Info(this, "How the diagnosis works",
+            LS.DarkDialog.Info(this, "How the Diagnosis Works",
                 "Every second, AllScope pings each hop on the way out (this PC's loopback, the mesh node, the main router, the ISP's first routers, three big public servers) at the same moment, and records your adapter's link state, speed, error counters, throughput, CPU, DNS response, and the relevant Windows event logs.\n\n" +
                 "Localization: a real fault at one point affects everything beyond it. So for each incident it finds the first hop where trouble appears AND carries through to all later hops. A hop that's slow on its own while later hops are fine is just a router answering pings at low priority, which is ignored.\n\n" +
                 "Then it decides between suspects using evidence: link drops, speed changes and receive errors (cable); driver resets and the adapter disappearing (adapter/driver); problems at the node with a clean link (mesh node); node fine but router lost (backhaul/router); router fine but ISP lost (ISP line); only distant targets lost and worse in the evening (ISP congestion); latency rising while you transfer data (bufferbloat); even the loopback stalling (software on the PC); DNS failing while pings work (DNS). Regular timing points to scheduled tasks or mesh channel scans.");
@@ -963,7 +963,7 @@ namespace DropScope.UI
         private void UpdateButtons()
         {
             bool running = Monitoring;
-            _bStart.Text = running ? "Stop monitoring" : "Start monitoring";
+            _bStart.Text = running ? "Stop Monitoring" : "Start Monitoring";
             _bStart.Glyph = running ? "pause" : "dot";
             _bStart.On = !running;
             _bMark.Enabled = running;
@@ -1048,7 +1048,7 @@ namespace DropScope.UI
                 string body = "It hasn't answered a ping for " + since + ", but everything past it (your router and the internet) answers fine, so traffic is getting through: this isn't an outage, and it's left out of the diagnosis. " +
                               "Usually the device's address changed (mesh systems hand out new ones) or it stopped answering pings." +
                               (why != null ? "  Checked: " + why + "." : string.IsNullOrEmpty(t.Mac) ? "" : "  Looking for it by its hardware address…");
-                _banner.Show(t.Label + " (" + t.Address + ") isn't answering pings", body, LS.Theme.Warn, "Find it again", key, true);
+                _banner.Show(t.Label + " (" + t.Address + ") isn't answering pings", body, LS.Theme.Warn, "Find It Again", key, true);
                 return;
             }
             _banner.Visible = false;
@@ -1184,7 +1184,7 @@ namespace DropScope.UI
         {
             _banner.Show("Mesh node (office) (192.168.4.23) isn't answering pings",
                 "It hasn't answered a ping for 9 h 36 min, but everything past it (your router and the internet) answers fine, so traffic is getting through: this isn't an outage, and it's left out of the diagnosis. Usually the device's address changed (mesh systems hand out new ones) or it stopped answering pings.  Checked: not found on your network right now.",
-                LS.Theme.Warn, "Find it again", "demo", true);
+                LS.Theme.Warn, "Find It Again", "demo", true);
         }
 
         public Episode TopIncident { get { return _result?.Incidents.OrderByDescending(x => x.Weight).FirstOrDefault(); } }

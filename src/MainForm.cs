@@ -50,6 +50,7 @@ namespace AllScope
         {
             _demo = demo;
             _settings = Settings.Load();
+            _settings.EqPreset = SoundPreset.Canonical(_settings.EqPreset);
             _blocks.Simulate = demo;
             if (!demo) _blocks.Load();
             _baselines.InMemoryOnly = demo;
@@ -321,7 +322,7 @@ namespace AllScope
 
         ToolStripMenuItem Item(string text, EventHandler click, bool check = false)
         {
-            var it = new ToolStripMenuItem(text) { ForeColor = Theme.Text, Checked = check };
+            var it = new ToolStripMenuItem(DarkMenus.MenuText(text)) { ForeColor = Theme.Text, Checked = check };
             if (click != null) it.Click += click;
             return it;
         }
@@ -335,11 +336,11 @@ namespace AllScope
             {
                 settings,
                 Item("Appearance (themes, text size, font)…", (s, e) => ShowAppearance()),
-                Item("Blocks & changes", (s, e) => ShowTab(TabStrip.Blocks)),
+                Item("Blocks & Changes", (s, e) => ShowTab(TabStrip.Blocks)),
                 new ToolStripSeparator(),
-                Item("Check for updates now", (s, e) => CheckForUpdate(true)),
-                Item("Report a problem…", (s, e) => ReportProblem()),
-                Item("About AllScope / what it can and can't see", (s, e) => ShowAbout()),
+                Item("Check for Updates Now", (s, e) => CheckForUpdate(true)),
+                Item("Report a Problem…", (s, e) => ReportProblem()),
+                Item("About AllScope / What It Can and Can't See", (s, e) => ShowAbout()),
                 new ToolStripSeparator(),
                 Item("Exit AllScope", (s, e) => ExitApp()),
             });
@@ -353,7 +354,7 @@ namespace AllScope
             _radar.ShowInbound = _settings.ShowIncoming;
             _globe.ShowInbound = _settings.ShowIncoming;
             _header.Filter.On = _settings.GamesOnly;
-            _header.Filter.Text = _settings.GamesOnly ? "Games only" : "All apps";
+            _header.Filter.Text = _settings.GamesOnly ? "Games Only" : "All Apps";
             _appsCard.ActionText = "Filter ▾"; _appsCard.ActionGlyph = "filter";
             _appsCard.Title = (_settings.AppKind == 0 ? "GAMES & LAUNCHERS" : _settings.AppKind == 1 ? "OTHER SOFTWARE" : "ALL APPS") + (_settings.AppState == 1 ? " · HISTORY" : _settings.AppState == 2 ? " · NOW + HISTORY" : "");
             _appList.AllTitle = AllTitle();
@@ -555,7 +556,7 @@ namespace AllScope
         {
             _settings.ActiveSeconds = sec;
             _settings.Save();
-            if (_activeBtn != null) { _activeBtn.Text = "Active only (last " + ActiveLabel(sec) + ")"; _liveBar.Relayout(); _activeBtn.Invalidate(); }
+            if (_activeBtn != null) { _activeBtn.Text = "Active Only (last " + ActiveLabel(sec) + ")"; _liveBar.Relayout(); _activeBtn.Invalidate(); }
             RefreshViews();
         }
 
@@ -624,9 +625,9 @@ namespace AllScope
             _radar.Live = !_monitor.Paused;
             _radar.Status = _monitor.Paused ? "PAUSED" : "LIVE";
             _radar.EmptyMessage = activeOnly ? "Nothing is moving data right now" : _settings.GamesOnly && snap.HiddenApps > 0 ? "No games talking to the internet yet" : "Waiting for network activity...";
-            _radar.EmptyHint = activeOnly ? "\"Active only\" is on: servers show up here while data is going to or from them (the last " + ActiveLabel(_settings.ActiveSeconds) + "). Click it again to see every server so far."
+            _radar.EmptyHint = activeOnly ? "\"Active Only\" is on: servers show up here while data is going to or from them (the last " + ActiveLabel(_settings.ActiveSeconds) + "). Click it again to see every server so far."
                 : _settings.GamesOnly
-                ? "Start a game and AllScope will map every company it talks to." + (snap.HiddenApps > 0 ? "\n(" + snap.HiddenApps + " other apps are hidden. Switch to \"All apps\" to see them.)" : "")
+                ? "Start a game and AllScope will map every company it talks to." + (snap.HiddenApps > 0 ? "\n(" + snap.HiddenApps + " other apps are hidden. Switch to \"All Apps\" to see them.)" : "")
                 : "Anything on this PC that uses the internet will show up here.";
             _radar.SetModel(rApps, groups.Values.ToList(), up, down, focus);
             if (_globe.Visible) UpdateGlobe(scope, up, down);
@@ -762,7 +763,7 @@ namespace AllScope
 
         string AllTitle()
         {
-            string k = _settings.AppKind == 0 ? "All games" : _settings.AppKind == 1 ? "All software" : "All apps";
+            string k = _settings.AppKind == 0 ? "All Games" : _settings.AppKind == 1 ? "All Software" : "All Apps";
             return k + (_settings.AppState == 1 ? " (closed)" : "");
         }
 
@@ -1046,7 +1047,7 @@ namespace AllScope
             sb.AppendLine("•  Block trackers / block a server for every app: its hostnames go into a marked section of the Windows hosts file, so lookups for them fail. AllScope counts every lookup that gets stopped.");
             sb.AppendLine("•  Block a server for one app, or block an app's internet completely: a Windows Firewall rule named \"AllScope block ...\".");
             sb.AppendLine("•  End task: force-closes every process belonging to the app.");
-            sb.AppendLine("Blocks stay in place when AllScope is closed. Undo them on the Blocks & changes tab (or Remove all blocks before you delete AllScope). Windows' own components can't be blocked or ended, and Microsoft servers can only be blocked per app.");
+            sb.AppendLine("Blocks stay in place when AllScope is closed. Undo them on the Blocks & Changes tab (or Remove All Blocks before you delete AllScope). Windows' own components can't be blocked or ended, and Microsoft servers can only be blocked per app.");
             sb.AppendLine();
             sb.AppendLine("CONNECTION TAB (was DropScope)");
             sb.AppendLine("Pings every hop between your PC and the internet once a second (this PC, the mesh node or switch you plug into, your router, the ISP's first routers and three public servers) and records your adapter's link, speed, errors and the relevant Windows logs. A real fault affects everything beyond it, so each incident is pinned on the first hop where trouble starts and carries through. Click an incident to see which apps were using the network then, and whether RAM was short. Fixes run in a normal, visible PowerShell window and most have an Undo. Setup and sessions are shared with DropScope (Documents\\DropScope).");

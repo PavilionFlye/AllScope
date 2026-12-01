@@ -60,7 +60,7 @@ namespace AllScope
         SimplePage _page = new SimplePage();
         string _actionSig;
         readonly List<FlatButton> _buttons = new List<FlatButton>();
-        readonly FlatButton _details = new FlatButton("Show full details") { Glyph = "menu" };
+        readonly FlatButton _details = new FlatButton("Show Full Details") { Glyph = "menu" };
         readonly List<KeyValuePair<RectangleF, SimpleRow>> _rowButtons = new List<KeyValuePair<RectangleF, SimpleRow>>();
         int _scroll, _contentH;
         PointF _hover = new PointF(-1, -1);

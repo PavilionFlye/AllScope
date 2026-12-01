@@ -84,13 +84,13 @@ namespace DropScope.UI
             _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Address", HeaderText = "IP address / host", FillWeight = 100 });
             _grid.EditMode = DataGridViewEditMode.EditOnEnter;
             var tb = new Panel { Size = new Size(884, 84) };
-            _auto = new Button { Text = "Auto-detect router && ISP hops" };
+            _auto = new Button { Text = "Auto-Detect Router && ISP Hops" };
             _auto.Click += async (s, e) => await AutoDetect();
-            _find = new Button { Text = "Find my mesh node..." };
+            _find = new Button { Text = "Find My Mesh Node..." };
             _find.Click += (s, e) => FindNode();
-            var add = new Button { Text = "Add row" };
+            var add = new Button { Text = "Add Row" };
             add.Click += (s, e) => { int i = _grid.Rows.Add(true, RoleNames[(int)TargetRole.LanDevice], "Device", ""); _grid.CurrentCell = _grid.Rows[i].Cells[3]; };
-            var del = new Button { Text = "Remove row" };
+            var del = new Button { Text = "Remove Row" };
             del.Click += (s, e) => { if (_grid.CurrentRow != null) _grid.Rows.Remove(_grid.CurrentRow); };
             var up = new Button { Text = "▲" }; up.Click += (s, e) => MoveRow(-1);
             var dn = new Button { Text = "▼" }; dn.Click += (s, e) => MoveRow(1);

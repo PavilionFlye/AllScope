@@ -81,7 +81,7 @@ namespace AllScope
                 {
                     Title = "The drive " + L + " installs to is maxed out (" + f.DiskBusyPct.ToString("0") + "% busy)", Weight = 85, Color = Theme.Bad,
                     Detail = L + " can only download as fast as it can write and unpack onto " + (f.Disk ?? "the drive") + (f.DiskWriteMBps > 0 ? " (writing " + f.DiskWriteMBps.ToString("0") + " MB/s)" : "") + ". Steam's \"Disk usage\" line climbing above \"Network\" is the same thing. Hard drives and nearly full SSDs are the usual cause.",
-                    Fixes = new[] { "Install big games to an SSD with free space (Steam: Settings > Storage, add a drive).", "Pause other heavy disk work while it downloads (a virus scan, another install, a video render).", "Free up space: SSDs slow down a lot when nearly full (Disk space tab)." },
+                    Fixes = new[] { "Install big games to an SSD with free space (Steam: Settings > Storage, add a drive).", "Pause other heavy disk work while it downloads (a virus scan, another install, a video render).", "Free up space: SSDs slow down a lot when nearly full (Disk Space tab)." },
                 });
             if (f.LauncherCpuCores >= 0.9 || f.CpuPct >= 92)
                 r.Add(new DownloadFinding
@@ -245,7 +245,7 @@ namespace AllScope
     internal sealed class DownloadCheckView : Control
     {
         public readonly ButtonRow Bar = new ButtonRow { Dock = DockStyle.Top, Height = Theme.S(44) };
-        public readonly FlatButton Run = new FlatButton("Check my download speed") { Glyph = "dot", On = true };
+        public readonly FlatButton Run = new FlatButton("Check My Download Speed") { Glyph = "dot", On = true };
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
         public readonly ChangeList List = new ChangeList { Dock = DockStyle.Fill };
 
@@ -353,7 +353,7 @@ namespace AllScope
             if (_dlView == null) return;
             var items = new List<ChangeItem>();
             var f = _dlFacts;
-            _dlView.Run.Enabled = !_dlRunning; _dlView.Run.Text = _dlRunning ? "Checking…" : f == null ? "Check my download speed" : "Check again"; _dlView.Run.Invalidate();
+            _dlView.Run.Enabled = !_dlRunning; _dlView.Run.Text = _dlRunning ? "Checking…" : f == null ? "Check My Download Speed" : "Check Again"; _dlView.Run.Invalidate();
             if (f == null && !_dlRunning)
             {
                 items.Add(ChangeItem.Header("WHY IS MY STEAM / EPIC DOWNLOAD SLOW?", "Start the slow download, then press Check. AllScope watches it for 10 seconds, then measures your connection's top speed, and tells you which part is holding it back: the game server, your drive, the CPU unpacking, Wi-Fi or the cable, or other downloads.", 0));
@@ -376,7 +376,7 @@ namespace AllScope
                 if (f.DiskBusyPct >= 0) items.Add(new ChangeItem { Dot = f.DiskBusyPct >= 85 ? Theme.Bad : Theme.Good, Title = "Drive being written: " + f.Disk, Right = f.DiskBusyPct.ToString("0") + "% busy", Right2 = f.DiskWriteMBps >= 0 ? f.DiskWriteMBps.ToString("0") + " MB/s written" : null });
                 if (f.CpuPct >= 0) items.Add(new ChangeItem { Dot = f.CpuPct >= 92 ? Theme.Warn : Theme.Good, Title = "CPU", Right = f.CpuPct.ToString("0") + "%", Right2 = f.LauncherCpuCores >= 0 ? (f.Launcher ?? "launcher") + ": " + (f.LauncherCpuCores * 100).ToString("0") + "% of a core" : null });
                 if (f.Others.Count > 0) items.Add(new ChangeItem { Dot = Theme.Warn, Title = "Other apps downloading", Line2 = string.Join(", ", f.Others.OrderByDescending(o => o.Value).Take(5).Select(o => o.Key + " " + M(o.Value))) });
-                items.Add(ChangeItem.Note("This sees this PC only. Other devices at home (a console updating, TVs streaming) share the line too. The \"Live graph\" page shows whether your ping jumps while a download runs (that's your line filling up).", 0));
+                items.Add(ChangeItem.Note("This sees this PC only. Other devices at home (a console updating, TVs streaming) share the line too. The \"Live Graph\" page shows whether your ping jumps while a download runs (that's your line filling up).", 0));
             }
             _dlView.List.SetItems(items);
             _dlView.SetStatus(_dlStep ?? "", Theme.Accent);

@@ -194,8 +194,8 @@ namespace AllScope
     internal sealed class DevicesView : Control
     {
         public readonly ButtonRow Bar = new ButtonRow { Dock = DockStyle.Top, Height = Theme.S(44) };
-        public readonly FlatButton Scan = new FlatButton("Scan the network") { Glyph = "dot", On = true };
-        public readonly FlatButton Back = new FlatButton("Back to the map") { Glyph = "back" };
+        public readonly FlatButton Scan = new FlatButton("Scan the Network") { Glyph = "dot", On = true };
+        public readonly FlatButton Back = new FlatButton("Back to the Map") { Glyph = "back" };
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
         public readonly ChangeList List = new ChangeList { Dock = DockStyle.Fill };
 
@@ -244,7 +244,7 @@ namespace AllScope
                     it.Checked = _devSel == d; m.Items.Add(it);
                 }
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(DarkMenus.Item(_devices == null ? "Find the devices on my network…" : "All devices / scan again…", () => { _devSel = null; ShowDevices(true); if (_devices == null) ScanDevices(); }));
+            m.Items.Add(DarkMenus.Item(_devices == null ? "Find the Devices on My Network…" : "All Devices / Scan Again…", () => { _devSel = null; ShowDevices(true); if (_devices == null) ScanDevices(); }));
             m.Show(_centerBtn, new Point(0, _centerBtn.Height + Theme.S(4)));
         }
 
@@ -286,8 +286,8 @@ namespace AllScope
             if (_devView == null || !_devView.Visible) return;
             var items = new List<ChangeItem>();
             var v = _devView;
-            v.Back.Text = _devSel != null ? "All devices" : "Back to the map"; v.Back.Invalidate(); v.Bar.Relayout();
-            v.Scan.Text = _devScanning ? "Scanning…" : _devices == null ? "Scan the network" : "Scan again"; v.Scan.Enabled = !_devScanning; v.Scan.Invalidate();
+            v.Back.Text = _devSel != null ? "All Devices" : "Back to the Map"; v.Back.Invalidate(); v.Bar.Relayout();
+            v.Scan.Text = _devScanning ? "Scanning…" : _devices == null ? "Scan the Network" : "Scan Again"; v.Scan.Enabled = !_devScanning; v.Scan.Invalidate();
             if (_devSel != null)
             {
                 var d = _devSel;
@@ -324,7 +324,7 @@ namespace AllScope
                             Line3 = d.Mac,
                             Right = d.New ? "NEW" : online ? (d.PingMs >= 0 ? d.PingMs.ToString("0") + " ms" : "online") : "last seen " + d.LastSeen.ToString("MMM d"), RightColor = d.New ? Theme.Warn : Color.Empty,
                             Right2 = "since " + d.FirstSeen.ToString("MMM d"),
-                            Button = d.IsThisPc ? "Show the map" : "Details", Click = () => { if (dv.IsThisPc) ShowDevices(false); else { _devSel = dv; ShowDevices(true); } },
+                            Button = d.IsThisPc ? "Show the Map" : "Details", Click = () => { if (dv.IsThisPc) ShowDevices(false); else { _devSel = dv; ShowDevices(true); } },
                         });
                     }
                 if (_devices != null && _devices.Any(d => d.New)) items.Add(ChangeItem.Note("A NEW device is one this PC hasn't seen in an earlier scan: a guest's phone, a new gadget, or (rarely) someone on your Wi-Fi who shouldn't be. Check its maker; if you can't place it, change the Wi-Fi password.", 0));

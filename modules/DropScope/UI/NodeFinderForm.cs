@@ -34,7 +34,7 @@ namespace DropScope.UI
                        "You can also look up the node's IP in your mesh app (device / node details) and type it below."
             };
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 38, Padding = new Padding(8, 4, 8, 0) };
-            _scan = new Button { Text = "Scan my network", AutoSize = true };
+            _scan = new Button { Text = "Scan My Network", AutoSize = true };
             _scan.Click += async (s, e) => await Scan();
             _sweep.Text = "Wake up devices first (pings every address on your subnet once)"; _sweep.Checked = true; _sweep.AutoSize = true; _sweep.Padding = new Padding(10, 5, 0, 0);
             top.Controls.Add(_scan); top.Controls.Add(_sweep);
@@ -46,7 +46,7 @@ namespace DropScope.UI
             _grid.SelectionChanged += (s, e) => { if (_grid.CurrentRow != null) _manual.Text = _grid.CurrentRow.Cells[0].Value as string; };
             _status.Dock = DockStyle.Bottom; _status.Height = 26; _status.ForeColor = Theme.Muted; _status.Padding = new Padding(10, 5, 0, 0);
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 42, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8, 6, 8, 0) };
-            var ok = new Button { Text = "Use this IP", Width = 110 };
+            var ok = new Button { Text = "Use This IP", Width = 110 };
             ok.Click += (s, e) => Accept(_manual.Text.Trim());
             var cancel = new Button { Text = "Cancel", Width = 90, DialogResult = DialogResult.Cancel };
             _manual.Width = 160;

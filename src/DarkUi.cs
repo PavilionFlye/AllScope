@@ -646,9 +646,12 @@ namespace AllScope
             return new ContextMenuStrip { Renderer = new MainForm.DarkRenderer(), BackColor = Theme.PanelAlt, ForeColor = Theme.Text, Font = Theme.Ui, ShowImageMargin = true };
         }
 
+        /// <summary>Menus treat a single & as a keyboard-shortcut marker and hide it ("Blocks  changes"); show it as written.</summary>
+        public static string MenuText(string text) { return text == null ? null : System.Text.RegularExpressions.Regex.Replace(text, "(?<!&)&(?!&)", "&&"); }
+
         public static ToolStripMenuItem Item(string text, Action a)
         {
-            var mi = new ToolStripMenuItem(text) { ForeColor = Theme.Text };
+            var mi = new ToolStripMenuItem(MenuText(text)) { ForeColor = Theme.Text };
             if (a != null) mi.Click += (s, e) => a();
             return mi;
         }

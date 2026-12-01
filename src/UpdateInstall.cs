@@ -21,14 +21,14 @@ namespace AllScope
             string news = what != null ? "\n\nWhat's new: " + what : "";
             if (!SelfUpdate.CanInstall(r))
             {
-                if (DarkDialog.Confirm(Over(), "AllScope " + v + " is out", "You have " + mine + "." + news + "\n\nThis release can't be installed from inside AllScope. Download it from GitHub and unzip it over this copy.", null, "Open the download page", Theme.Good, "Later"))
+                if (DarkDialog.Confirm(Over(), "AllScope " + v + " is out", "You have " + mine + "." + news + "\n\nThis release can't be installed from inside AllScope. Download it from GitHub and unzip it over this copy.", null, "Open the Download Page", Theme.Good, "Later"))
                     Shell(r.Url);
                 return;
             }
             string size = r.ZipSize > 0 ? " (" + Mb(r.ZipSize) + " MB)" : "";
             if (DarkDialog.Confirm(Over(), "AllScope " + v + " is out", "You have " + mine + "." + news +
                 "\n\nUpdate now downloads it from GitHub" + size + ", checks it against GitHub's checksum, puts it in place of this copy and restarts AllScope. It picks up where it left off.",
-                null, "Update now", Theme.Good, "Later"))
+                null, "Update Now", Theme.Good, "Later"))
                 InstallUpdate();
         }
 
@@ -122,7 +122,7 @@ namespace AllScope
             _close = new FlatButton("Close") { BackColor = Theme.Panel, On = true, Visible = false };
             _close.SetBounds(w - pad - Theme.S(100), y, Theme.S(100), bh);
             _close.Click += (s, e) => Close();
-            _page = new FlatButton("Open the download page") { BackColor = Theme.Panel, Visible = false };
+            _page = new FlatButton("Open the Download Page") { BackColor = Theme.Panel, Visible = false };
             int pw = Math.Max(Theme.S(150), _page.PreferredWidth() + Theme.S(8));
             _page.SetBounds(_close.Left - Theme.S(10) - pw, y, pw, bh);
             _page.Click += (s, e) => { try { using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_r.Url) { UseShellExecute = true })) { } } catch { } Close(); };

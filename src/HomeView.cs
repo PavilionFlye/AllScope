@@ -92,8 +92,8 @@ namespace AllScope
         public static readonly string[][] Sections =
         {
             new[] { "network", "Live Network Map" }, new[] { "connection", "Connection" }, new[] { "memory", "Memory" },
-            new[] { "heat", "Heat & fans" }, new[] { "disk", "Disk space" }, new[] { "drivers", "Drivers" }, new[] { "audio", "Audio" },
-            new[] { "blocks", "Blocks & changes" }, new[] { "suggestions", "Worth a look (suggestions)" }, new[] { "apps", "Apps right now" },
+            new[] { "heat", "Heat & Fans" }, new[] { "disk", "Disk Space" }, new[] { "drivers", "Drivers" }, new[] { "audio", "Audio" },
+            new[] { "blocks", "Blocks & Changes" }, new[] { "suggestions", "Worth a Look (suggestions)" }, new[] { "apps", "Apps Right Now" },
         };
         /// <summary>Basic mode: plain status cards instead of the board (see <see cref="DrawBasic"/>).</summary>
         public bool BasicMode;
@@ -372,7 +372,7 @@ namespace AllScope
                 m.Items.Add(new ToolStripSeparator());
             }
             m.Items.Add(DarkMenus.Item("Customize Home…", () => { var h = CustomizeClicked; if (h != null) h(); }));
-            m.Items.Add(DarkMenus.Item("Reset the layout", ResetLayout));
+            m.Items.Add(DarkMenus.Item("Reset the Layout", ResetLayout));
             m.Show(this, p);
         }
 
@@ -556,7 +556,7 @@ namespace AllScope
                 g.DrawString("WORTH DOING", Theme.Label, Theme.Brush(Theme.TextDim), new RectangleF(tr.X + Theme.F(18), tr.Y + Theme.F(14), tr.Width, Theme.F(16)), Theme.Left);
                 var all = new RectangleF(tr.Right - Theme.F(150), tr.Y + Theme.F(10), Theme.F(134), Theme.F(22));
                 bool ah = Hover(all);
-                g.DrawString("All suggestions", Theme.UiSmallBold, Theme.Brush(ah ? Theme.Accent : Theme.TextFaint), new RectangleF(all.X, all.Y, all.Width - Theme.F(12), all.Height), Theme.RightMid);
+                g.DrawString("All Suggestions", Theme.UiSmallBold, Theme.Brush(ah ? Theme.Accent : Theme.TextFaint), new RectangleF(all.X, all.Y, all.Width - Theme.F(12), all.Height), Theme.RightMid);
                 Theme.Chevron(g, ah ? Theme.Accent : Theme.TextFaint, all.Right - Theme.F(3), all.Y + all.Height / 2, Theme.F(7));
                 Hit(all, () => { var h = OpenTab; if (h != null) h(TabStrip.Suggestions); });
                 float ry = tr.Y + Theme.F(40);
@@ -568,11 +568,11 @@ namespace AllScope
                     if (Hover(rr)) Theme.FillRound(g, Theme.PanelHover, rr, Theme.F(8));
                     var col = Suggestion.ColorOf(sgg.Sev);
                     g.FillEllipse(Theme.Brush(col), rr.X + Theme.F(12), rr.Y + rr.Height / 2 - Theme.F(4), Theme.F(8), Theme.F(8));
-                    float bw = Theme.W(g, "Show me", Theme.UiSmallBold) + Theme.F(26);
+                    float bw = Theme.W(g, "Show Me", Theme.UiSmallBold) + Theme.F(26);
                     g.DrawString(sgg.Title, Theme.Ui, Theme.Brush(Theme.Text), new RectangleF(rr.X + Theme.F(30), rr.Y, rr.Width - bw - Theme.F(40), rr.Height), Theme.LeftMid);
                     var br = new RectangleF(rr.Right - bw - Theme.F(6), rr.Y + Theme.F(7), bw, rr.Height - Theme.F(14));
                     Theme.DrawRound(g, Theme.A(Theme.Accent, 140), 1f, br, br.Height / 2);
-                    g.DrawString("Show me", Theme.UiSmallBold, Theme.Brush(Theme.Accent), br, Theme.CenterMid);
+                    g.DrawString("Show Me", Theme.UiSmallBold, Theme.Brush(Theme.Accent), br, Theme.CenterMid);
                     ry += Theme.F(40);
                 }
                 y += th + gap;
@@ -1103,9 +1103,9 @@ namespace AllScope
                 y += Theme.S(30);
             }
             y += Theme.S(10);
-            var all = new DarkButton("Show everything") { Size = new Size(Theme.S(150), Theme.S(34)), Location = new Point(pad, y) };
+            var all = new DarkButton("Show Everything") { Size = new Size(Theme.S(150), Theme.S(34)), Location = new Point(pad, y) };
             all.Click += (o, e) => { hidden.Clear(); changed(); foreach (var c in Controls.OfType<CheckBox>()) c.Checked = true; };
-            var rs = new DarkButton("Reset the layout") { Size = new Size(Theme.S(150), Theme.S(34)), Location = new Point(pad + Theme.S(160), y) };
+            var rs = new DarkButton("Reset the Layout") { Size = new Size(Theme.S(150), Theme.S(34)), Location = new Point(pad + Theme.S(160), y) };
             rs.Click += (o, e) => reset();
             var done = new DarkButton("Done", true) { Size = new Size(Theme.S(96), Theme.S(34)), Location = new Point(W - pad - Theme.S(96), y) };
             done.Click += (o, e) => Close();

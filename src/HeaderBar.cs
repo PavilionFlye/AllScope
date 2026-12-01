@@ -36,10 +36,10 @@ namespace AllScope
         readonly List<KeyValuePair<RectangleF, int>> _statRects = new List<KeyValuePair<RectangleF, int>>();
         int _hoverStat = -1;
         public readonly FlatButton Pause = new FlatButton("Monitoring") { Glyph = "dot", On = true, OnColor = Theme.Good };
-        public readonly FlatButton Filter = new FlatButton("Games only") { Glyph = "filter", On = true };
+        public readonly FlatButton Filter = new FlatButton("Games Only") { Glyph = "filter", On = true };
         public readonly FlatButton Snapshot = new FlatButton("Snapshot") { Glyph = "camera" };
-        public readonly FlatButton Copy = new FlatButton("Copy summary") { Glyph = "copy" };
-        public readonly FlatButton Export = new FlatButton("Export report") { Glyph = "doc" };
+        public readonly FlatButton Copy = new FlatButton("Copy Summary") { Glyph = "copy" };
+        public readonly FlatButton Export = new FlatButton("Export Report") { Glyph = "doc" };
         public readonly FlatButton Menu = new FlatButton("Options") { Glyph = "menu" };
         /// <summary>"1.9.1 is out": only shown when GitHub has a newer release.</summary>
         public readonly FlatButton UpdateButton = new FlatButton("") { Glyph = "dot", Visible = false };
@@ -324,7 +324,7 @@ namespace AllScope
             foreach (var l in hidden) { string ll = l; m.Items.Add(DarkMenus.Item("Show " + l.Replace("&", "&&"), () => { Hidden.Remove(ll); Changed(); })); }
             if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
             var tip = DarkMenus.Item("Drag a number sideways to move it", null); tip.Enabled = false; m.Items.Add(tip);
-            m.Items.Add(DarkMenus.Item("Reset order and show all", () => { Order = new List<string>(); Hidden.Clear(); Changed(); }));
+            m.Items.Add(DarkMenus.Item("Reset Order and Show All", () => { Order = new List<string>(); Hidden.Clear(); Changed(); }));
             m.Show(this, at);
         }
 

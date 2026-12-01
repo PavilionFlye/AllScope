@@ -39,7 +39,7 @@ namespace MemScope.UI
 
         private readonly LS.Card _card = new LS.Card("MEMORY");
         private readonly LS.ButtonRow _bar = new LS.ButtonRow();
-        private readonly LS.PillTabs _tabs = new LS.PillTabs("Overview", "Apps", "Startup", "Drivers & kernel", "Full report");
+        private readonly LS.PillTabs _tabs = new LS.PillTabs("Overview", "Apps", "Startup", "Drivers & Kernel", "Full Report");
         /// <summary>Filters whichever page is open: findings, apps, startup entries, driver tags.</summary>
         private readonly LS.SearchBox _search = new LS.SearchBox { Placeholder = "Search apps, startup, drivers…" };
         private readonly Panel _pages = new Panel { Dock = DockStyle.Fill, BackColor = LS.Theme.Panel };
@@ -56,7 +56,7 @@ namespace MemScope.UI
         public event Action ReadsClicked;
         public MemAnalysis LatestAnalysis { get { return _an; } }
         private readonly MemGraph _graph = new MemGraph { Dock = DockStyle.Fill, EmptyText = "Collecting the first samples (one every 15 seconds)…" };
-        private readonly LS.PillTabs _span = new LS.PillTabs("Last hour", "6 hours", "24 hours", "Everything");
+        private readonly LS.PillTabs _span = new LS.PillTabs("Last Hour", "6 Hours", "24 Hours", "Everything");
         private readonly LS.ScrollHost _cards = new LS.ScrollHost { Dock = DockStyle.Fill, BackColor = LS.Theme.Panel };
         // apps
         private readonly LS.DarkListView _apps = new LS.DarkListView();
@@ -215,7 +215,7 @@ namespace MemScope.UI
         private void SetCheckButtons(bool checking)
         {
             _btnRefresh.Text = checking ? "Checking…" : "Refresh"; _btnRefresh.Enabled = !checking; _bar.Relayout();
-            _btnRefresh2.Text = checking ? "Checking…" : "Check again"; _btnRefresh2.Enabled = !checking;
+            _btnRefresh2.Text = checking ? "Checking…" : "Check Again"; _btnRefresh2.Enabled = !checking;
             _checkedLbl.Text = checking ? "" : _checkNote != null ? "✓ " + _checkNote : "";
             _cardsHead.Relayout();
         }
@@ -275,9 +275,9 @@ namespace MemScope.UI
         {
             SuspendLayout();
             _card.Dock = DockStyle.Fill;
-            _btnTrack = new LS.FlatButton("Stop tracking") { Glyph = "pause" };
+            _btnTrack = new LS.FlatButton("Stop Tracking") { Glyph = "pause" };
             _btnTrack.Click += (s, e) => { if (Tracking) StopTracking(); else StartTracking(true); };
-            _btnClean = new LS.FlatButton("Clean up…") { Glyph = "shield", On = true, OnColor = LS.Theme.Accent };
+            _btnClean = new LS.FlatButton("Clean Up…") { Glyph = "shield", On = true, OnColor = LS.Theme.Accent };
             _btnClean.Click += (s, e) => ShowCleanup();
             _btnRefresh = new LS.FlatButton("Refresh") { Glyph = "dot" };
             _btnRefresh.Click += (s, e) => RefreshNow();
@@ -328,13 +328,13 @@ namespace MemScope.UI
             }
             _more.Items.Add(ex);
             if (_session != null && _session.IsExample && DemoKey == null && !MemMonitor.IsMono)
-                _more.Items.Add(LS.DarkMenus.Item("Back to tracking this PC", () => StartTracking(true)));
+                _more.Items.Add(LS.DarkMenus.Item("Back to Tracking This PC", () => StartTracking(true)));
             _more.Items.Add(new ToolStripSeparator());
-            _more.Items.Add(LS.DarkMenus.Item("Open a saved session…", OpenSession));
-            var save = LS.DarkMenus.Item("Save report…", SaveReport); save.Enabled = _an != null; _more.Items.Add(save);
-            _more.Items.Add(LS.DarkMenus.Item("Open the sessions folder", () => LS.UserShell.OpenFolder(MemIO.DefaultRoot())));
+            _more.Items.Add(LS.DarkMenus.Item("Open a Saved Session…", OpenSession));
+            var save = LS.DarkMenus.Item("Save Report…", SaveReport); save.Enabled = _an != null; _more.Items.Add(save);
+            _more.Items.Add(LS.DarkMenus.Item("Open the Sessions Folder", () => LS.UserShell.OpenFolder(MemIO.DefaultRoot())));
             _more.Items.Add(new ToolStripSeparator());
-            _more.Items.Add(LS.DarkMenus.Item("How the Memory tab works", () => LS.DarkDialog.Info(this, "How the Memory tab works", HelpText)));
+            _more.Items.Add(LS.DarkMenus.Item("How the Memory Tab Works", () => LS.DarkDialog.Info(this, "How the Memory Tab Works", HelpText)));
         }
 
         private static Label SectionLabel(string text)
@@ -358,7 +358,7 @@ namespace MemScope.UI
             // heading with its own Refresh (same as the toolbar's), right where you look after fixing something
             var cardsHead = new LS.ButtonRow { Dock = DockStyle.Top, Height = LS.Theme.S(36), Padding = new Padding(0, LS.Theme.S(4), LS.Theme.S(8), LS.Theme.S(2)) };
             var headLbl = SectionLabel("WHAT THE MEMORY CHECK FOUND"); headLbl.AutoSize = true;
-            _btnRefresh2 = new LS.FlatButton("Check again") { Glyph = "dot" };
+            _btnRefresh2 = new LS.FlatButton("Check Again") { Glyph = "dot" };
             _btnRefresh2.Click += (s, e) => RefreshNow();
             cardsHead.AddLeft(headLbl); cardsHead.AddLeft(_btnRefresh2);
             _checkedLbl = new Label { AutoSize = true, Font = LS.Theme.UiSmall, ForeColor = LS.Theme.Good, BackColor = Color.Transparent };
@@ -603,7 +603,7 @@ namespace MemScope.UI
             FillPool();
             ReportView.Render(_report, MemReport.Build(a));
             int n = CleanupForm.Propose(a).Count(p => p.Checked);
-            _btnClean.Text = n > 0 ? "Clean up (" + n + ")…" : "Clean up…";
+            _btnClean.Text = n > 0 ? "Clean Up (" + n + ")…" : "Clean Up…";
             UpdateStatus();
             if (_mon != null && a.HasPoolTags)
             {
@@ -1058,7 +1058,7 @@ namespace MemScope.UI
             if (_status.Text != t) { _status.Text = t; _bar.Relayout(); }
             _status.ForeColor = c;
             bool tracking = Tracking;
-            string bt = tracking ? "Stop tracking" : "Start tracking";
+            string bt = tracking ? "Stop Tracking" : "Start Tracking";
             if (_btnTrack.Text != bt) { _btnTrack.Text = bt; _btnTrack.Glyph = tracking ? "pause" : "dot"; _btnTrack.On = !tracking; _bar.Relayout(); }
             _btnTrack.Enabled = DemoKey == null && !MemMonitor.IsMono;
             _card.SetSubtitle(_session == null ? "Where your RAM goes, what leaks and what sits idle" : _session.IsExample ? (_session.ExampleDescription ?? "") : "Sample every 15 s  ·  " + Path.GetFileName(_session.FolderPath ?? ""));

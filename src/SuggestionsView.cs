@@ -15,7 +15,7 @@ namespace AllScope
     {
         public const int LiveMap = 0, Suggestions = 1, Connection = 2, Memory = 3, Home = 4, Blocks = 5, Disk = 6, Heat = 7, Drivers = 8, Audio = 9;
         public const int Count = 10;
-        static readonly string[] Names = { "Live Network Map", "Suggestions", "Connection", "Memory", "Home", "Blocks & changes", "Disk space", "Heat & fans", "Drivers", "Audio" };
+        static readonly string[] Names = { "Live Network Map", "Suggestions", "Connection", "Memory", "Home", "Blocks & Changes", "Disk Space", "Heat & Fans", "Drivers", "Audio" };
         /// <summary>Shorter names, used before falling back to icons when the window is narrow.</summary>
         static readonly string[] Short = { "Map", "Suggest", "Connection", "Memory", "Home", "Blocks", "Disk", "Heat", "Drivers", "Audio" };
         static readonly string[] Reserve = { null, null, "999 ms", "100%", null, "99", null, "100°", "99", "off" };
@@ -480,7 +480,7 @@ namespace AllScope
                 PerformLayout();
             }
             _hide.Visible = s != null && s.Sev != Severity.Learning;
-            _hide.Text = s != null && s.Sev == Severity.Earlier ? "Forget it" : s != null && s.Sev == Severity.Normal ? "Hide" : "Hide, it's expected";
+            _hide.Text = s != null && s.Sev == Severity.Earlier ? "Forget It" : s != null && s.Sev == Severity.Normal ? "Hide" : "Hide, It's Expected";
             PerformLayout();
             Invalidate();
         }

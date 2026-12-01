@@ -8,12 +8,12 @@ LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
   Suggestions       one list of everything worth a look, from all three
   Connection        where network drops and lag spikes start           (was DropScope)
   Memory            where your RAM goes, leaks, idle apps, stutter     (was MemScope)
-  Heat & fans       what makes your PC work hard (and the fans spin up)
-  Disk space        big games/programs you haven't used, other Windows installs
+  Heat & Fans       what makes your PC work hard (and the fans spin up)
+  Disk Space        big games/programs you haven't used, other Windows installs
   Drivers           your drivers, how old they are; newer ones, problem devices,
                     old leftover drivers, network adapter power saving
   Audio             sound effects, EQ, presets, visualizer, mic chain + analyzer
-  Blocks & changes  every block and change AllScope made, with undo
+  Blocks & Changes  every block and change AllScope made, with undo
 
 Basic or Advanced (top bar next to Options, or Settings > General): Basic shows how
 things are in plain words (internet, privacy, memory, temperature, storage,
@@ -21,13 +21,13 @@ blocks) and the few suggestions worth doing, and leaves out the Drivers and
 Audio tabs and the technical numbers. In Basic every tab opens on a simple
 page too: one verdict, a few plain rows and the obvious buttons (Block all
 trackers, Free up memory, Find space to free, Undo a block...). "Show full
-details" there opens the tab as in Advanced; "Back to the simple view" at the
+details" there opens the tab as in Advanced; "Back to the Simple View" at the
 top goes back. Advanced is everything below.
 
 Along the top, DOWNLOAD is how fast this PC is receiving right now (in MB/s,
 the way game launchers show it), RECEIVED and SENT the totals. Click DOWNLOAD
 for what's downloading right now: each app, how fast, and who it's coming
-from, plus "Why is it slow?" for the download check. Drag any number sideways to rearrange the
+from, plus "Why Is It Slow?" for the download check. Drag any number sideways to rearrange the
 bar; right-click to hide one or reset. The Basic | Advanced switch is up
 there too, next to Options, on every tab.
 
@@ -48,7 +48,7 @@ jump to its tab. When the window is too narrow for all of them, the less
 important ones step aside rather than being cut short.
 
 Make the window as big as you like: Home's cards grow with it (and show
-more), the server table and live feed grow, and Blocks & changes splits into
+more), the server table and live feed grow, and Blocks & Changes splits into
 two columns. AllScope remembers the window's size and position. If the window
 is narrow (or the text is large) the tabs shrink to icons; hover for names.
 
@@ -67,13 +67,13 @@ The Live Network Map shows, live:
 The radar in the middle animates every burst of data flying out of a game.
 Scroll on it to zoom smoothly into a crowded corner (dots and labels keep
 their size and spread apart), drag to move around, double-click or press
-Fit to go back. With one app picked, "All apps" (or Esc) goes back to
+Fit to go back. With one app picked, "All Apps" (or Esc) goes back to
 everything. "Filter" on the apps list picks games / other software /
 everything, and running now / history (apps that closed) / both. Switch
 Map / List for the same thing as a list: each app
 on one line, busiest first, rows lighting up as data moves. Click an app's
-arrow to see its servers, or "Expand all". Click a column title to sort
-(servers, live, sent, received, last seen); again to flip. "Full screen" (or F11) fills the
+arrow to see its servers, or "Expand All". Click a column title to sort
+(servers, live, sent, received, last seen); again to flip. "Full Screen" (or F11) fills the
 whole monitor with just the map or list; Esc or F11 to come back.
 
 Globe shows the same traffic by country: your country in the middle, and an
@@ -105,7 +105,7 @@ Everything carries over: LeakScope's settings, blocks and learned "normal"
 amounts are copied on first start, and DropScope's setup and both tools'
 saved sessions are used where they are (Documents\DropScope,
 Documents\MemScope). Blocks you made in LeakScope keep working and can be
-undone from AllScope (Blocks & changes tab).
+undone from AllScope (Blocks & Changes tab).
 
 1. Double-click AllScope.exe.
 2. Windows asks for administrator permission: click Yes. Windows only lets
@@ -141,13 +141,13 @@ stats" there starts fresh.
 
 New versions: when one is out, a button appears next to Options (AllScope
 checks GitHub about once a day; turn it off in Options > Settings). Click it
-and "Update now": AllScope downloads the new version from its GitHub
+and "Update Now": AllScope downloads the new version from its GitHub
 releases, checks it against the checksum GitHub lists for it, swaps its files
 in (the old ones are put back if anything fails) and restarts, picking up
 where it left off. It never updates without you clicking. You can also exit
 AllScope and unzip a new version over the old one yourself; settings and
 blocks stay.
-Found a bug? Options > "Report a problem..." opens a GitHub issue with your
+Found a bug? Options > "Report a Problem..." opens a GitHub issue with your
 version, Windows version and recent errors filled in (your user name is taken
 out of file paths), and you can read and edit it before submitting.
 
@@ -181,7 +181,7 @@ Snapshot               Saves the radar or globe as a picture (Pictures\AllScope)
                        copies it, so you can paste it straight into Discord.
 Copy                   Copies a text summary of the selected game (or all).
 Report                 Saves a full HTML report you can send to people.
-Options (top right)    Settings..., Appearance, Blocks & changes, check for
+Options (top right)    Settings..., Appearance, Blocks & Changes, check for
                        updates, report a problem, about, exit.
 Settings               Every on/off option with a plain explanation, in
                        sections: General (tray, notifications, picking up
@@ -191,7 +191,7 @@ Settings               Every on/off option with a plain explanation, in
                        Your data. Changes take effect straight away. Also
                        on the tray icon's right-click menu. The search box
                        at the top (Ctrl+F) finds a setting in any section.
-Right-click a game     "Count this as a game" for anything AllScope didn't
+Right-click a game     "Count This as a Game" for anything AllScope didn't
                        recognize automatically.
 
 
@@ -243,7 +243,7 @@ speed and error counters, CPU, DNS, and the relevant Windows logs.
    diagnosis, and any that ignore pings are left out automatically.
 2. Leave it running through good and bad periods.
 3. When you notice lag or a drop, press Mark a drop (or use the tray icon).
-4. The Diagnosis refreshes every 2 minutes. "Show legend" under the lane
+4. The Diagnosis refreshes every 2 minutes. "Show Legend" under the lane
    names (or L) explains every colour and mark. Right-click the graph to
    diagnose just a selected bad period. Click an incident for details,
    including which apps were using the network then and whether RAM was
@@ -260,7 +260,7 @@ shown as "not answering" (hatched on the graph, "no reply" in the table)
 instead of 100% lost, and left out of the diagnosis so it can't take the
 blame for problems further out. A banner says so. AllScope remembers each
 node's hardware (MAC) address, so when a mesh system gives the node a new IP
-it finds it again by itself and pings the new address; "Find it again" on
+it finds it again by itself and pings the new address; "Find It Again" on
 the banner lets you pick it yourself.
 
 Fixes page: PC-side fixes for whatever the diagnosis points at (star =
@@ -285,7 +285,7 @@ it'll do first. It never closes Windows or security processes and never
 empties the standby ("cached") memory, since that only makes things slower.
 If you reopen AllScope without rebooting, it continues the same session.
 The findings re-check themselves after every sample (every 15 seconds), so
-once you close or restart something it drops off by itself. Press "Check again"
+once you close or restart something it drops off by itself. Press "Check Again"
 (next to WHAT THE MEMORY CHECK FOUND, or Refresh in the toolbar, or on a
 memory suggestion) to re-check right away. The search box (top right of the
 Memory tab) filters the findings, apps, startup entries and driver tags; the status
@@ -298,14 +298,14 @@ BLOCKS & CHANGES TAB
 Everything AllScope has put in place, each with a button to undo it:
   - Network blocks: what's blocked, for which apps, the hostnames or
     addresses, when you added it and how many attempts it has stopped.
-    "Unblock" removes it; "Remove all blocks" removes every one.
+    "Unblock" removes it; "Remove All Blocks" removes every one.
   - Other changes: startup apps you turned off from the Memory tab
-    ("Turn it back on") and fixes run from the Connection tab ("Undo").
-  - Your choices: suggestions you hid ("Show again") and apps you told
+    ("Turn It Back On") and fixes run from the Connection tab ("Undo").
+  - Your choices: suggestions you hid ("Show Again") and apps you told
     AllScope to count as games.
 The BLOCKS number at the top is how many blocks are in place; ATTEMPTS (red)
 is how many times a block stopped something this session. Click it for the
-Stopped attempts list: which app tried to reach which blocked hostname, how
+Stopped Attempts list: which app tried to reach which blocked hostname, how
 often and when. Attempts are counted from lookups of a blocked hostname, so it only goes up when the
 app tries again (often not until it restarts); firewall-only blocks stop
 traffic silently and don't add to it.
@@ -321,16 +321,16 @@ temperatures Windows exposes (and an NVIDIA card's temperature and fan speed).
   indexing, shader pre-caching, a browser tab...).
 - BUSY STRETCHES: whenever the CPU stays over 50% or the GPU over 60% (that's
   when fans speed up), with who was responsible and the peak temperatures.
-- Press "My fans just kicked up" when you hear them: AllScope saves the last
+- Press "My Fans Just Kicked Up" when you hear them: AllScope saves the last
   minute so you can see what did it.
-CPU and case fan speeds need a hardware driver. "Set up fan speeds..." offers
+CPU and case fan speeds need a hardware driver. "Set Up Fan Speeds..." offers
 to install LibreHardwareMonitor (free, open source; asks first), and while it
 runs AllScope shows every fan's speed and the real CPU temperature here, at
 the top and on Home. Tick its Start Minimized / Minimize To Tray / Run On
 Windows Startup options so it's always there.
 Newer LibreHardwareMonitor versions share their sensors only through their
 built-in web server, which is off by default. If it's running but no fans
-show, the Heat tab says so: "Turn it on for me" switches on Options >
+show, the Heat tab says so: "Turn It On for Me" switches on Options >
 Remote Web Server (port 8085, this PC only needs it) and restarts it, or do
 it yourself in LibreHardwareMonitor: Options > Remote Web Server > Run.
 
@@ -366,7 +366,7 @@ usual leftovers (Recycle Bin, temporary files, Windows.old, Downloads).
 - WINDOWS CLEANUP: Windows Update downloads, the Delivery Optimization
   cache, crash dumps and old update files (component store, through
   Windows' own DISM cleanup). None of these are your files.
-- "All drives" (or click a drive's bar) shows one drive at a time.
+- "All Drives" (or click a drive's bar) shows one drive at a time.
 Nothing is changed until you press a button and confirm.
 
 
@@ -374,10 +374,10 @@ DRIVERS TAB
 -----------
 Lists your devices' drivers by type (graphics, network, sound, chipset...),
 oldest first, with their date and version. Drivers that came with Windows are
-hidden unless you ask. "Find newer" asks Windows Update for a newer driver
+hidden unless you ask. "Find Newer" asks Windows Update for a newer driver
 for that device and, if there is one, downloads and installs it (after you
 confirm; the device may drop out for a moment, and Windows may want a
-restart). "Install all" installs everything Windows Update offers.
+restart). "Install All" installs everything Windows Update offers.
 MAKERS' OWN UPDATERS: Windows Update doesn't always have the newest
 drivers, so AllScope lists the official updater for your hardware and runs
 it where the maker allows it from a script:
@@ -397,15 +397,15 @@ DRIVER HEALTH (below the list):
                           what Windows' error code means in plain words.
   Old driver versions     Windows keeps every previous version of a driver
                           after an update (graphics drivers especially; they
-                          can add up to gigabytes). "Remove them" deletes only older copies
+                          can add up to gigabytes). "Remove Them" deletes only older copies
                           of drivers you're using now, with Windows' own
                           pnputil, which refuses anything a device uses.
   Network power-saving    Energy Efficient Ethernet, Green Ethernet, selective
                           suspend and "allow the computer to turn off this
                           device" save a watt or two but are a known cause of
-                          random drops and lag spikes. "Turn them off" changes
+                          random drops and lag spikes. "Turn Them Off" changes
                           them (the adapter blinks off for a few seconds), and
-                          "Put them back" restores exactly what was there.
+                          "Put Them Back" restores exactly what was there.
 RESTORE POINTS: before AllScope changes drivers or Windows files (driver
 installs and updaters, removing old drivers, adapter settings, old Windows
 cleanup) it makes a System Restore point, if System Restore is on for C:.
@@ -421,15 +421,15 @@ talkback. Windows needs an audio component to change sound for every app;
 AllScope uses Equalizer APO (free, open source).
 1. "Install Equalizer APO..." opens its download page. In its Configurator
    at the end, tick the output you listen on (Playback) and the mic you use
-   (Capture). "Equalizer APO devices" opens it again later.
-2. Turn on "Sound effects" and pick an Output (it starts on Windows'
+   (Capture). "Equalizer APO Devices" opens it again later.
+2. Turn on "Sound Effects" and pick an Output (it starts on Windows'
    default device).
 3. Preset: Flat, General, Music, Gaming (footsteps), Movies & TV, Voice &
-   podcasts, Bass boost, Quiet listening, Headphones (relaxed). Change
-   anything and "Save as preset..." keeps it under your own name.
-4. Effects: Clarity (crisp highs), Bass boost, Quiet listening (fuller lows
-   and highs at low volume), Stereo width (left: headphone crossfeed, right:
-   wider) and Volume boost (up to +12 dB). The EQ curve shows them added in.
+   Podcasts, Bass Boost, Quiet Listening, Headphones (relaxed). Change
+   anything and "Save Current Sound as a Preset..." keeps it under your own name.
+4. Effects: Clarity (crisp highs), Bass Boost, Quiet Listening (fuller lows
+   and highs at low volume), Stereo Width (left: headphone crossfeed, right:
+   wider) and Volume Boost (up to +12 dB). The EQ curve shows them added in.
 5. Equalizer: drag the 10 points up and down (wheel or double-click to
    fine-tune / reset). Like FxSound, each band's frequency moves too: drag
    the Hz tag under a point sideways (wheel over it nudges it,
@@ -483,7 +483,7 @@ can delete AllScope.FileWatch.dll if it's still in the folder.
 CONNECTION: DOWNLOAD SPEED
 --------------------------
 Slow Steam, Epic, Battle.net or EA app downloads? Start the download, open
-Connection > Download speed (or click DOWNLOAD along the top) and press Check. AllScope watches the download for 10
+Connection > Download Speed (or click DOWNLOAD along the top) and press Check. AllScope watches the download for 10
 seconds (from its own traffic counts), then measures your connection's top
 speed against Cloudflare's speed-test server (~100-500 MB), and checks the
 link speed, Wi-Fi signal, the drive being written, CPU, other downloads
@@ -534,7 +534,7 @@ Options > Appearance... picks how AllScope looks:
   - Bolder text, and Reduce motion (no radar sweep, fewer particles)
 A preview shows the choice before you apply it. Themes, accent colours and
 Reduce motion change straight away. Text size, font and bolder text need a
-restart ("Apply and restart"), because every size in the window is worked
+restart ("Apply and Restart"), because every size in the window is worked
 out from them; AllScope picks up right where it left off.
 
 
@@ -549,14 +549,14 @@ or server (in the list, the table, or on the radar itself):
   Block for every app  Same thing for a single server or company.
   Block for <app> only A Windows Firewall rule that blocks that server just
                        for that one app.
-  Block internet       A Windows Firewall rule that cuts the app off entirely.
-  End task             Force-closes every process belonging to the app.
+  Block Internet       A Windows Firewall rule that cuts the app off entirely.
+  End Task             Force-closes every process belonging to the app.
 
 Open connections are closed when you block, so it takes effect immediately.
 Blocks STAY IN PLACE when AllScope is closed. Undo them any time on the
-Blocks & changes tab, and use "Remove all blocks" there before you delete
+Blocks & Changes tab, and use "Remove All Blocks" there before you delete
 AllScope. To see them in Windows itself, Settings > Blocks & safety (or
-"Where are they in Windows?" on Blocks & changes): firewall rules are in
+"Where Are They in Windows?" on Blocks & Changes): firewall rules are in
 Windows Defender Firewall with Advanced Security > Outbound Rules, named
 "AllScope block ..." in the group "AllScope"; hosts-file blocks are between
 AllScope's markers in C:\Windows\System32\drivers\etc\hosts. Both have
@@ -590,7 +590,7 @@ or reads game memory.
 
 ALLSCOPE'S OWN TRAFFIC
 ----------------------
-AllScope shows up in the map and list like any other app ("Show all apps"):
+AllScope shows up in the map and list like any other app ("All Apps"):
 looking up who owns a server (rdap.org), the IEEE device-maker list, and
 the download speed test. Its own Connection pings (ICMP) aren't counted.
 It can't be blocked or ended from inside itself.
@@ -612,7 +612,7 @@ it makes:
 Every one of these shows up in AllScope's own map and list like any other
 app, tagged ALLSCOPE with a plain explanation of what it was for. Anything
 else AllScope itself connects to is marked "unexpected".
-"Report a problem" (Options) only opens a pre-filled GitHub issue in your
+"Report a Problem" (Options) only opens a pre-filled GitHub issue in your
 browser; nothing is sent until you submit it there.
 
 Credits: IP Geolocation by DB-IP (https://db-ip.com, CC BY 4.0). World
@@ -625,7 +625,7 @@ interface), connection fixes and memory clean-ups (each shown first, admin
 steps in a visible PowerShell window).
 
 Because AllScope runs as administrator, anything it starts for you (web
-pages, "Start it again", restarting an app) is started as you, through
+pages, starting a closed app again, restarting an app) is started as you, through
 Explorer, not as administrator.
 
 Settings, your list of blocks, per-app totals used to judge what's normal

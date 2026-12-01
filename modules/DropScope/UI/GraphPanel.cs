@@ -617,7 +617,7 @@ namespace DropScope.UI
         // under the lane names: a link that opens the full legend
         private void DrawLegend(Graphics g, float x, float y, Brush muted)
         {
-            string t = ShowLegend ? "▾ Hide legend" : "▸ Show legend";
+            string t = ShowLegend ? "▾ Hide Legend" : "▸ Show Legend";
             var sz = g.MeasureString(t, _fb);
             _legendLink = new RectangleF(x - 2, y - 1, sz.Width + 4, sz.Height + 2);
             using (var b = new SolidBrush(Theme.Accent)) g.DrawString(t, _fb, b, x, y);

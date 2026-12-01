@@ -97,7 +97,7 @@ namespace AllScope
             var names = new Dictionary<string, string>();
             bool activeOnly = _settings.ActiveOnly;
             long activeSince = DateTime.UtcNow.Ticks - ActiveWindowTicks;
-            if (activeOnly) _globe.EmptyMessage = "Nothing is moving data right now (Active only is on)";
+            if (activeOnly) _globe.EmptyMessage = "Nothing is moving data right now (Active Only is on)";
             foreach (var av in scope)
                 foreach (var dv in av.Dests.Values)
                     foreach (var ep in dv.Endpoints)

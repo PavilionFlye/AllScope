@@ -194,7 +194,7 @@ namespace AllScope
         RectangleF _attribRect;
 
         public string Home = "US";
-        public string Title = "All apps";
+        public string Title = "All Apps";
         public string Status = "LIVE";
         public bool Live = true;
         public bool ShowInbound = true;
@@ -208,7 +208,7 @@ namespace AllScope
         public event Action<string> AppPicked;
         List<GlobePlace> _model = new List<GlobePlace>();
 
-        public readonly FlatButton DownloadButton = new FlatButton("Download the country list") { Visible = false };
+        public readonly FlatButton DownloadButton = new FlatButton("Download the Country List") { Visible = false };
         public const float MaxZoom = 4f;
         public float Zoom { get { return _targetScale; } }
         public bool Zoomed { get { return _targetScale > 1.01f || _userMoved; } }
@@ -611,10 +611,10 @@ namespace AllScope
             if (code != null && code != Home)
             {
                 string c = code;
-                m.Items.Add(DarkMenus.Item("Make " + WorldMap.NameOf(code) + " my home country", () => { var h = HomeChanged; if (h != null) h(c); }));
+                m.Items.Add(DarkMenus.Item("Make " + WorldMap.NameOf(code) + " My Home Country", () => { var h = HomeChanged; if (h != null) h(c); }));
             }
-            m.Items.Add(DarkMenus.Item("Back to my country", ResetZoom));
-            m.Items.Add(DarkMenus.Item("About the country data (DB-IP)…", () => Open(GeoIp.AttributionUrl)));
+            m.Items.Add(DarkMenus.Item("Back to My Country", ResetZoom));
+            m.Items.Add(DarkMenus.Item("About the Country Data (DB-IP)…", () => Open(GeoIp.AttributionUrl)));
             m.Show(this, at);
         }
 
@@ -1138,7 +1138,7 @@ namespace AllScope
             g.DrawString(body, Theme.UiSmall, Theme.Brush(Theme.TextDim), new RectangleF(r.X + pad, r.Y + pad + Theme.F(26), r.Width - pad * 2, r.Height - Theme.F(110)));
             bool show = !GeoIpStore.Busy;
             if (DownloadButton.Visible != show) DownloadButton.Visible = show;
-            DownloadButton.Text = GeoIpStore.Failed ? "Try again" : "Download the country list";
+            DownloadButton.Text = GeoIpStore.Failed ? "Try Again" : "Download the Country List";
             LayoutButton();
         }
 

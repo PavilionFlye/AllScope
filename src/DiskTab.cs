@@ -73,8 +73,8 @@ namespace AllScope
         public readonly ButtonRow Bar = new ButtonRow();
         public readonly FlatButton Scan = new FlatButton("Scan") { Glyph = "dot", On = true };
         public readonly FlatButton MinSize = new FlatButton("Bigger than 1 GB") { Glyph = "filter" };
-        public readonly FlatButton Days = new FlatButton("Not used for 90 days") { Glyph = "filter" };
-        public readonly FlatButton DriveBtn = new FlatButton("All drives") { Glyph = "filter" };
+        public readonly FlatButton Days = new FlatButton("Not Used for 90 Days") { Glyph = "filter" };
+        public readonly FlatButton DriveBtn = new FlatButton("All Drives") { Glyph = "filter" };
         public readonly SearchBox Search = new SearchBox { Placeholder = "Search games, programs, folders…", Width = Theme.S(260) };
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
         public readonly DriveStrip Drives = new DriveStrip { Dock = DockStyle.Top };
@@ -148,7 +148,7 @@ namespace AllScope
             var drives = _disk != null && _disk.Scope == null ? _disk.Drives : FixedDrives();
             if (_demo && drives.Count == 0 && _disk != null) drives = _disk.Drives;
             var head = DarkMenus.Item("Scan and show…", null); head.Enabled = false; m.Items.Add(head);
-            var all = DarkMenus.Item("   All drives" + (drives.Count > 1 ? "  (slower: measures every drive)" : ""), () => PickDiskDrive(""));
+            var all = DarkMenus.Item("   All Drives" + (drives.Count > 1 ? "  (slower: measures every drive)" : ""), () => PickDiskDrive(""));
             all.Checked = string.IsNullOrEmpty(_settings.DiskDrive); m.Items.Add(all);
             foreach (var d in drives)
             {
@@ -176,8 +176,8 @@ namespace AllScope
         {
             _diskView.MinSize.Text = "Bigger than " + SizeLabel(_settings.DiskMinMB);
             _diskView.Days.Text = _settings.DiskDays == 0 ? "Used any time" : "Not used for " + DaysLabel(_settings.DiskDays);
-            _diskView.Scan.Text = _diskCts != null ? "Stop" : _disk == null ? "Scan" : "Scan again";
-            _diskView.DriveBtn.Text = string.IsNullOrEmpty(_settings.DiskDrive) ? "All drives" : "Only " + _settings.DiskDrive;
+            _diskView.Scan.Text = _diskCts != null ? "Stop" : _disk == null ? "Scan" : "Scan Again";
+            _diskView.DriveBtn.Text = string.IsNullOrEmpty(_settings.DiskDrive) ? "All Drives" : "Only " + _settings.DiskDrive;
             _diskView.DriveBtn.On = !string.IsNullOrEmpty(_settings.DiskDrive);
             _diskView.Bar.Relayout();
         }
@@ -306,7 +306,7 @@ namespace AllScope
                 {
                     IsHeader = true, Title = "WINDOWS CLEANUP  ·  " + Theme.Bytes(winx.Sum(i => i.Bytes)) + (winx.Any(i => i.Kind == "winsxs") ? " + old update files" : ""),
                     Line2 = "Files Windows no longer needs. Your documents, pictures, games and settings aren't touched.",
-                    Button = "Clean all of these", ButtonColor = Theme.Accent, Click = () => DiskWindowsCleanup(winx),
+                    Button = "Clean All of These", ButtonColor = Theme.Accent, Click = () => DiskWindowsCleanup(winx),
                 });
                 foreach (var it in winx) items.Add(DiskRow(it, Color.Empty));
             }
@@ -354,11 +354,11 @@ namespace AllScope
                     row.Button2 = "Open"; row.Click2 = () => OpenPath(item.Path);
                     break;
                 case "os":
-                    row.Button = "Remove Windows, keep my files…"; row.ButtonColor = Theme.Bad; row.Click = () => DiskRemoveOs(item);
+                    row.Button = "Remove Windows, Keep My Files…"; row.ButtonColor = Theme.Bad; row.Click = () => DiskRemoveOs(item);
                     row.Button2 = "Open"; row.Click2 = () => OpenPath(item.Path);
                     break;
                 case "extra":
-                    row.Button = "Open Storage settings"; row.Click = () => Shell("ms-settings:storagesense");
+                    row.Button = "Open Storage Settings"; row.Click = () => Shell("ms-settings:storagesense");
                     break;
                 case "recycle":
                     row.Button = "Empty…"; row.ButtonColor = Theme.Bad; row.Click = () => DiskEmptyBin(item);
@@ -417,7 +417,7 @@ namespace AllScope
             if (DemoNote()) return;
             if (it.Kind == "steam")
             {
-                if (!DarkDialog.Confirm(this, "Uninstall " + it.Name + "?", "Steam asks you to confirm, then removes the game (" + Theme.Bytes(it.Bytes) + "). Your saves in Steam Cloud stay; you can reinstall it any time from your library.", null, "Open Steam to uninstall", Theme.Bad)) return;
+                if (!DarkDialog.Confirm(this, "Uninstall " + it.Name + "?", "Steam asks you to confirm, then removes the game (" + Theme.Bytes(it.Bytes) + "). Your saves in Steam Cloud stay; you can reinstall it any time from your library.", null, "Open Steam to Uninstall", Theme.Bad)) return;
                 Shell("steam://uninstall/" + it.SteamAppId);
                 return;
             }
@@ -478,7 +478,7 @@ namespace AllScope
             string body = program
                 ? "Close " + it.Name + " first. AllScope moves the folder to\n" + dest + "\nand leaves a link (a \"junction\") at the old place, so Windows and the program still find it there. Shortcuts, updates and uninstalling keep working.\n\nA PowerShell window shows the copy; don't close it until it says done."
                 : "Moves the folder to\n" + dest + "\n\nA PowerShell window shows the copy; don't close it until it says done.";
-            if (!DarkDialog.Confirm(this, "Move " + Path.GetFileName(src) + " (" + Theme.Bytes(it.Bytes) + ")?", body, null, "Move it", Theme.Accent)) return;
+            if (!DarkDialog.Confirm(this, "Move " + Path.GetFileName(src) + " (" + Theme.Bytes(it.Bytes) + ")?", body, null, "Move It", Theme.Accent)) return;
             var sb = new StringBuilder();
             sb.AppendLine("$src = " + Q(src) + "; $dst = " + Q(dest));
             sb.AppendLine("robocopy $src $dst /E /MOVE /COPY:DAT /DCOPY:DAT /R:1 /W:1 /NFL /NDL /NP");
@@ -532,7 +532,7 @@ namespace AllScope
             if (DemoNote()) return;
             string list = string.Join("\n", what.Select(i => "  • " + i.Name + (i.Bytes > 0 ? " (" + Theme.Bytes(i.Bytes) + ")" : "")));
             bool sxs = what.Any(i => i.Kind == "winsxs");
-            if (!DarkDialog.Confirm(this, "Clean up Windows' leftovers?", list + "\n\nNone of these are your files." + (sxs ? " Cleaning old update files takes a few minutes; leave the window open until it finishes." : ""), null, "Clean up", Theme.Accent)) return;
+            if (!DarkDialog.Confirm(this, "Clean up Windows' leftovers?", list + "\n\nNone of these are your files." + (sxs ? " Cleaning old update files takes a few minutes; leave the window open until it finishes." : ""), null, "Clean Up", Theme.Accent)) return;
             var sb = new StringBuilder();
             foreach (var it in what)
             {
@@ -567,7 +567,7 @@ namespace AllScope
         void DiskEmptyBin(SpaceItem it)
         {
             if (DemoNote()) return;
-            if (!DarkDialog.Confirm(this, "Empty the Recycle Bin?", "Frees " + Theme.Bytes(it.Bytes) + ". The deleted files are gone for good.", null, "Empty it", Theme.Bad)) return;
+            if (!DarkDialog.Confirm(this, "Empty the Recycle Bin?", "Frees " + Theme.Bytes(it.Bytes) + ". The deleted files are gone for good.", null, "Empty It", Theme.Bad)) return;
             DiskScan.SHEmptyRecycleBin(Handle, null, 0x1 | 0x4);
             _disk.Items.Remove(it);
             RefreshDiskView();

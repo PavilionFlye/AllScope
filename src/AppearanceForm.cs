@@ -146,7 +146,7 @@ namespace AllScope
         {
             _preview.Set(Palette.Find(ThemeName), Accent, FontFamily, Palette.TextScaleOf(TextSize), BoldText, DisplayFont, Scene, CardOpacity);
             if (_apply == null) return;
-            _apply.Text = NeedsRestart ? "Apply and restart" : "Apply";
+            _apply.Text = NeedsRestart ? "Apply and Restart" : "Apply";
             _apply.Invalidate();
             _note.Text = NeedsRestart
                 ? "Text size and font changes restart AllScope. It picks up right where it left off."

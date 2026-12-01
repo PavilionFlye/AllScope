@@ -163,8 +163,8 @@ namespace AllScope
                 ForeColor = Theme.TextDim, Font = Theme.UiSmall, BackColor = Theme.Panel
             };
             var bar = new Panel { Dock = DockStyle.Bottom, Height = Theme.S(58), BackColor = Theme.Panel };
-            _unblockBtn = new FlatButton("Unblock selected") { BackColor = Theme.Panel, On = true, OnColor = Theme.Good };
-            _allBtn = new FlatButton("Remove all blocks") { BackColor = Theme.Panel };
+            _unblockBtn = new FlatButton("Unblock Selected") { BackColor = Theme.Panel, On = true, OnColor = Theme.Good };
+            _allBtn = new FlatButton("Remove All Blocks") { BackColor = Theme.Panel };
             var close = new FlatButton("Close") { BackColor = Theme.Panel };
             bar.Controls.Add(_unblockBtn);
             bar.Controls.Add(_allBtn);
@@ -213,7 +213,7 @@ namespace AllScope
         {
             var all = _blocks.Rules();
             if (all.Count == 0) return;
-            if (!DarkDialog.Confirm(this, "Remove all " + all.Count + " blocks?", "Every hosts-file entry and firewall rule AllScope added will be removed.", null, "Remove all", Theme.Warn)) return;
+            if (!DarkDialog.Confirm(this, "Remove all " + all.Count + " blocks?", "Every hosts-file entry and firewall rule AllScope added will be removed.", null, "Remove All", Theme.Warn)) return;
             var errors = new List<string>();
             foreach (var r in all) { string e = _unblock(r); if (e != null) errors.Add(r.Label + ": " + e); }
             if (errors.Count > 0) DarkDialog.Info(this, "Some blocks couldn't be removed", string.Join("\n", errors));

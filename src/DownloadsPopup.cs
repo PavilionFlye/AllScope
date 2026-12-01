@@ -14,7 +14,7 @@ namespace AllScope
     {
         readonly Func<Snapshot> _snap;
         readonly Timer _timer = new Timer { Interval = 1000 };
-        readonly FlatButton _why = new FlatButton("Why is it slow?") { Glyph = "dot" };
+        readonly FlatButton _why = new FlatButton("Why Is It Slow?") { Glyph = "dot" };
         // per server: bytes received at the last refresh, to tell where each app's download is coming from right now
         readonly Dictionary<string, long> _lastRecv = new Dictionary<string, long>();
         readonly Dictionary<string, double> _smooth = new Dictionary<string, double>();

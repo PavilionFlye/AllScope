@@ -395,7 +395,7 @@ namespace AllScope
                     {
                         Dot = Theme.Warn, Title = old.Count + " old driver version" + (old.Count == 1 ? "" : "s") + " kept by Windows" + (bytes > 0 ? " (" + Theme.Bytes(bytes) + ")" : ""),
                         Line2 = "Windows keeps every previous version after an update (graphics drivers especially). These are older copies of drivers you're using now; nothing uses them. " + string.Join(", ", old.GroupBy(p => p.Provider ?? "?").Select(g => g.Key + " ×" + g.Count())),
-                        Right = Theme.Bytes(bytes), Button = "Remove them…", ButtonColor = Theme.Warn, Click = () => RemoveOldDrivers(old),
+                        Right = Theme.Bytes(bytes), Button = "Remove Them…", ButtonColor = Theme.Warn, Click = () => RemoveOldDrivers(old),
                     });
             }
             // network adapter power-saving
@@ -410,7 +410,7 @@ namespace AllScope
                     {
                         Dot = Theme.Warn, Title = "Power-saving is on for " + grp.Key + " (" + list[0].Description + ")",
                         Line2 = string.Join(", ", list.Select(a => a.Display)) + ". These save a watt or two but are a known cause of random drops and lag spikes, especially Energy Efficient Ethernet.",
-                        Button = "Turn them off", ButtonColor = Theme.Warn, Click = () => SetAdapterPower(list, false),
+                        Button = "Turn Them Off", ButtonColor = Theme.Warn, Click = () => SetAdapterPower(list, false),
                     });
                 }
             }
@@ -418,7 +418,7 @@ namespace AllScope
                 items.Add(new ChangeItem
                 {
                     Dot = Theme.TextFaint, Title = "You turned off network power-saving", Line2 = string.Join(", ", _settings.AdapterUndo.Select(u => u.Split('|')).Where(p => p.Length >= 4).Select(p => p[0] + ": " + p[2])),
-                    Button = "Put them back", Click = () => SetAdapterPower(_settings.AdapterUndo.Select(u => u.Split('|')).Where(p => p.Length >= 4).Select(p => new AdapterPower { Adapter = p[0], Keyword = p[1], Display = p[2], Value = p[3] }).ToList(), true),
+                    Button = "Put Them Back", Click = () => SetAdapterPower(_settings.AdapterUndo.Select(u => u.Split('|')).Where(p => p.Length >= 4).Select(p => new AdapterPower { Adapter = p[0], Keyword = p[1], Display = p[2], Value = p[3] }).ToList(), true),
                 });
             if (_healthError != null && !_healthLoading) items.Add(ChangeItem.Note("Part of the health check didn't work: " + _healthError, 0));
         }
@@ -426,7 +426,7 @@ namespace AllScope
         void RemoveOldDrivers(List<DriverPackage> old)
         {
             string list = string.Join("\n", old.Take(10).Select(p => "  • " + (p.Provider ?? "?") + " " + (p.Class ?? "") + " " + p.Version + (p.Date.HasValue ? " (" + p.Date.Value.ToString("MMM yyyy") + ")" : "") + (p.Bytes > 0 ? ", " + Theme.Bytes(p.Bytes) : ""))) + (old.Count > 10 ? "\n  … and " + (old.Count - 10) + " more" : "");
-            if (!DarkDialog.Confirm(this, "Remove " + old.Count + " old driver version" + (old.Count == 1 ? "" : "s") + "?", list + "\n\nWindows' own tool (pnputil) removes them from the driver store. It refuses anything a device is using, so the drivers you're running now aren't touched." + (_settings.RestorePoints ? " A System Restore point is made first." : ""), null, "Remove them", Theme.Warn)) return;
+            if (!DarkDialog.Confirm(this, "Remove " + old.Count + " old driver version" + (old.Count == 1 ? "" : "s") + "?", list + "\n\nWindows' own tool (pnputil) removes them from the driver store. It refuses anything a device is using, so the drivers you're running now aren't touched." + (_settings.RestorePoints ? " A System Restore point is made first." : ""), null, "Remove Them", Theme.Warn)) return;
             if (DemoNote()) return;
             var sb = new StringBuilder();
             sb.AppendLine("$freed = 0");
@@ -449,7 +449,7 @@ namespace AllScope
         void SetAdapterPower(List<AdapterPower> list, bool undo)
         {
             string what = string.Join("\n", list.Select(a => "  • " + a.Adapter + ": " + a.Display + (undo ? " (back to " + a.Value + ")" : "")));
-            if (!DarkDialog.Confirm(this, undo ? "Put network power-saving back?" : "Turn off network power-saving?", what + "\n\nThe adapter restarts after each change, so your connection drops for a few seconds." + (undo ? "" : " You can put them back from here later."), null, undo ? "Put them back" : "Turn them off", Theme.Warn)) return;
+            if (!DarkDialog.Confirm(this, undo ? "Put network power-saving back?" : "Turn off network power-saving?", what + "\n\nThe adapter restarts after each change, so your connection drops for a few seconds." + (undo ? "" : " You can put them back from here later."), null, undo ? "Put them back" : "Turn Them Off", Theme.Warn)) return;
             if (DemoNote()) return;
             string err = RunChangeScript(undo ? "Putting network power-saving back" : "Turning off network power-saving", AdapterHealth.Script(list, undo, Q), "before changing network adapter settings");
             if (err == "") return;   // cancelled the admin prompt

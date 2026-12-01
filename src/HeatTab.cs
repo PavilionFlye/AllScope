@@ -152,8 +152,8 @@ namespace AllScope
     {
         readonly Card _card = new Card("HEAT & FANS");
         public readonly ButtonRow Bar = new ButtonRow();
-        public readonly FlatButton Mark = new FlatButton("My fans just kicked up") { Glyph = "dot", On = true, OnColor = Theme.Warn };
-        public readonly PillTabs Span = new PillTabs("30 min", "2 hours") { Height = Theme.S(30) };
+        public readonly FlatButton Mark = new FlatButton("My Fans Just Kicked Up") { Glyph = "dot", On = true, OnColor = Theme.Warn };
+        public readonly PillTabs Span = new PillTabs("30 Min", "2 Hours") { Height = Theme.S(30) };
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
         public readonly HeatGraph Graph = new HeatGraph { Dock = DockStyle.Top };
         public readonly ChangeList Now = new ChangeList(), Moments = new ChangeList();
@@ -248,7 +248,7 @@ namespace AllScope
                     {
                         IsHeader = true, Title = "LIBREHARDWAREMONITOR IS RUNNING, BUT ALLSCOPE CAN'T READ IT YET",
                         Line2 = "Newer versions only share their sensors through their small built-in web server, which is off by default. Turn it on once and fans show up here (it stays on).",
-                        Button = "Turn it on for me", ButtonColor = Theme.Accent, Click = () => TurnOnLhmWebServer(),
+                        Button = "Turn It On for Me", ButtonColor = Theme.Accent, Click = () => TurnOnLhmWebServer(),
                         Button2 = "Do it myself", Click2 = () => DarkDialog.Info(this, "Turn on LibreHardwareMonitor's web server",
                             "1. Open LibreHardwareMonitor (it may be in the tray by the clock).\n2. Options menu → Remote Web Server → Run.\n3. Leave the port at " + SensorBridge.Port + " and leave authentication off.\n4. If Windows Firewall asks, \"Private networks\" is enough (or Cancel: AllScope reads it on this PC only).\n\nFans appear here within a few seconds." +
                             (string.IsNullOrEmpty(SensorBridge.Problem) ? "" : "\n\nWhat AllScope tried:\n" + SensorBridge.Problem)),
@@ -258,7 +258,7 @@ namespace AllScope
                     {
                         IsHeader = true, Title = "FAN SPEEDS NEED A HELPER",
                         Line2 = installed ? "LibreHardwareMonitor is installed but not running. Start it and AllScope shows every fan." : "Reading fans needs a hardware driver. LibreHardwareMonitor (free, open source) has one; AllScope reads it.",
-                        Button = installed ? "Start it" : "Set up fan speeds…", ButtonColor = Theme.Accent, Click = () => SetUpFanSensors(),
+                        Button = installed ? "Start It" : "Set Up Fan Speeds…", ButtonColor = Theme.Accent, Click = () => SetUpFanSensors(),
                     });
             }
             _heatView.Now.SetItems(now);
@@ -266,7 +266,7 @@ namespace AllScope
             // ---- busy stretches
             var mi = new List<ChangeItem>();
             var list = moments.OrderByDescending(m => m.Start).ToList();
-            mi.Add(ChangeItem.Header("BUSY STRETCHES  ·  " + list.Count, "When CPU stayed over 50% or GPU over 60% (fans usually follow), and when you pressed \"My fans just kicked up\". Newest first.", 0));
+            mi.Add(ChangeItem.Header("BUSY STRETCHES  ·  " + list.Count, "When CPU stayed over 50% or GPU over 60% (fans usually follow), and when you pressed \"My Fans Just Kicked Up\". Newest first.", 0));
             if (list.Count == 0) mi.Add(ChangeItem.Note("None yet. AllScope keeps watching while it's open, even on other tabs.", 0));
             foreach (var m in list.Take(60))
             {
@@ -336,7 +336,7 @@ namespace AllScope
             string exe = SensorBridge.FindExe();
             if (!DarkDialog.Confirm(this, "Turn on LibreHardwareMonitor's web server?",
                 "AllScope closes LibreHardwareMonitor for a moment, switches on Options → Remote Web Server in its settings (port " + SensorBridge.Port + ", no password), and starts it again.\n\nIt only shares sensor readings (temperatures, fans, loads). If Windows Firewall asks, you can choose Cancel: AllScope reads it on this PC.",
-                null, "Turn it on", Theme.Accent)) return;
+                null, "Turn It On", Theme.Accent)) return;
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("$ErrorActionPreference = 'Continue'");
             sb.AppendLine("$p = Get-Process LibreHardwareMonitor -ErrorAction SilentlyContinue | Select-Object -First 1");
@@ -377,7 +377,7 @@ namespace AllScope
             string body = "Windows has no built-in way to read CPU and case fan speeds; it takes a small hardware-access driver. LibreHardwareMonitor is a free, open-source monitor that has one, and AllScope reads its sensors (fans, CPU temperature) while it runs.\n\n" +
                 "AllScope installs it with Windows' own package manager (winget) in a PowerShell window, then starts it.\n\n" +
                 "Afterwards, in its Options menu tick Start Minimized, Minimize To Tray and Run On Windows Startup so it's always there.";
-            if (!DarkDialog.Confirm(this, "Install LibreHardwareMonitor for fan speeds?", body, "It loads a hardware driver; a few antivirus tools warn about that kind of driver.", "Install it", Theme.Accent)) return;
+            if (!DarkDialog.Confirm(this, "Install LibreHardwareMonitor for fan speeds?", body, "It loads a hardware driver; a few antivirus tools warn about that kind of driver.", "Install It", Theme.Accent)) return;
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("winget install -e --id LibreHardwareMonitor.LibreHardwareMonitor --accept-package-agreements --accept-source-agreements");
             sb.AppendLine("$exe = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Microsoft\\WinGet\\Packages'), (Join-Path $env:ProgramFiles 'WinGet\\Packages') -Recurse -Filter LibreHardwareMonitor.exe -ErrorAction SilentlyContinue | Select-Object -First 1");

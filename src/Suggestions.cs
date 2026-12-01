@@ -334,8 +334,8 @@ namespace AllScope
                         s.Servers.AddRange(trackers.OrderByDescending(d => d.Sent));
                         AddAlsoSeen(s, full, av, groups);
                         var g2 = groups;
-                        s.Actions.Add(new SuggestedAction { Label = "Block " + groups.Count + (groups.Count == 1 ? " tracker" : " trackers"), Glyph = "shield", Primary = true, Color = Theme.Bad, Run = () => r.BlockGroups(av, g2, "trackers") });
-                        s.Actions.Add(new SuggestedAction { Label = "Show on map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) });
+                        s.Actions.Add(new SuggestedAction { Label = "Block " + groups.Count + (groups.Count == 1 ? " Tracker" : " Trackers"), Glyph = "shield", Primary = true, Color = Theme.Bad, Run = () => r.BlockGroups(av, g2, "trackers") });
+                        s.Actions.Add(new SuggestedAction { Label = "Show on Map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) });
                         list.Add(s);
                     }
                 }
@@ -351,7 +351,7 @@ namespace AllScope
                         Detail = "Blocked lookups come back empty, so the data never leaves your PC. An app that keeps retrying is normal and doesn't hurt anything.",
                         NormalText = "Nothing to do here.",
                         Stat = av.BlockedAttempts + " stopped",
-                        Actions = { new SuggestedAction { Label = "Blocks & changes", Glyph = "block", Run = r.ShowBlocks } },
+                        Actions = { new SuggestedAction { Label = "Blocks & Changes", Glyph = "block", Run = r.ShowBlocks } },
                     });
                 }
 
@@ -411,11 +411,11 @@ namespace AllScope
                             if (first != null && !first.Blocked && first.Class.Cat != Category.Services && first.Class.Cat != Category.Gameplay)
                             {
                                 string gk = first.Class.GroupKey;
-                                s.Actions.Add(new SuggestedAction { Label = "Block " + first.Class.Company + " for this app", Glyph = "block", Primary = true, Color = Theme.Bad, Run = () => r.BlockForApp(gk, app) });
+                                s.Actions.Add(new SuggestedAction { Label = "Block " + first.Class.Company + " for This App", Glyph = "block", Primary = true, Color = Theme.Bad, Run = () => r.BlockForApp(gk, app) });
                             }
-                            s.Actions.Add(new SuggestedAction { Label = "Show on map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) });
-                            s.Actions.Add(new SuggestedAction { Label = "Block internet", Glyph = "block", Run = () => r.BlockApp(app) });
-                            s.Actions.Add(new SuggestedAction { Label = "End task", Glyph = "x", Run = () => r.EndTask(app) });
+                            s.Actions.Add(new SuggestedAction { Label = "Show on Map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) });
+                            s.Actions.Add(new SuggestedAction { Label = "Block Internet", Glyph = "block", Run = () => r.BlockApp(app) });
+                            s.Actions.Add(new SuggestedAction { Label = "End Task", Glyph = "x", Run = () => r.EndTask(app) });
                             if (!handled) list.Add(s);
                         }
                         else
@@ -430,7 +430,7 @@ namespace AllScope
                                 Detail = bitHigh ? "Higher than its usual range, but not by enough to worry about yet." : "Within its usual range compared with earlier sessions.",
                                 NormalText = numbers,
                                 Stat = worst.ToString("0.0") + "× usual",
-                                Actions = { new SuggestedAction { Label = "Show on map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) } },
+                                Actions = { new SuggestedAction { Label = "Show on Map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) } },
                             });
                         }
                     }
@@ -482,9 +482,9 @@ namespace AllScope
                         Stat = "↑ " + Theme.Bytes(last),
                         Actions =
                         {
-                            new SuggestedAction { Label = "Show on map", Glyph = "dot", Primary = true, Run = () => r.ShowOnMap(app.Key) },
-                            new SuggestedAction { Label = "Block internet", Glyph = "block", Run = () => r.BlockApp(app) },
-                            new SuggestedAction { Label = "End task", Glyph = "x", Run = () => r.EndTask(app) },
+                            new SuggestedAction { Label = "Show on Map", Glyph = "dot", Primary = true, Run = () => r.ShowOnMap(app.Key) },
+                            new SuggestedAction { Label = "Block Internet", Glyph = "block", Run = () => r.BlockApp(app) },
+                            new SuggestedAction { Label = "End Task", Glyph = "x", Run = () => r.EndTask(app) },
                         },
                     });
                 }
@@ -509,8 +509,8 @@ namespace AllScope
                         };
                         s.Servers.AddRange(telemetry.OrderByDescending(d => d.Sent));
                         var g2 = groups;
-                        s.Actions.Add(new SuggestedAction { Label = "Block telemetry", Glyph = "shield", Primary = true, Color = Theme.Warn, Run = () => r.BlockGroups(av, g2, "telemetry") });
-                        s.Actions.Add(new SuggestedAction { Label = "Show on map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) });
+                        s.Actions.Add(new SuggestedAction { Label = "Block Telemetry", Glyph = "shield", Primary = true, Color = Theme.Warn, Run = () => r.BlockGroups(av, g2, "telemetry") });
+                        s.Actions.Add(new SuggestedAction { Label = "Show on Map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) });
                         list.Add(s);
                     }
                 }
@@ -530,9 +530,9 @@ namespace AllScope
                     };
                     s.Servers.AddRange(unknown);
                     string host = unknown[0].Display;
-                    s.Actions.Add(new SuggestedAction { Label = "Look up " + Classifier.BaseDomain(host), Glyph = "dot", Primary = true, Run = () => r.LookUp(host) });
+                    s.Actions.Add(new SuggestedAction { Label = "Look Up " + Classifier.BaseDomain(host), Glyph = "dot", Primary = true, Run = () => r.LookUp(host) });
                     string gk = unknown[0].Class.GroupKey;
-                    s.Actions.Add(new SuggestedAction { Label = "Block it for this app", Glyph = "block", Run = () => r.BlockForApp(gk, app) });
+                    s.Actions.Add(new SuggestedAction { Label = "Block It for This App", Glyph = "block", Run = () => r.BlockForApp(gk, app) });
                     list.Add(s);
                 }
 
@@ -613,13 +613,13 @@ namespace AllScope
             s.Episodic = true;
             s.Ongoing = recentSent >= 256 * KB;
             if (first.Class.Cat != Category.Gameplay) { s.BlockGroup = gk; s.BlockCompany = first.Class.Company; }
-            s.Actions.Add(new SuggestedAction { Label = "Block " + first.Class.Company + " for this app", Glyph = "block", Primary = true, Color = Theme.Bad, Run = () => r.BlockForApp(gk, app) });
+            s.Actions.Add(new SuggestedAction { Label = "Block " + first.Class.Company + " for This App", Glyph = "block", Primary = true, Color = Theme.Bad, Run = () => r.BlockForApp(gk, app) });
             if (first.Class.Cat != Category.Gameplay && first.Display.Contains("."))
             {
                 string host = first.Display;
-                s.Actions.Add(new SuggestedAction { Label = "Look it up", Glyph = "dot", Run = () => r.LookUp(host) });
+                s.Actions.Add(new SuggestedAction { Label = "Look It Up", Glyph = "dot", Run = () => r.LookUp(host) });
             }
-            s.Actions.Add(new SuggestedAction { Label = "Show on map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) });
+            s.Actions.Add(new SuggestedAction { Label = "Show on Map", Glyph = "dot", Run = () => r.ShowOnMap(app.Key) });
             return s;
         }
     }

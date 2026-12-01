@@ -312,9 +312,9 @@ namespace AllScope
             if (app != null && !string.IsNullOrEmpty(e.BlockGroup) && _blocks.ForGroup(e.BlockGroup, app.Key) == null)
             {
                 string gk = e.BlockGroup;
-                s.Actions.Add(new SuggestedAction { Label = "Block " + (string.IsNullOrEmpty(e.BlockCompany) ? "it" : e.BlockCompany) + " for this app", Glyph = "block", Color = Theme.Warn, Run = () => BlockForApp(gk, app) });
+                s.Actions.Add(new SuggestedAction { Label = "Block " + (string.IsNullOrEmpty(e.BlockCompany) ? "It" : e.BlockCompany) + " for This App", Glyph = "block", Color = Theme.Warn, Run = () => BlockForApp(gk, app) });
             }
-            if (app != null) { string k = app.Key; s.Actions.Add(new SuggestedAction { Label = "Show on map", Glyph = "dot", Run = () => ShowOnMap(k) }); }
+            if (app != null) { string k = app.Key; s.Actions.Add(new SuggestedAction { Label = "Show on Map", Glyph = "dot", Run = () => ShowOnMap(k) }); }
             return s;
         }
 

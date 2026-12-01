@@ -459,7 +459,7 @@ namespace AllScope
             else if (EndsWith(host, "speed.cloudflare.com"))
             {
                 why = "speed test";
-                note = "AllScope's download speed test (Connection tab > Download speed): it measures your connection's top speed by downloading test data from Cloudflare. It only runs when you start a check.";
+                note = "AllScope's download speed test (Connection tab > Download Speed): it measures your connection's top speed by downloading test data from Cloudflare. It only runs when you start a check.";
             }
             else if (dns || ip == "1.1.1.1" || ip == "1.0.0.1" || ip == "2606:4700:4700::1111" || EndsWith(host, "one.one.one.one", "cloudflare-dns.com"))
             {
@@ -469,7 +469,7 @@ namespace AllScope
             else if (EndsWith(host, "github.com", "githubusercontent.com"))
             {
                 why = "update check";
-                note = "AllScope checking GitHub for a newer version, about once a day (or when you choose Check for updates now), and, only when you click Update now, downloading the new version's zip from GitHub's release files (githubusercontent.com). Nothing about you is sent. Turn the daily check off in Options > Settings > Updates & help.";
+                note = "AllScope checking GitHub for a newer version, about once a day (or when you choose Check for Updates Now), and, only when you click Update Now, downloading the new version's zip from GitHub's release files (githubusercontent.com). Nothing about you is sent. Turn the daily check off in Options > Settings > Updates & Help.";
             }
             else if (EndsWith(host, "db-ip.com"))
             {

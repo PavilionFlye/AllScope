@@ -201,8 +201,8 @@ namespace AllScope
     {
         readonly Card _card = new Card("DRIVERS");
         public readonly ButtonRow Bar = new ButtonRow();
-        public readonly FlatButton CheckWu = new FlatButton("Check Windows Update for driver updates") { Glyph = "dot", On = true };
-        public readonly FlatButton ShowAll = new FlatButton("Show Windows' own drivers") { Glyph = "filter" };
+        public readonly FlatButton CheckWu = new FlatButton("Check Windows Update for Driver Updates") { Glyph = "dot", On = true };
+        public readonly FlatButton ShowAll = new FlatButton("Show Windows' Own Drivers") { Glyph = "filter" };
         public readonly FlatButton DevMgr = new FlatButton("Device Manager") { Glyph = "doc" };
         public readonly SearchBox Search = new SearchBox { Placeholder = "Search drivers…", Width = Theme.S(240) };
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
@@ -320,7 +320,7 @@ namespace AllScope
             list = list.Where(u => !u.Installed).ToList();
             if (list.Count == 0 || _drvInstalling) return;
             string names = string.Join("\n", list.Take(8).Select(u => "  • " + u.Title)) + (list.Count > 8 ? "\n  … and " + (list.Count - 8) + " more" : "");
-            if (!DarkDialog.Confirm(this, "Install " + (list.Count == 1 ? "this driver" : list.Count + " drivers") + " from Windows Update?", names + "\n\nWindows Update downloads and installs " + (list.Count == 1 ? "it" : "them") + " (the same as Settings > Optional updates). The device may flicker or drop out for a moment, and Windows may ask for a restart.", null, "Download and install", Theme.Good)) return;
+            if (!DarkDialog.Confirm(this, "Install " + (list.Count == 1 ? "this driver" : list.Count + " drivers") + " from Windows Update?", names + "\n\nWindows Update downloads and installs " + (list.Count == 1 ? "it" : "them") + " (the same as Settings > Optional updates). The device may flicker or drop out for a moment, and Windows may ask for a restart.", null, "Download and Install", Theme.Good)) return;
             if (_demo) { foreach (var u in list) { u.Installed = true; u.Result = "installed"; } RefreshDriversView(); DarkDialog.Info(this, "Demo mode", "Made-up data: nothing was installed."); return; }
             _drvInstalling = true; _drvProgress = "Starting…";
             RefreshDriversView();
@@ -398,7 +398,7 @@ namespace AllScope
                 rows.Add(new ChangeItem
                 {
                     Dot = Theme.Good, Title = "Dell Command | Update", Line2 = "Dell's own updater: BIOS, chipset, audio, network and more for this " + _pcMaker + ". Runs unattended: AllScope starts it and it installs everything it finds (no restart until you choose).",
-                    Right = cli != null ? "installed" : "not installed", Button = cli != null ? "Update everything" : "Install and update", ButtonColor = Theme.Good,
+                    Right = cli != null ? "installed" : "not installed", Button = cli != null ? "Update Everything" : "Install and Update", ButtonColor = Theme.Good,
                     Click = () => RunVendorUpdate("Dell Command | Update", cli == null ? "Dell.CommandUpdate" : null, "$c = @((Join-Path $env:ProgramFiles 'Dell\\CommandUpdate\\dcu-cli.exe'), (Join-Path ${env:ProgramFiles(x86)} 'Dell\\CommandUpdate\\dcu-cli.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1\nif (-not $c) { Write-Host 'Dell Command Update is not installed.' -ForegroundColor Yellow; return }\n& $c /scan\n& $c /applyUpdates -reboot=disable\nWrite-Host 'Dell Command Update finished. Restart when it suits you if it says a restart is needed.' -ForegroundColor Green"),
                 });
             }
@@ -407,33 +407,33 @@ namespace AllScope
                 rows.Add(new ChangeItem
                 {
                     Dot = Theme.Good, Title = "Lenovo System Update", Line2 = "Lenovo's own updater: BIOS, drivers and Lenovo software. Runs unattended: AllScope starts it and it installs what it finds (no restart).",
-                    Button = "Install and update", ButtonColor = Theme.Good,
+                    Button = "Install and Update", ButtonColor = Theme.Good,
                     Click = () => RunVendorUpdate("Lenovo System Update", File.Exists(Path.Combine(pf86, @"Lenovo\System Update\tvsu.exe")) ? null : "Lenovo.SystemUpdate", "$t = Join-Path ${env:ProgramFiles(x86)} 'Lenovo\\System Update\\tvsu.exe'\nif (-not (Test-Path $t)) { Write-Host 'Lenovo System Update is not installed.' -ForegroundColor Yellow; return }\nStart-Process -FilePath $t -ArgumentList '/CM -search A -action INSTALL -includerebootpackages 1,3,4 -noicon -noreboot -nolicense' -Wait\nWrite-Host 'Lenovo System Update finished.' -ForegroundColor Green"),
                 });
             }
             if (maker.Contains("hp") || maker.Contains("hewlett"))
-                rows.Add(new ChangeItem { Dot = Theme.Accent, Title = "HP Support Assistant", Line2 = "HP's own updater for BIOS and drivers. Opens HP's page to get it; it installs updates with a click.", Button = "Open HP's page", Click = () => Shell("https://support.hp.com/us-en/help/hp-support-assistant") });
+                rows.Add(new ChangeItem { Dot = Theme.Accent, Title = "HP Support Assistant", Line2 = "HP's own updater for BIOS and drivers. Opens HP's page to get it; it installs updates with a click.", Button = "Open HP's Page", Click = () => Shell("https://support.hp.com/us-en/help/hp-support-assistant") });
             if (mine.Any(d => d.Class == "DISPLAY") && has(new[] { "nvidia" }))
             {
                 string app = FindNvidiaApp();
                 rows.Add(new ChangeItem
                 {
                     Dot = Theme.Good, Title = "NVIDIA app (graphics driver)", Line2 = "New GeForce drivers reach the NVIDIA app weeks before Windows Update. It downloads and installs them; switch on automatic driver downloads in its settings.",
-                    Right = app != null ? "installed" : "not installed", Button = app != null ? "Open it" : "Get the NVIDIA app", ButtonColor = Theme.Good,
+                    Right = app != null ? "installed" : "not installed", Button = app != null ? "Open It" : "Get the NVIDIA App", ButtonColor = Theme.Good,
                     Click = () => { if (app != null) Shell(app); else Shell("https://www.nvidia.com/en-us/software/nvidia-app/"); },
                 });
             }
             if (has(new[] { "advanced micro", "amd ", "radeon" }))
-                rows.Add(new ChangeItem { Dot = Theme.Accent, Title = "AMD Software (graphics and chipset)", Line2 = "AMD's auto-detect tool finds your Radeon and Ryzen chipset drivers and installs them.", Button = "Open AMD's page", Click = () => Shell("https://www.amd.com/en/support/download/drivers.html") });
+                rows.Add(new ChangeItem { Dot = Theme.Accent, Title = "AMD Software (graphics and chipset)", Line2 = "AMD's auto-detect tool finds your Radeon and Ryzen chipset drivers and installs them.", Button = "Open AMD's Page", Click = () => Shell("https://www.amd.com/en/support/download/drivers.html") });
             if (has(new[] { "intel" }))
                 rows.Add(new ChangeItem
                 {
                     Dot = Theme.Good, Title = "Intel Driver & Support Assistant", Line2 = "Intel's own updater for Wi-Fi, Bluetooth, network, graphics and chipset drivers. AllScope installs it (winget) and opens its page; it lists Intel's newest drivers with Download/Install buttons.",
-                    Button = "Install and open", ButtonColor = Theme.Good,
+                    Button = "Install and Open", ButtonColor = Theme.Good,
                     Click = () => RunVendorUpdate("Intel Driver & Support Assistant", "Intel.IntelDriverAndSupportAssistant", "Start-Process 'https://www.intel.com/content/www/us/en/support/intel-driver-support-assistant.html'\nWrite-Host 'Intel DSA opened in your browser: it scans and shows Intel driver updates there.' -ForegroundColor Green"),
                 });
             if (!string.IsNullOrEmpty(_board) && !(maker.Contains("dell") || maker.Contains("lenovo") || maker.Contains("hp") || maker.Contains("hewlett")))
-                rows.Add(new ChangeItem { Dot = Theme.Accent, Title = "Motherboard: " + _board, Line2 = "Chipset, audio and network drivers for a home-built PC come from the board's support page (ASUS, MSI, Gigabyte and ASRock also have their own apps). Windows Update above covers most of them too.", Button = "Open its support page", Click = () => Shell(BoardPage(_board)) });
+                rows.Add(new ChangeItem { Dot = Theme.Accent, Title = "Motherboard: " + _board, Line2 = "Chipset, audio and network drivers for a home-built PC come from the board's support page (ASUS, MSI, Gigabyte and ASRock also have their own apps). Windows Update above covers most of them too.", Button = "Open Its Support Page", Click = () => Shell(BoardPage(_board)) });
             if (rows.Count == 0) return;
             items.Add(ChangeItem.Header("MAKERS' OWN UPDATERS", "Windows Update doesn't always have the newest drivers. These are the official tools from the companies that made your hardware: AllScope runs them for you where they allow it.", 0));
             items.AddRange(rows);
@@ -465,7 +465,7 @@ namespace AllScope
         {
             if (_demo) { DarkDialog.Info(this, "Demo mode", "Made-up data: nothing is installed."); return; }
             string body = (wingetId != null ? "AllScope installs " + name + " with winget (Windows' own package manager, from the maker), then " : "AllScope ") + "starts it in a window so you can watch. It's the maker's official tool.";
-            if (!DarkDialog.Confirm(this, name, body, null, wingetId != null ? "Install and run" : "Run it", Theme.Good)) return;
+            if (!DarkDialog.Confirm(this, name, body, null, wingetId != null ? "Install and Run" : "Run It", Theme.Good)) return;
             var sb = new StringBuilder();
             if (wingetId != null)
             {
@@ -486,8 +486,8 @@ namespace AllScope
             items.Add(new ChangeItem
             {
                 IsHeader = true, Title = "WINDOWS UPDATE" + (_drvUpdates != null ? "  ·  " + _drvUpdates.Count + (_drvUpdates.Count == 1 ? " DRIVER UPDATE" : " DRIVER UPDATES") : ""),
-                Line2 = _wuChecking ? "Asking Windows Update… (can take a minute)" : _wuError != null ? "Couldn't check: " + _wuError : _drvUpdates == null ? "Press \"Check Windows Update for driver updates\" to see what Windows has for your hardware." : "Checked " + _wuWhen.ToString("HH:mm") + ". Install them here (AllScope has Windows Update download and install them).",
-                Button = _drvUpdates != null && _drvUpdates.Any(u => !u.Installed) && !_drvInstalling ? (_drvUpdates.Count(u => !u.Installed) > 1 ? "Install all" : "Install") : null, ButtonColor = Theme.Good,
+                Line2 = _wuChecking ? "Asking Windows Update… (can take a minute)" : _wuError != null ? "Couldn't check: " + _wuError : _drvUpdates == null ? "Press \"Check Windows Update for Driver Updates\" to see what Windows has for your hardware." : "Checked " + _wuWhen.ToString("HH:mm") + ". Install them here (AllScope has Windows Update download and install them).",
+                Button = _drvUpdates != null && _drvUpdates.Any(u => !u.Installed) && !_drvInstalling ? (_drvUpdates.Count(u => !u.Installed) > 1 ? "Install All" : "Install") : null, ButtonColor = Theme.Good,
                 Click = () => InstallDrivers(_drvUpdates),
             });
             if (_drvInstalling) items.Add(ChangeItem.Note("Windows Update: " + (_drvProgress ?? "working…") + "  Keep AllScope open until it's done.", 0));
@@ -535,14 +535,14 @@ namespace AllScope
                         Right = d.Date.HasValue ? d.Date.Value.ToString("MMM yyyy") : "date unknown",
                         Right2 = age < 0 ? null : age < 60 ? "recent" : age < 730 ? (age / 30) + " months old" : (age / 365) + " years old",
                         RightColor = old ? Theme.Warn : Color.Empty,
-                        Button = _drvInstalling ? null : upd != null ? "Install update" : d.Inbox && _drvUpdates != null ? null : _wuChecking && _afterWu != null ? "Checking…" : "Find newer",
+                        Button = _drvInstalling ? null : upd != null ? "Install Update" : d.Inbox && _drvUpdates != null ? null : _wuChecking && _afterWu != null ? "Checking…" : "Find Newer",
                         ButtonColor = upd != null ? Theme.Good : Color.Empty,
                         Click = () => { if (upd != null) InstallDrivers(new List<DriverUpdate> { upd }); else FindNewer(drv); },
                     });
                 }
             }
             int hidden = _drivers.Count(d => d.Inbox);
-            if (!_drvShowInbox && hidden > 0) items.Add(ChangeItem.Note(hidden + " drivers that came with Windows are hidden (Windows Update keeps those current). \"Show Windows' own drivers\" lists them.", 0));
+            if (!_drvShowInbox && hidden > 0) items.Add(ChangeItem.Note(hidden + " drivers that came with Windows are hidden (Windows Update keeps those current). \"Show Windows' Own Drivers\" lists them.", 0));
             items.Add(ChangeItem.Note("A driver's age is a hint, not a problem by itself: many devices simply never get updates. Graphics drivers are the ones worth keeping current for games." + (_board != null ? " Motherboard: " + _board + "." : ""), 0));
             v.List.SetItems(items);
             int vendor = _drivers.Count(d => !d.Inbox), oldN = _drivers.Count(d => !d.Inbox && d.AgeDays > 3 * 365);

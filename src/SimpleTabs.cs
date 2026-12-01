@@ -25,7 +25,7 @@ namespace AllScope
             _simple = new SimpleView { Dock = DockStyle.Fill, Visible = false };
             _simple.DetailsClicked += () => { _detailTabs.Add(_tabs.Selected); SwitchTab(); };
             _detailStrip = new Panel { Dock = DockStyle.Top, Height = Theme.S(40), Visible = false, BackColor = Theme.Bg, Padding = new Padding(Theme.S(16), Theme.S(4), Theme.S(16), Theme.S(4)) };
-            var back = new FlatButton("Back to the simple view") { Glyph = "back", BackColor = Theme.Bg, Dock = DockStyle.Left };
+            var back = new FlatButton("Back to the Simple View") { Glyph = "back", BackColor = Theme.Bg, Dock = DockStyle.Left };
             back.Width = back.PreferredWidth() + Theme.S(8);
             back.Click += (s, e) => { _detailTabs.Remove(_tabs.Selected); SwitchTab(); };
             _detailStripText = new Label { Dock = DockStyle.Fill, UseMnemonic = false, ForeColor = Theme.TextDim, Font = Theme.UiSmall, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(Theme.S(12), 0, 0, 0), BackColor = Color.Transparent };
@@ -97,9 +97,9 @@ namespace AllScope
         {
             var r = _connView.Result;
             bool on = _connView.Monitoring;
-            p.Actions.Add(new SimpleAction { Text = on ? "Stop checking" : (_connView.SetupDone ? "Start checking" : "Set it up"), Primary = !on, Run = () => { if (_connView.Monitoring) _connView.StopMonitoring(); else _connView.StartMonitoring(); RefreshSimple(); } });
-            if (on) p.Actions.Add(new SimpleAction { Text = "I just had a problem", Glyph = "dot", Run = () => { _connView.MarkDrop(); RefreshSimple(); } });
-            p.Actions.Add(new SimpleAction { Text = "Why is my download slow?", Glyph = "doc", Run = () => { ShowDetail(TabStrip.Connection); _connView.ShowExtraPage(); } });
+            p.Actions.Add(new SimpleAction { Text = on ? "Stop Checking" : (_connView.SetupDone ? "Start Checking" : "Set It Up"), Primary = !on, Run = () => { if (_connView.Monitoring) _connView.StopMonitoring(); else _connView.StartMonitoring(); RefreshSimple(); } });
+            if (on) p.Actions.Add(new SimpleAction { Text = "I Just Had a Problem", Glyph = "dot", Run = () => { _connView.MarkDrop(); RefreshSimple(); } });
+            p.Actions.Add(new SimpleAction { Text = "Why Is My Download Slow?", Glyph = "doc", Run = () => { ShowDetail(TabStrip.Connection); _connView.ShowExtraPage(); } });
             p.Hint = on ? "AllScope checks every step between your PC and the internet once a second, so when something drops out it can tell where." : null;
 
             var path = p.Section("Each step from your PC to the internet", on ? "Measuring… the first results take a few seconds." : "Start checking to see how each step is doing.");
@@ -150,8 +150,8 @@ namespace AllScope
             var snap = _fullSnap;
             var rows = TrackerRows();
             int open = rows.Count(r => !r.Blocked);
-            if (open > 0) p.Actions.Add(new SimpleAction { Text = "Block all " + open + (open == 1 ? " tracker" : " trackers"), Primary = true, Glyph = "shield", Run = () => BlockAllTrackers(rows.Where(r => !r.Blocked).ToList()) });
-            p.Actions.Add(new SimpleAction { Text = "See the trackers", Glyph = "doc", Run = ShowTrackers });
+            if (open > 0) p.Actions.Add(new SimpleAction { Text = "Block All " + open + (open == 1 ? " Tracker" : " Trackers"), Primary = true, Glyph = "shield", Run = () => BlockAllTrackers(rows.Where(r => !r.Blocked).ToList()) });
+            p.Actions.Add(new SimpleAction { Text = "See the Trackers", Glyph = "doc", Run = ShowTrackers });
             p.Hint = "Trackers are companies that collect data about you for advertising and analytics. Blocking them rarely breaks anything, and you can undo it on the Blocks tab.";
 
             var apps = p.Section("Apps using the internet", "Apps show up here as soon as they go online.");
@@ -160,7 +160,7 @@ namespace AllScope
                 var groups = av.Dests.Values.Where(dv => dv.Class.Info.IsTracker && !dv.Class.IsGuess && !dv.Blocked).Select(dv => dv.Class.GroupKey).Distinct().ToList();
                 string sub = av.InternetBlocked ? "Its internet is blocked" : groups.Count > 0 ? "Sends data to " + groups.Count + (groups.Count == 1 ? " tracking company" : " tracking companies") : av.TrackerCount > 0 ? "Its trackers are blocked" : "No trackers";
                 var row = apps.Add(av.App.Name, Theme.Bytes(av.Sent + av.Recv) + " used", sub, groups.Count > 0 ? 1 : 0);
-                if (groups.Count > 0) { var a = av; var gs = groups; row.Button = "Block its trackers"; row.ButtonColor = Theme.Bad; row.Click = () => { BlockGroups(a, gs, "trackers"); RefreshSimple(); }; }
+                if (groups.Count > 0) { var a = av; var gs = groups; row.Button = "Block Its Trackers"; row.ButtonColor = Theme.Bad; row.Click = () => { BlockGroups(a, gs, "trackers"); RefreshSimple(); }; }
             }
 
             var tr = p.Section("Tracking companies", "None seen yet.");
@@ -175,7 +175,7 @@ namespace AllScope
         {
             if (rows.Count == 0) return;
             if (!DarkDialog.Confirm(this, "Block " + rows.Count + (rows.Count == 1 ? " tracker?" : " trackers?"),
-                "Every app on this PC stops reaching " + string.Join(", ", rows.Take(6).Select(r => r.Company)) + (rows.Count > 6 ? " and " + (rows.Count - 6) + " more" : "") + ". Apps keep working; a few free games stop showing ad rewards. Undo any of them on the Blocks tab.", null, "Block them", Theme.Bad)) return;
+                "Every app on this PC stops reaching " + string.Join(", ", rows.Take(6).Select(r => r.Company)) + (rows.Count > 6 ? " and " + (rows.Count - 6) + " more" : "") + ". Apps keep working; a few free games stop showing ad rewards. Undo any of them on the Blocks tab.", null, "Block Them", Theme.Bad)) return;
             foreach (var r in rows) { try { BlockEverywhere(r.GroupKey); } catch (Exception ex) { Log.Write("Block all trackers: " + ex.Message); } }
             RefreshSimple();
         }
@@ -202,7 +202,7 @@ namespace AllScope
             {
                 var e = p.Section("Earlier");
                 var row = e.Add(earlier == 1 ? "1 thing happened and stopped" : earlier + " things happened and stopped", null, "Kept with when it happened and what else was going on, in case you want to decide about it.", -1);
-                row.Button = "See them";
+                row.Button = "See Them";
                 row.Click = () => { ShowDetail(TabStrip.Suggestions); _suggestView.Scope.Selected = 1; };
             }
         }
@@ -212,8 +212,8 @@ namespace AllScope
         void SimpleMemory(SimplePage p)
         {
             var an = _memView.Analysis;
-            if (!_memView.Tracking) p.Actions.Add(new SimpleAction { Text = "Start watching memory", Primary = true, Run = () => { _memView.StartTracking(true); RefreshSimple(); } });
-            p.Actions.Add(new SimpleAction { Text = "Free up memory", Glyph = "dot", Primary = _memView.Tracking, Run = () => _memView.ShowCleanup() });
+            if (!_memView.Tracking) p.Actions.Add(new SimpleAction { Text = "Start Watching Memory", Primary = true, Run = () => { _memView.StartTracking(true); RefreshSimple(); } });
+            p.Actions.Add(new SimpleAction { Text = "Free Up Memory", Glyph = "dot", Primary = _memView.Tracking, Run = () => _memView.ShowCleanup() });
             p.Hint = "Memory (RAM) is your PC's short-term workspace. When it runs low, everything slows down. Closing apps you aren't using gives it back.";
             if (an != null)
             {
@@ -257,7 +257,7 @@ namespace AllScope
         {
             bool scanning = _diskCts != null;
             string which = string.IsNullOrEmpty(_settings.DiskDrive) ? "all drives" : _settings.DiskDrive;
-            p.Actions.Add(new SimpleAction { Text = scanning ? "Stop looking" : _disk == null ? "Find space to free" : "Look again", Primary = !scanning, Glyph = "dot", Run = () => { if (_diskCts != null) _diskCts.Cancel(); else StartDiskScan(); RefreshSimple(); } });
+            p.Actions.Add(new SimpleAction { Text = scanning ? "Stop Looking" : _disk == null ? "Find Space to Free" : "Look Again", Primary = !scanning, Glyph = "dot", Run = () => { if (_diskCts != null) _diskCts.Cancel(); else StartDiskScan(); RefreshSimple(); } });
             p.Hint = scanning ? "Looking on " + which + "… (" + (_diskProgress ?? "starting") + ")" : "Looks on " + which + " for big games and programs you haven't used in a while. Nothing is removed unless you say so.";
             var drives = _demo && _disk != null ? _disk.Drives : FixedDrives();
             var ds = p.Section("Your drives");
@@ -266,7 +266,7 @@ namespace AllScope
                 double fp = d.Total > 0 ? 100.0 * d.Free / d.Total : 100;
                 string key = d.Root.TrimEnd('\\');
                 var row = ds.Add(key + "  " + (string.IsNullOrEmpty(d.Label) ? "" : d.Label) + (d.IsSystem ? "  ·  Windows drive" : ""), fp.ToString("0") + "% free", Theme.Bytes(d.Free) + " free of " + Theme.Bytes(d.Total), fp < 10 ? 2 : fp < 20 ? 1 : 0);
-                if (drives.Count > 1 && !_demo && !scanning && !string.Equals(_settings.DiskDrive, key, StringComparison.OrdinalIgnoreCase)) { string k = key; row.Button = "Look on " + key + " only"; row.Click = () => { _settings.DiskDrive = k; _settings.Save(); StartDiskScan(); RefreshSimple(); }; }
+                if (drives.Count > 1 && !_demo && !scanning && !string.Equals(_settings.DiskDrive, key, StringComparison.OrdinalIgnoreCase)) { string k = key; row.Button = "Look on " + key + " Only"; row.Click = () => { _settings.DiskDrive = k; _settings.Save(); StartDiskScan(); RefreshSimple(); }; }
             }
             if (_disk != null)
             {

@@ -57,13 +57,13 @@ namespace AllScope
                 net.Detail = "Turn on connection checking and AllScope will catch drops and lag spikes, and work out what causes them.";
                 net.Action = _connView.SetupDone ? "Start checking" : "Set it up";
             }
-            else if (lost) { net.Level = 2; net.Headline = "Connection lost"; net.Detail = "Your internet isn't answering right now."; net.Action = "See where it stops"; }
+            else if (lost) { net.Level = 2; net.Headline = "Connection lost"; net.Detail = "Your internet isn't answering right now."; net.Action = "See Where It Stops"; }
             else if (r != null && !r.Healthy && r.Top != null)
             {
                 net.Level = 1;
                 net.Headline = "Drops out now and then";
                 net.Detail = DS.Texts.Count(r.Incidents.Count, "short problem", "short problems") + " in " + DS.TimeUtil.Duration(r.MonitoredSeconds) + ". Most likely cause: " + DS.Texts.ShortCulpritName(r.Top.Culprit, r.Session.Topology).ToLowerInvariant() + ".";
-                net.Action = "What to do about it";
+                net.Action = "What to Do About It";
             }
             else
             {
@@ -76,14 +76,14 @@ namespace AllScope
             // privacy
             var pv = new HomeData.Status { Id = "privacy", Title = "Privacy", Tab = TabStrip.LiveMap };
             var tracked = snap.Apps.Where(a => a.TrackerCount > 0).OrderByDescending(a => a.TrackerCount).ToList();
-            if (snap.Apps.Count == 0) { pv.Level = -1; pv.Headline = "Watching"; pv.Detail = "Apps show up here as soon as they use the internet."; pv.Action = "Open the map"; }
-            else if (tracked.Count == 0) { pv.Level = 0; pv.Headline = "No trackers spotted"; pv.Detail = "None of your " + snap.Apps.Count + " apps has talked to a tracking company so far."; pv.Action = "See who your apps talk to"; }
+            if (snap.Apps.Count == 0) { pv.Level = -1; pv.Headline = "Watching"; pv.Detail = "Apps show up here as soon as they use the internet."; pv.Action = "Open the Map"; }
+            else if (tracked.Count == 0) { pv.Level = 0; pv.Headline = "No trackers spotted"; pv.Detail = "None of your " + snap.Apps.Count + " apps has talked to a tracking company so far."; pv.Action = "See Who Your Apps Talk To"; }
             else
             {
                 pv.Level = 1;
                 pv.Headline = tracked.Count == 1 ? "1 app talks to trackers" : tracked.Count + " apps talk to trackers";
                 pv.Detail = tracked[0].App.Name + " contacts " + tracked[0].TrackerCount + (tracked[0].TrackerCount == 1 ? " tracking company" : " tracking companies") + ". You can block them with one click.";
-                pv.Action = "See which and block them";
+                pv.Action = "See Which and Block Them";
                 pv.Tab = TrackersStat;
             }
             list.Add(pv);
@@ -97,9 +97,9 @@ namespace AllScope
                 long free = Math.Max(0, x.TotalPhys - x.InUse);
                 var an = _memView.Analysis;
                 var leak = an != null ? an.Findings.Where(f => f.Sev == MSC.Severity.High).OrderBy(f => f.Sev).FirstOrDefault() : null;
-                if (pct >= 90) { mm.Level = 2; mm.Headline = "Almost out of memory"; mm.Detail = "Only " + MSC.TimeUtil.Bytes(free) + " free. Closing a big app or two will speed things up."; mm.Action = "See what's using it"; }
-                else if (pct >= 80) { mm.Level = 1; mm.Headline = "Memory is tight"; mm.Detail = MSC.TimeUtil.Bytes(free) + " free of " + MSC.TimeUtil.Bytes(x.TotalPhys) + "."; mm.Action = "See what's using it"; }
-                else if (leak != null) { mm.Level = 1; mm.Headline = "An app keeps growing"; mm.Detail = leak.Title + "."; mm.Action = "See which"; }
+                if (pct >= 90) { mm.Level = 2; mm.Headline = "Almost out of memory"; mm.Detail = "Only " + MSC.TimeUtil.Bytes(free) + " free. Closing a big app or two will speed things up."; mm.Action = "See What's Using It"; }
+                else if (pct >= 80) { mm.Level = 1; mm.Headline = "Memory is tight"; mm.Detail = MSC.TimeUtil.Bytes(free) + " free of " + MSC.TimeUtil.Bytes(x.TotalPhys) + "."; mm.Action = "See What's Using It"; }
+                else if (leak != null) { mm.Level = 1; mm.Headline = "An app keeps growing"; mm.Detail = leak.Title + "."; mm.Action = "See Which"; }
                 else { mm.Level = 0; mm.Headline = "Plenty free"; mm.Detail = MSC.TimeUtil.Bytes(free) + " free of " + MSC.TimeUtil.Bytes(x.TotalPhys) + "."; mm.Action = "Details"; }
             }
             else { mm.Level = -1; mm.Headline = "Measuring"; mm.Detail = "The first reading takes a few seconds."; mm.Action = "Details"; }
@@ -111,9 +111,9 @@ namespace AllScope
             if (hs != null)
             {
                 double t = HeatTemp(hs);
-                if (double.IsNaN(t)) { tp.Level = -1; tp.Headline = "Can't read the sensors"; tp.Detail = "The processor is " + Math.Round(hs.Cpu) + "% busy. Temperatures need a sensor reader (the Heat tab can set one up)."; tp.Action = "Set it up"; }
-                else if (t >= 90) { tp.Level = 2; tp.Headline = "Running hot"; tp.Detail = "The processor is at " + t.ToString("0") + "°C. Check the fans and airflow."; tp.Action = "See what's heating it"; }
-                else if (t >= 80) { tp.Level = 1; tp.Headline = "Warm"; tp.Detail = "The processor is at " + t.ToString("0") + "°C, fine under load but worth watching."; tp.Action = "See what's busy"; }
+                if (double.IsNaN(t)) { tp.Level = -1; tp.Headline = "Can't read the sensors"; tp.Detail = "The processor is " + Math.Round(hs.Cpu) + "% busy. Temperatures need a sensor reader (the Heat tab can set one up)."; tp.Action = "Set It Up"; }
+                else if (t >= 90) { tp.Level = 2; tp.Headline = "Running hot"; tp.Detail = "The processor is at " + t.ToString("0") + "°C. Check the fans and airflow."; tp.Action = "See What's Heating It"; }
+                else if (t >= 80) { tp.Level = 1; tp.Headline = "Warm"; tp.Detail = "The processor is at " + t.ToString("0") + "°C, fine under load but worth watching."; tp.Action = "See What's Busy"; }
                 else { tp.Level = 0; tp.Headline = "Normal"; tp.Detail = "The processor is at " + t.ToString("0") + "°C" + (!double.IsNaN(hs.GpuTemp) ? ", the graphics card " + hs.GpuTemp.ToString("0") + "°C" : "") + "."; tp.Action = "Details"; }
             }
             else { tp.Level = -1; tp.Headline = "Measuring"; tp.Detail = "The first reading takes a few seconds."; tp.Action = "Details"; }
@@ -126,8 +126,8 @@ namespace AllScope
             {
                 double fp = 100.0 * sd.Free / sd.Total;
                 string where = " free on " + sd.Root.TrimEnd('\\') + " (" + fp.ToString("0") + "%).";
-                if (fp < 10) { st.Level = 2; st.Headline = "Almost full"; st.Detail = Theme.Bytes(sd.Free) + where + " Windows slows down and can't update when it's this full."; st.Action = "Find space to free"; }
-                else if (fp < 20) { st.Level = 1; st.Headline = "Getting full"; st.Detail = Theme.Bytes(sd.Free) + where; st.Action = "Find space to free"; }
+                if (fp < 10) { st.Level = 2; st.Headline = "Almost full"; st.Detail = Theme.Bytes(sd.Free) + where + " Windows slows down and can't update when it's this full."; st.Action = "Find Space to Free"; }
+                else if (fp < 20) { st.Level = 1; st.Headline = "Getting full"; st.Detail = Theme.Bytes(sd.Free) + where; st.Action = "Find Space to Free"; }
                 else { st.Level = 0; st.Headline = "Plenty of space"; st.Detail = Theme.Bytes(sd.Free) + where; st.Action = "Details"; }
             }
             else { st.Level = -1; st.Headline = "Checking"; st.Detail = ""; st.Action = "Details"; }
@@ -136,8 +136,8 @@ namespace AllScope
             // blocks
             var bl = new HomeData.Status { Id = "blocks", Title = "Blocks", Tab = TabStrip.Blocks };
             int blocks = ActiveBlocks;
-            if (blocks == 0) { bl.Level = -1; bl.Headline = "Nothing blocked"; bl.Detail = "Block a tracker or an app's internet from the map; everything can be undone here."; bl.Action = "Blocks & changes"; }
-            else { bl.Level = 0; bl.Headline = blocks == 1 ? "1 thing blocked" : blocks + " things blocked"; bl.Detail = _blockedTotal > 0 ? "Stopped " + _blockedTotal.ToString("N0") + (_blockedTotal == 1 ? " attempt" : " attempts") + " so far. Undo any of them in one click." : "Undo any of them in one click."; bl.Action = "See them"; }
+            if (blocks == 0) { bl.Level = -1; bl.Headline = "Nothing blocked"; bl.Detail = "Block a tracker or an app's internet from the map; everything can be undone here."; bl.Action = "Blocks & Changes"; }
+            else { bl.Level = 0; bl.Headline = blocks == 1 ? "1 thing blocked" : blocks + " things blocked"; bl.Detail = _blockedTotal > 0 ? "Stopped " + _blockedTotal.ToString("N0") + (_blockedTotal == 1 ? " attempt" : " attempts") + " so far. Undo any of them in one click." : "Undo any of them in one click."; bl.Action = "See Them"; }
             list.Add(bl);
         }
     }

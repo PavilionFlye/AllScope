@@ -89,7 +89,7 @@ namespace AllScope
         bool _quietNextModel;
         Node _hover;
 
-        public string Title = "All games";
+        public string Title = "All Games";
         public string Status = "LIVE";
         public bool Live = true;
         public bool ShowInbound = true;
@@ -105,9 +105,9 @@ namespace AllScope
         public void SelectDest(string key) { _selectedDest = key; Invalidate(); }
 
         // action bar shown when one app is focused
-        public readonly FlatButton ActTrackers = new FlatButton("Block trackers") { Glyph = "shield", On = true, OnColor = Theme.Bad, Visible = false };
-        public readonly FlatButton ActInternet = new FlatButton("Block internet") { Glyph = "block", Visible = false };
-        public readonly FlatButton ActKill = new FlatButton("End task") { Glyph = "x", Visible = false };
+        public readonly FlatButton ActTrackers = new FlatButton("Block Trackers") { Glyph = "shield", On = true, OnColor = Theme.Bad, Visible = false };
+        public readonly FlatButton ActInternet = new FlatButton("Block Internet") { Glyph = "block", Visible = false };
+        public readonly FlatButton ActKill = new FlatButton("End Task") { Glyph = "x", Visible = false };
         bool _actionsVisible;
 
         public RadarView()
@@ -124,10 +124,10 @@ namespace AllScope
             ActTrackers.Visible = show && trackers > 0;
             ActTrackers.Enabled = unblockedTrackers > 0;
             ActTrackers.On = unblockedTrackers > 0;
-            ActTrackers.Text = unblockedTrackers > 0 ? "Block " + unblockedTrackers + (unblockedTrackers == 1 ? " tracker" : " trackers") : "Trackers blocked";
+            ActTrackers.Text = unblockedTrackers > 0 ? "Block " + unblockedTrackers + (unblockedTrackers == 1 ? " Tracker" : " Trackers") : "Trackers Blocked";
             ActInternet.Visible = show;
             ActInternet.Enabled = canAct;
-            ActInternet.Text = internetBlocked ? "Allow internet" : "Block internet";
+            ActInternet.Text = internetBlocked ? "Allow Internet" : "Block Internet";
             ActInternet.On = internetBlocked;
             ActInternet.OnColor = Theme.Good;
             ActKill.Visible = show;

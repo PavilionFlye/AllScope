@@ -78,7 +78,7 @@ namespace AllScope
             Controls.Add(new Label { Text = rows.Count == 0 ? "No trackers seen" : rows.Count == 1 ? "1 tracking company" : rows.Count + " tracking companies", UseMnemonic = false, Font = Theme.Big, ForeColor = Theme.Text, AutoSize = true, Location = new Point(pad, pad), BackColor = Theme.Panel });
             string intro = rows.Count == 0
                 ? "None of your apps has talked to an advertising, marketing or analytics company so far. They show up here as soon as one does."
-                : "Advertising, marketing and analytics companies your apps have sent data to since AllScope started" + (open < rows.Count ? " (" + (rows.Count - open) + " already blocked)" : "") + ". Block one to stop every app reaching it, or Show to see it on the map. Blocks can be undone on Blocks & changes.";
+                : "Advertising, marketing and analytics companies your apps have sent data to since AllScope started" + (open < rows.Count ? " (" + (rows.Count - open) + " already blocked)" : "") + ". Block one to stop every app reaching it, or Show to see it on the map. Blocks can be undone on Blocks & Changes.";
             Controls.Add(new Label { Text = intro, UseMnemonic = false, Font = Theme.UiSmall, ForeColor = Theme.TextDim, Location = new Point(pad, pad + Theme.S(34)), Size = new Size(W - pad * 2, Theme.S(36)), BackColor = Theme.Panel });
             int top = pad + Theme.S(78);
             var list = new RowList(rows) { Location = new Point(pad, top), Width = W - pad * 2 };

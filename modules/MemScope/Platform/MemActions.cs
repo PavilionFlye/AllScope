@@ -298,7 +298,7 @@ namespace MemScope.Platform
             if (!string.IsNullOrEmpty(p.StartCommand))
             {
                 string cmd = p.StartCommand;
-                r.UndoLabel = "Start " + p.Group.Display + " again";
+                r.UndoLabel = "Start " + p.Group.Display + " Again";
                 r.Undo = () => StartCommand(cmd);
             }
             return r;
@@ -396,7 +396,7 @@ namespace MemScope.Platform
                         "Write-Host 'Done. Startup entry " + val.Replace("'", "''") + " is now " + (enable ? "on" : "off") + ".' -ForegroundColor Green"
                     },
                     Message = "Opened an administrator PowerShell window to " + (enable ? "turn on" : "turn off") + " '" + it.Name + "'.",
-                    UndoLabel = enable ? null : "Turn it back on",
+                    UndoLabel = enable ? null : "Turn It Back On",
                     Undo = enable ? (Func<ActionResult>)null : () => SetStartup(it, true, mon)
                 };
             }
@@ -410,7 +410,7 @@ namespace MemScope.Platform
                 return new ActionResult
                 {
                     Ok = true, Message = "'" + it.Name + "' will " + (enable ? "" : "no longer ") + "start when you sign in.",
-                    UndoLabel = enable ? "Turn it off again" : "Turn it back on",
+                    UndoLabel = enable ? "Turn It Off Again" : "Turn It Back On",
                     Undo = () => SetStartup(it, !enable, mon)
                 };
             }

@@ -64,7 +64,7 @@ namespace AllScope
         {
             var all = _blocks.Rules();
             if (all.Count == 0) return;
-            if (!DarkDialog.Confirm(this, "Remove all " + all.Count + (all.Count == 1 ? " block?" : " blocks?"), "Every hosts-file entry and firewall rule AllScope added will be removed. The other changes on this tab stay as they are.", null, "Remove all", Theme.Warn)) return;
+            if (!DarkDialog.Confirm(this, "Remove all " + all.Count + (all.Count == 1 ? " block?" : " blocks?"), "Every hosts-file entry and firewall rule AllScope added will be removed. The other changes on this tab stay as they are.", null, "Remove All", Theme.Warn)) return;
             RunJob("Removed all " + all.Count + " blocks.", () =>
             {
                 var errors = new List<string>();
@@ -143,8 +143,8 @@ namespace AllScope
                     Dot = c.Kind == "fix" ? Color.FromArgb(77, 163, 255) : Color.FromArgb(167, 139, 250),
                     Right = undone ? "undone " + Ago(c.UndoneAt.Value) : (c.Kind == "fix" ? "run " : "") + Ago(c.When),
                 };
-                if (undone) { it.Button = "Remove from list"; it.Click = () => { _changes.Remove(ch); RefreshBlocksView(); }; }
-                else if (c.Kind == "startup") { it.Button = "Turn it back on"; it.ButtonColor = Theme.Accent; it.Click = () => UndoStartup(ch); }
+                if (undone) { it.Button = "Remove from List"; it.Click = () => { _changes.Remove(ch); RefreshBlocksView(); }; }
+                else if (c.Kind == "startup") { it.Button = "Turn It Back On"; it.ButtonColor = Theme.Accent; it.Click = () => UndoStartup(ch); }
                 else if (c.Kind == "fix")
                 {
                     if (c.HasUndo) { it.Button = "Undo"; it.ButtonColor = Theme.Accent; it.Click = () => UndoFixChange(ch); }
@@ -159,10 +159,10 @@ namespace AllScope
             items.Add(new ChangeItem
             {
                 IsHeader = true, Column = 1, Title = "YOUR CHOICES  ·  " + (hidden.Count + marked.Count), Line2 = "Suggestions you hid and apps you told AllScope to count as games.",
-                Button = hidden.Count > 1 ? "Show all hidden again" : null, ButtonColor = Theme.Accent,
+                Button = hidden.Count > 1 ? "Show All Hidden Again" : null, ButtonColor = Theme.Accent,
                 Click = () => { _settings.Dismissed.Clear(); _settings.Save(); BuildSuggestions(); RefreshSuggestionsView(); RefreshBlocksView(); }
             });
-            if (hidden.Count + marked.Count == 0) items.Add(ChangeItem.Note("None. \"Hide\" on a suggestion and \"Count this as a game\" show up here.", 1));
+            if (hidden.Count + marked.Count == 0) items.Add(ChangeItem.Note("None. \"Hide\" on a suggestion and \"Count This as a Game\" show up here.", 1));
             foreach (var k in hidden)
             {
                 string key = k, title;
@@ -170,7 +170,7 @@ namespace AllScope
                 items.Add(new ChangeItem
                 {
                     Column = 1, Dot = Theme.TextFaint, Title = "Hidden suggestion: " + title, Line2 = "It won't show on the Suggestions tab or Home.",
-                    Button = "Show again", Click = () =>
+                    Button = "Show Again", Click = () =>
                     {
                         _settings.Dismissed.Remove(key); _settings.DismissedTitles.Remove(key); _settings.Save();
                         BuildSuggestions(); RefreshSuggestionsView(); RefreshBlocksView();
@@ -184,7 +184,7 @@ namespace AllScope
                 items.Add(new ChangeItem
                 {
                     Column = 1, Dot = Theme.Accent, Title = "Counted as a game: " + (app != null ? app.Name : Path.GetFileName(k)), Line2 = "Shows with the games on the Live Network Map.",
-                    Button = "Stop counting it", Click = () => { _settings.MarkedGames.Remove(key); _settings.Save(); RefreshViews(); RefreshBlocksView(); }
+                    Button = "Stop Counting It", Click = () => { _settings.MarkedGames.Remove(key); _settings.Save(); RefreshViews(); RefreshBlocksView(); }
                 });
             }
 

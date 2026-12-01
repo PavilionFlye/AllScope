@@ -259,12 +259,12 @@ namespace AllScope
         readonly Card _card = new Card("BLOCKS & CHANGES");
         readonly ButtonRow _bar = new ButtonRow();
         readonly ChangeList _left = new ChangeList(), _right = new ChangeList(), _attempts = new ChangeList();
-        public readonly PillTabs Pages = new PillTabs("Blocks & changes", "Stopped attempts") { Height = Theme.S(30) };
+        public readonly PillTabs Pages = new PillTabs("Blocks & Changes", "Stopped Attempts") { Height = Theme.S(30) };
         readonly Panel _body = new Panel();
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
-        public readonly FlatButton RemoveAll = new FlatButton("Remove all blocks") { Glyph = "block" };
-        public readonly FlatButton HostsFile = new FlatButton("Open hosts file folder") { Glyph = "doc" };
-        public readonly FlatButton Firewall = new FlatButton("Where are they in Windows?") { Glyph = "shield" };
+        public readonly FlatButton RemoveAll = new FlatButton("Remove All Blocks") { Glyph = "block" };
+        public readonly FlatButton HostsFile = new FlatButton("Open Hosts File Folder") { Glyph = "doc" };
+        public readonly FlatButton Firewall = new FlatButton("Where Are They in Windows?") { Glyph = "shield" };
         List<ChangeItem> _items = new List<ChangeItem>();
         string _sig = "";
 

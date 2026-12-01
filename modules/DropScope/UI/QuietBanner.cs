@@ -12,7 +12,7 @@ namespace DropScope.UI
         public string Key { get; private set; }
         private string _title = "", _body = "";
         private Color _color = LS.Theme.Warn;
-        private readonly LS.FlatButton _find = new LS.FlatButton("Find it again") { Glyph = "dot" };
+        private readonly LS.FlatButton _find = new LS.FlatButton("Find It Again") { Glyph = "dot" };
         private readonly LS.FlatButton _hide = new LS.FlatButton("Hide");
 
         public QuietBanner()

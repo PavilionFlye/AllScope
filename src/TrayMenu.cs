@@ -19,19 +19,19 @@ namespace AllScope
             // what's going on, at a glance
             var head = new ToolStripMenuItem("AllScope " + UpdateCheck.Current.ToString(3)) { Enabled = false, Font = Theme.UiBold };
             m.Items.Add(head);
-            foreach (var line in TrayStatusLines()) m.Items.Add(new ToolStripMenuItem(line) { Enabled = false });
+            foreach (var line in TrayStatusLines()) m.Items.Add(new ToolStripMenuItem(DarkMenus.MenuText(line)) { Enabled = false });
             if (_update != null)
             {
                 string nv = _update.Version != null ? _update.Version.ToString(3) : _update.Tag;
-                if (SelfUpdate.CanInstall(_update)) m.Items.Add(Item("Update to " + nv + " now (restarts AllScope)…", (s, e) => { ShowFromTray(); InstallUpdate(); }));
-                else m.Items.Add(Item("New version " + nv + " is out: see what's new…", (s, e) => Shell(_update.Url)));
+                if (SelfUpdate.CanInstall(_update)) m.Items.Add(Item("Update to " + nv + " Now (restarts AllScope)…", (s, e) => { ShowFromTray(); InstallUpdate(); }));
+                else m.Items.Add(Item("New Version " + nv + " Is Out: See What's New…", (s, e) => Shell(_update.Url)));
             }
             m.Items.Add(new ToolStripSeparator());
 
             var open = Item("Open AllScope", (s, e) => ShowFromTray());
             open.Font = Theme.UiBold;
             m.Items.Add(open);
-            var go = Item("Go to", null);
+            var go = Item("Go To", null);
             foreach (int id in _tabs.Order)
             {
                 int tab = id;
@@ -44,8 +44,8 @@ namespace AllScope
             m.Items.Add(new ToolStripSeparator());
 
             // network
-            m.Items.Add(Item(_monitor.Paused ? "Resume network monitoring" : "Pause network monitoring", (s, e) => TogglePause()));
-            var block = Item("Block an app's internet", null);
+            m.Items.Add(Item(_monitor.Paused ? "Resume Network Monitoring" : "Pause Network Monitoring", (s, e) => TogglePause()));
+            var block = Item("Block an App's Internet", null);
             foreach (var av in TrayApps())
             {
                 var app = av.App;
@@ -56,36 +56,36 @@ namespace AllScope
             if (block.DropDownItems.Count == 0) block.Enabled = false;
             DarkDropDown(block);
             m.Items.Add(block);
-            m.Items.Add(Item("Save a picture of the live map", (s, e) => { ShowFromTray(); ShowTab(TabStrip.LiveMap); BeginInvoke((Action)TakeSnapshot); }));
+            m.Items.Add(Item("Save a Picture of the Live Map", (s, e) => { ShowFromTray(); ShowTab(TabStrip.LiveMap); BeginInvoke((Action)TakeSnapshot); }));
 
             // connection
             m.Items.Add(new ToolStripSeparator());
             if (_connView.Monitoring)
             {
-                m.Items.Add(Item("Mark a connection drop now", (s, e) => _connView.MarkDrop()));
-                m.Items.Add(Item("Stop connection monitoring", (s, e) => _connView.StopMonitoring()));
+                m.Items.Add(Item("Mark a Connection Drop Now", (s, e) => _connView.MarkDrop()));
+                m.Items.Add(Item("Stop Connection Monitoring", (s, e) => _connView.StopMonitoring()));
             }
-            else m.Items.Add(Item("Start connection monitoring", (s, e) => { ShowFromTray(); ShowTab(TabStrip.Connection); _connView.StartMonitoring(); }));
-            m.Items.Add(Item("Check why a game download is slow…", (s, e) => { ShowFromTray(); ShowDetail(TabStrip.Connection); _connView.ShowExtraPage(); RunDownloadCheck(); }));
+            else m.Items.Add(Item("Start Connection Monitoring", (s, e) => { ShowFromTray(); ShowTab(TabStrip.Connection); _connView.StartMonitoring(); }));
+            m.Items.Add(Item("Check Why a Game Download Is Slow…", (s, e) => { ShowFromTray(); ShowDetail(TabStrip.Connection); _connView.ShowExtraPage(); RunDownloadCheck(); }));
 
             // memory and heat
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(Item("Clean up memory…", (s, e) => { ShowFromTray(); ShowTab(TabStrip.Memory); _memView.ShowCleanup(); }));
+            m.Items.Add(Item("Clean Up Memory…", (s, e) => { ShowFromTray(); ShowTab(TabStrip.Memory); _memView.ShowCleanup(); }));
             if (_heat != null)
-                m.Items.Add(Item("My fans just kicked up (note what's busy)", (s, e) =>
+                m.Items.Add(Item("My Fans Just Kicked Up (note what's busy)", (s, e) =>
                 {
                     var mk = _heat.Mark();
                     var top = mk.Top(mk.CpuByApp, 1).Concat(mk.Top(mk.GpuByApp, 1)).OrderByDescending(k => k.Value).FirstOrDefault();
-                    try { _tray.ShowBalloonTip(4000, "Noted", top.Key != null ? top.Key + " was the busiest. See Heat & fans for the rest." : "Nothing was working hard just now.", ToolTipIcon.Info); } catch { }
+                    try { _tray.ShowBalloonTip(4000, "Noted", top.Key != null ? top.Key + " was the busiest. See Heat & Fans for the rest." : "Nothing was working hard just now.", ToolTipIcon.Info); } catch { }
                 }));
 
             // sound (only once Equalizer APO is set up)
             if (_demo || EqApo.ConfigPath() != null)
             {
                 m.Items.Add(new ToolStripSeparator());
-                var fx = Item("Sound effects", (s, e) => { _settings.EqOutOn = !_settings.EqOutOn; QueueAudioWrite(); RefreshAudioView(); }, _settings.EqOutOn);
+                var fx = Item("Sound Effects", (s, e) => { _settings.EqOutOn = !_settings.EqOutOn; QueueAudioWrite(); RefreshAudioView(); }, _settings.EqOutOn);
                 m.Items.Add(fx);
-                var presets = Item("Sound preset", null);
+                var presets = Item("Sound Preset", null);
                 foreach (var p in AllPresets())
                 {
                     var pr = p;
@@ -97,10 +97,10 @@ namespace AllScope
 
             // settings and help
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(Item("Notify me about new trackers", (s, e) => { _settings.Notify = !_settings.Notify; ApplySettingsToUi(); _settings.Save(); }, _settings.Notify));
+            m.Items.Add(Item("Notify Me About New Trackers", (s, e) => { _settings.Notify = !_settings.Notify; ApplySettingsToUi(); _settings.Save(); }, _settings.Notify));
             m.Items.Add(Item("Settings…", (s, e) => { ShowFromTray(); ShowSettings(); }));
-            m.Items.Add(Item("Check for updates now", (s, e) => { ShowFromTray(); CheckForUpdate(true); }));
-            m.Items.Add(Item("Report a problem…", (s, e) => { ShowFromTray(); ReportProblem(); }));
+            m.Items.Add(Item("Check for Updates Now", (s, e) => { ShowFromTray(); CheckForUpdate(true); }));
+            m.Items.Add(Item("Report a Problem…", (s, e) => { ShowFromTray(); ReportProblem(); }));
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Item("Exit AllScope", (s, e) => ExitApp()));
             m.ResumeLayout();

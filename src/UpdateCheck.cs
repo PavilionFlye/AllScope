@@ -229,21 +229,21 @@ namespace AllScope
             string v = _update.Version != null ? _update.Version.ToString(3) : _update.Tag;
             if (SelfUpdate.CanInstall(_update))
             {
-                var now = DarkMenus.Item("Update to " + v + " now (restarts AllScope)", () => InstallUpdate());
+                var now = DarkMenus.Item("Update to " + v + " Now (restarts AllScope)", () => InstallUpdate());
                 now.Font = Theme.UiBold;
                 m.Items.Add(now);
-                m.Items.Add(DarkMenus.Item("See what's new", () => Shell(_update.Url)));
+                m.Items.Add(DarkMenus.Item("See What's New", () => Shell(_update.Url)));
             }
-            else m.Items.Add(DarkMenus.Item("See what's new and download " + _update.Tag, () => Shell(_update.Url)));
-            m.Items.Add(DarkMenus.Item("Remind me later", () => { _header.UpdateShown = false; }));
-            m.Items.Add(DarkMenus.Item("Skip this version", () => { _settings.SkipVersion = _update.Tag; _settings.Save(); _header.UpdateShown = false; }));
+            else m.Items.Add(DarkMenus.Item("See What's New and Download " + _update.Tag, () => Shell(_update.Url)));
+            m.Items.Add(DarkMenus.Item("Remind Me Later", () => { _header.UpdateShown = false; }));
+            m.Items.Add(DarkMenus.Item("Skip This Version", () => { _settings.SkipVersion = _update.Tag; _settings.Save(); _header.UpdateShown = false; }));
             m.Show(_header.UpdateButton, new Point(0, _header.UpdateButton.Height + Theme.S(4)));
         }
 
         void ReportProblem()
         {
             string errors = UpdateCheck.RecentErrors(Path.Combine(AppPaths.DataDir, "allscope.log"), 25);
-            if (!DarkDialog.Confirm(this, "Report a problem",
+            if (!DarkDialog.Confirm(this, "Report a Problem",
                 "This opens a new issue on AllScope's GitHub page in your browser, with your AllScope and Windows versions" + (errors != null ? " and the last errors from AllScope's log" : "") + " already filled in. Nothing is sent until you press Submit there, and you can edit or delete anything first.\n\nYou'll need a (free) GitHub account. Your Windows user name and PC name are taken out of the log lines.",
                 null, "Open GitHub", Theme.Accent)) return;
             Shell(UpdateCheck.IssueUrl("", errors));

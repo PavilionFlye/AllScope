@@ -484,7 +484,7 @@ namespace MemScope.Core
                             Title = "Driver memory leak: pool tag '" + kv.Key + "'" + (string.IsNullOrEmpty(drv) ? "" : " (" + drv + ")"),
                             Detail = (np ? "Non-paged" : "Paged") + " kernel memory with tag '" + kv.Key + "' grew from " + TimeUtil.Bytes(t.First) + " to " + TimeUtil.Bytes(now) +
                                      " (≈" + Math.Round(t.SlopeMBh) + " MB/hour) and never came back down. " +
-                                     (string.IsNullOrEmpty(drv) ? "Use 'Find driver' on the Drivers & kernel tab to see which driver file owns this tag. " : "That tag belongs to " + drv + ". ") +
+                                     (string.IsNullOrEmpty(drv) ? "Use 'Find driver' on the Drivers & Kernel tab to see which driver file owns this tag. " : "That tag belongs to " + drv + ". ") +
                                      "Update (or roll back) that driver; only a reboot frees memory a driver leaked.",
                             Actions = new List<ActionKind> { ActionKind.FindDriver, ActionKind.OpenDeviceManager }
                         });

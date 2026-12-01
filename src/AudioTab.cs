@@ -551,25 +551,25 @@ namespace AllScope
     {
         readonly Card _card = new Card("AUDIO");
         public readonly ButtonRow Bar = new ButtonRow();
-        public readonly FlatButton Power = new FlatButton("Sound effects: off") { Glyph = "dot" };
+        public readonly FlatButton Power = new FlatButton("Sound Effects: Off") { Glyph = "dot" };
         public readonly FlatButton Preset = new FlatButton("Preset: Flat ▾") { Glyph = "menu" };
         public readonly FlatButton OutDevice = new FlatButton("Output: …") { Glyph = "filter" };
         public readonly FlatButton Install = new FlatButton("Install Equalizer APO…") { Glyph = "dot", On = true };
-        public readonly FlatButton Configurator = new FlatButton("Equalizer APO devices") { Glyph = "doc" };
+        public readonly FlatButton Configurator = new FlatButton("Equalizer APO Devices") { Glyph = "doc" };
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
         public readonly Visualizer Viz = new Visualizer { Dock = DockStyle.Fill };
         public readonly EffectSlider Clarity = new EffectSlider { Label = "Clarity", LeftHint = "off", RightHint = "crisp" };
-        public readonly EffectSlider Bass = new EffectSlider { Label = "Bass boost", LeftHint = "off", RightHint = "heavy", Color = Color.FromArgb(168, 85, 247) };
-        public readonly EffectSlider Loudness = new EffectSlider { Label = "Quiet listening (loudness)", LeftHint = "off", RightHint = "full lows/highs at low volume", Color = Color.FromArgb(34, 197, 94) };
-        public readonly EffectSlider Stereo = new EffectSlider { Label = "Stereo width", Centered = true, LeftHint = "narrow (headphone crossfeed)", RightHint = "wide", Color = Color.FromArgb(251, 146, 60) };
-        public readonly EffectSlider Boost = new EffectSlider { Label = "Volume boost (dB)", Max = 12, LeftHint = "off", RightHint = "+12 dB", Color = Color.FromArgb(244, 114, 182) };
+        public readonly EffectSlider Bass = new EffectSlider { Label = "Bass Boost", LeftHint = "off", RightHint = "heavy", Color = Color.FromArgb(168, 85, 247) };
+        public readonly EffectSlider Loudness = new EffectSlider { Label = "Quiet Listening (loudness)", LeftHint = "off", RightHint = "full lows/highs at low volume", Color = Color.FromArgb(34, 197, 94) };
+        public readonly EffectSlider Stereo = new EffectSlider { Label = "Stereo Width", Centered = true, LeftHint = "narrow (headphone crossfeed)", RightHint = "wide", Color = Color.FromArgb(251, 146, 60) };
+        public readonly EffectSlider Boost = new EffectSlider { Label = "Volume Boost (dB)", Max = 12, LeftHint = "off", RightHint = "+12 dB", Color = Color.FromArgb(244, 114, 182) };
         public readonly FlatButton Level = new FlatButton("Level: Loud ▾") { Glyph = "filter" };
-        public readonly FlatButton Correction = new FlatButton("Headphone correction (AutoEq)…") { Glyph = "filter" };
+        public readonly FlatButton Correction = new FlatButton("Headphone Correction (AutoEq)…") { Glyph = "filter" };
         public readonly EqCurve Curve = new EqCurve { Dock = DockStyle.Fill };
         // microphone
-        public readonly FlatButton InOn = new FlatButton("Mic chain: off") { Glyph = "dot" };
+        public readonly FlatButton InOn = new FlatButton("Mic Chain: Off") { Glyph = "dot" };
         public readonly FlatButton InDevice = new FlatButton("Input: …") { Glyph = "filter" };
-        public readonly FlatButton Talk = new FlatButton("Talkback: off") { Glyph = "dot" };
+        public readonly FlatButton Talk = new FlatButton("Talkback: Off") { Glyph = "dot" };
         public readonly FlatButton MicStrength = new FlatButton("Strength: Normal ▾") { Glyph = "filter" };
         /// <summary>Whether the mic chain is really being applied, and what to do if not (clickable when there's a fix).</summary>
         public readonly Label MicStatus = new Label { Dock = DockStyle.Top, Height = 40, BackColor = Color.Transparent, Padding = new Padding(4, 2, 0, 0) };
@@ -580,8 +580,8 @@ namespace AllScope
         public ButtonRow MicBar, EqBar;
         public readonly Panel Meter = new Panel { Width = 140, Height = 10 };
         public readonly MicScope Scope = new MicScope { Dock = DockStyle.Fill };
-        public readonly FlatButton Analyze = new FlatButton("Analyzer: off") { Glyph = "dot" };
-        public readonly FlatButton Compare = new FlatButton("Compare: take \"before\"") { Glyph = "dot" };
+        public readonly FlatButton Analyze = new FlatButton("Analyzer: Off") { Glyph = "dot" };
+        public readonly FlatButton Compare = new FlatButton("Compare: Take \"Before\"") { Glyph = "dot" };
         public ButtonRow ScopeBar;
         public float MicLevel;
 
@@ -715,6 +715,13 @@ namespace AllScope
         static SoundPreset P(string n, double cl, double ba, double lo, double wi, double bo, params double[] eq) { return new SoundPreset { Name = n, Clarity = cl, Bass = ba, Loudness = lo, Width = wi, Boost = bo, Eq = eq }; }
 
         //                                     clarity bass loud width boost   31   62  125  250  500   1k   2k   4k   8k  16k
+        /// <summary>A saved preset name matched to its built-in spelling (names were re-capitalized in 1.15.5).</summary>
+        public static string Canonical(string name)
+        {
+            var b = BuiltIn.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            return b != null ? b.Name : name;
+        }
+
         public static readonly SoundPreset[] BuiltIn =
         {
             P("Flat",                0, 0, 0,  0, 0,     0,   0,   0,   0,   0,   0,   0,   0,   0,   0),
@@ -722,9 +729,9 @@ namespace AllScope
             P("Music",               4, 5, 0,  3, 0,     2,   2,   1,   0,   0,   0,   0,   1, 1.5,   2),
             P("Gaming (footsteps)",  6, 2, 0,  4, 0,     0,   0,  -1,  -1,   0,   1,   2,   3,   2,   0),
             P("Movies & TV",         4, 4, 2,  4, 0,     2,   1,   0,   0,   1,   2,   2,   1,   0,   0),
-            P("Voice & podcasts",    6, 0, 0,  0, 0,    -4,  -3,  -1,   0,   1,   2,   3,   2,   0,  -2),
-            P("Bass boost",          2, 8, 0,  2, 0,     5,   4,   2,   1,   0,   0,   0,   0,   0,   0),
-            P("Quiet listening",     3, 2, 6,  0, 0,     0,   0,   0,   0,   0,   0,   0,   0,   0,   0),
+            P("Voice & Podcasts",    6, 0, 0,  0, 0,    -4,  -3,  -1,   0,   1,   2,   3,   2,   0,  -2),
+            P("Bass Boost",          2, 8, 0,  2, 0,     5,   4,   2,   1,   0,   0,   0,   0,   0,   0),
+            P("Quiet Listening",     3, 2, 6,  0, 0,     0,   0,   0,   0,   0,   0,   0,   0,   0,   0),
             P("Headphones (relaxed)",2, 2, 0, -5, 0,     1,   1,   0,   0,   0,   0,  -1,  -1,   0,   0),
         };
     }
@@ -816,7 +823,7 @@ namespace AllScope
             if (!DarkDialog.Confirm(this, "Turn audio enhancements on for " + name + "?",
                 "Windows has \"Audio enhancements\" turned off for this device, and that switches off every effect on it, Equalizer APO included.\n\n" +
                 "AllScope will turn them back on and restart Windows' audio service. Sound cuts out for a second or two, and apps that are using audio may need a moment to pick it up again.",
-                null, "Turn on and restart audio", Theme.Accent)) return;
+                null, "Turn on and Restart Audio", Theme.Accent)) return;
             try
             {
                 if (!EqApo.EnableEnhancements(guid, capture)) throw new Exception("the setting wasn't where AllScope expected it");
@@ -840,7 +847,7 @@ namespace AllScope
             var inDev = _audioDevices.FirstOrDefault(d => d.Guid == _settings.EqInDevice);
             string name = inDev != null ? inDev.Name : "your mic";
             if (!installed) { v.SetMicStatus("Install Equalizer APO first (button at the top). It's what applies these effects.", Theme.TextDim, null); return; }
-            if (!_settings.EqInOn) { v.SetMicStatus("The mic chain is off, so the ticks above don't change anything yet. Turn it on with \"Mic chain\".", Theme.TextDim, null); return; }
+            if (!_settings.EqInOn) { v.SetMicStatus("The mic chain is off, so the ticks above don't change anything yet. Turn it on with \"Mic Chain\".", Theme.TextDim, null); return; }
             if (_settings.MicFilters.Count == 0) { v.SetMicStatus("Nothing is ticked, so the chain is on but leaves your voice as it is.", Theme.TextDim, null); return; }
             CheckApoStates();
             string guid = _settings.EqInDevice;
@@ -857,7 +864,7 @@ namespace AllScope
                         (_settings.MicStrength == 2 ? "" : "The changes are gentle on purpose; Strength: Strong makes them easy to hear, and Compare in the analyzer shows the difference."), Theme.Good, null);
                     break;
                 default:
-                    v.SetMicStatus("Couldn't check whether Equalizer APO is active on " + name + ". If nothing changes, open \"Equalizer APO devices\" and make sure it's ticked under Capture devices.", Theme.TextDim, OpenApoConfigurator);
+                    v.SetMicStatus("Couldn't check whether Equalizer APO is active on " + name + ". If nothing changes, open \"Equalizer APO Devices\" and make sure it's ticked under Capture devices.", Theme.TextDim, OpenApoConfigurator);
                     break;
             }
         }
@@ -929,7 +936,7 @@ namespace AllScope
             };
             v.Tips.Text =
                 "Tips\n" +
-                "• Equalizer APO only changes devices you tick in its Configurator (\"Equalizer APO devices\" above): tick the output you listen on and the mic you use.\n" +
+                "• Equalizer APO only changes devices you tick in its Configurator (\"Equalizer APO Devices\" above): tick the output you listen on and the mic you use.\n" +
                 "• Talkback plays your mic, with the chain above, into your headphones so you hear changes as you make them. Use headphones: speakers will feed back.\n" +
                 "• The mic changes are small on purpose (2-3 dB at Normal strength), so they're easier to see than hear; Strength: Strong doubles them. Mic analyzer: talk, press Compare, tick or untick a filter, keep talking: the yellow strip shows how much each frequency moved, the dashed line what the filter should do.\n" +
                 "• Set your mic gain so loud speech peaks around −12 dB (the meter stays out of the red). Quiet dynamic mics often use an inline booster (Cloudlifter, FetHead); those need 48V phantom power switched on.\n" +
@@ -952,7 +959,7 @@ namespace AllScope
                 foreach (var p in user) { var pr = p; var it = DarkMenus.Item(p.Name, () => ApplyPreset(pr)); it.Checked = _settings.EqPreset == p.Name; m.Items.Add(it); }
             }
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(DarkMenus.Item("Save current sound as a preset…", SavePreset));
+            m.Items.Add(DarkMenus.Item("Save Current Sound as a Preset…", SavePreset));
             if (user.Any(p => p.Name == _settings.EqPreset)) m.Items.Add(DarkMenus.Item("Delete \"" + _settings.EqPreset + "\"", () =>
             {
                 _settings.UserPresets.RemoveAll(x => x.StartsWith(_settings.EqPreset + "|"));
@@ -985,7 +992,7 @@ namespace AllScope
         {
             var c = _audioView.Curve;
             var m = DarkMenus.New();
-            m.Items.Add(DarkMenus.Item("Set frequency… (now " + EqCurve.Hz(c.Bands[i]) + " Hz)", () =>
+            m.Items.Add(DarkMenus.Item("Set Frequency… (now " + EqCurve.Hz(c.Bands[i]) + " Hz)", () =>
             {
                 string t = Prompt("Band " + (i + 1) + " frequency", "Frequency in Hz (" + EqCurve.Hz(i == 0 ? 20 : c.Bands[i - 1] * 1.2) + " to " + EqCurve.Hz(i == 9 ? 20000 : c.Bands[i + 1] / 1.2) + "; \"2k\" works too):", c.Bands[i].ToString("0"));
                 if (string.IsNullOrWhiteSpace(t)) return;
@@ -995,15 +1002,15 @@ namespace AllScope
             }));
             var reset = DarkMenus.Item("Back to " + EqCurve.Hz(EqCurve.DefaultFreqs[i]) + " Hz", () => c.SetFreq(i, EqCurve.DefaultFreqs[i]));
             reset.Enabled = Math.Abs(c.Bands[i] - EqCurve.DefaultFreqs[i]) > 0.01; m.Items.Add(reset);
-            var all = DarkMenus.Item("All bands back to standard frequencies", () => { Array.Copy(EqCurve.DefaultFreqs, c.Bands, 10); c.Invalidate(); _settings.EqPreset = "Custom"; QueueAudioWrite(); RefreshAudioView(); });
+            var all = DarkMenus.Item("All Bands Back to Standard Frequencies", () => { Array.Copy(EqCurve.DefaultFreqs, c.Bands, 10); c.Invalidate(); _settings.EqPreset = "Custom"; QueueAudioWrite(); RefreshAudioView(); });
             all.Enabled = !c.Bands.SequenceEqual(EqCurve.DefaultFreqs); m.Items.Add(all);
-            m.Items.Add(DarkMenus.Item("Gain back to 0 dB", () => { c.Gains[i] = 0; c.Invalidate(); _settings.EqPreset = "Custom"; QueueAudioWrite(); RefreshAudioView(); }));
+            m.Items.Add(DarkMenus.Item("Gain Back to 0 dB", () => { c.Gains[i] = 0; c.Invalidate(); _settings.EqPreset = "Custom"; QueueAudioWrite(); RefreshAudioView(); }));
             m.Show(c, pt);
         }
 
         void SavePreset()
         {
-            string name = Prompt("Save preset", "Name for this sound:", _settings.EqPreset == "Custom" ? "My sound" : _settings.EqPreset + " (mine)");
+            string name = Prompt("Save Preset", "Name for this sound:", _settings.EqPreset == "Custom" ? "My sound" : _settings.EqPreset + " (mine)");
             if (string.IsNullOrWhiteSpace(name)) return;
             name = name.Trim().Replace("|", " ");
             var v = _audioView;
@@ -1044,7 +1051,7 @@ namespace AllScope
                 "2. In the Configurator window it shows at the end, tick the output you listen on (Playback devices) and your mic (Capture devices), then OK. It may ask to restart.\n" +
                 "3. Come back here: everything works right away.\n\n" +
                 "The visualizer and talkback work without it.";
-            if (DarkDialog.Confirm(this, "Install Equalizer APO?", body, null, "Open the download page", Theme.Accent))
+            if (DarkDialog.Confirm(this, "Install Equalizer APO?", body, null, "Open the Download Page", Theme.Accent))
                 Shell("https://sourceforge.net/projects/equalizerapo/files/latest/download");
         }
 
@@ -1063,17 +1070,17 @@ namespace AllScope
             var m = DarkMenus.New();
             if (_autoEq.Count > 0)
             {
-                var on = DarkMenus.Item("Use the correction (" + (_settings.EqCorrectionName ?? "imported") + ")", () => { _settings.EqCorrectionOn = !_settings.EqCorrectionOn; QueueAudioWrite(); RefreshAudioView(); });
+                var on = DarkMenus.Item("Use the Correction (" + (_settings.EqCorrectionName ?? "Imported") + ")", () => { _settings.EqCorrectionOn = !_settings.EqCorrectionOn; QueueAudioWrite(); RefreshAudioView(); });
                 on.Checked = _settings.EqCorrectionOn; m.Items.Add(on);
-                m.Items.Add(DarkMenus.Item("Remove it", () =>
+                m.Items.Add(DarkMenus.Item("Remove It", () =>
                 {
                     try { File.Delete(Path.Combine(AppPaths.DataDir, "headphone-correction.txt")); } catch { }
                     _autoEq.Clear(); _settings.EqCorrectionOn = false; _settings.EqCorrectionName = null; QueueAudioWrite(); RefreshAudioView();
                 }));
                 m.Items.Add(new ToolStripSeparator());
             }
-            m.Items.Add(DarkMenus.Item("Import an AutoEq / Equalizer APO file…", ImportCorrection));
-            m.Items.Add(DarkMenus.Item("Find the one for your headphones (AutoEq)", () =>
+            m.Items.Add(DarkMenus.Item("Import an AutoEq / Equalizer APO File…", ImportCorrection));
+            m.Items.Add(DarkMenus.Item("Find the One for Your Headphones (AutoEq)", () =>
             {
                 Shell("https://autoeq.app/");
                 DarkDialog.Info(this, "Headphone correction", "AutoEq has measured corrections for thousands of headphones.\n\nOn the page that opened: pick your headphones, choose Equalizer APO as the app, download the ParametricEQ file, then use \"Import an AutoEq / Equalizer APO file…\" here.");
@@ -1292,7 +1299,7 @@ namespace AllScope
             if (_demo) { DarkDialog.Info(this, "Demo mode", "Talkback plays your mic into your headphones; in demo mode nothing is played."); return; }
             if (!_settings.TalkbackWarned)
             {
-                if (!DarkDialog.Confirm(this, "Hear yourself?", "Talkback plays your mic, with the mic chain applied, into " + (_audioDevices.FirstOrDefault(d => d.Guid == _settings.EqOutDevice)?.Display ?? "your output") + " so you hear changes as you make them.\n\nWear headphones: through speakers it feeds back into the mic (a loud howl).", null, "Start talkback", Theme.Accent)) return;
+                if (!DarkDialog.Confirm(this, "Hear yourself?", "Talkback plays your mic, with the mic chain applied, into " + (_audioDevices.FirstOrDefault(d => d.Guid == _settings.EqOutDevice)?.Display ?? "your output") + " so you hear changes as you make them.\n\nWear headphones: through speakers it feeds back into the mic (a loud howl).", null, "Start Talkback", Theme.Accent)) return;
                 _settings.TalkbackWarned = true; _settings.Save();
             }
             _talk = new AudioCapture.Talkback(_settings.EqInDevice, _settings.EqOutDevice);
@@ -1318,23 +1325,23 @@ namespace AllScope
             var outDev = _audioDevices.FirstOrDefault(d => d.Guid == _settings.EqOutDevice);
             var inDev = _audioDevices.FirstOrDefault(d => d.Guid == _settings.EqInDevice);
             if (_mic != null && _micGuid != _settings.EqInDevice) { StopMicAnalyzer(); StartMicAnalyzer(); }   // input changed
-            v.Analyze.Text = "Analyzer: " + (_mic != null ? "on" : "off"); v.Analyze.On = _mic != null; v.Analyze.OnColor = Theme.Good;
-            v.Compare.Text = v.Scope.HasSnapshot ? "Compare: clear \"before\"" : "Compare: take \"before\"";
+            v.Analyze.Text = "Analyzer: " + (_mic != null ? "On" : "Off"); v.Analyze.On = _mic != null; v.Analyze.OnColor = Theme.Good;
+            v.Compare.Text = v.Scope.HasSnapshot ? "Compare: Clear \"Before\"" : "Compare: Take \"Before\"";
             v.Compare.On = v.Scope.HasSnapshot; v.Compare.OnColor = Color.FromArgb(251, 191, 36);
             v.Analyze.Invalidate(); v.Compare.Invalidate(); v.ScopeBar.Relayout();
-            v.Power.Text = "Sound effects: " + (_settings.EqOutOn ? "on" : "off"); v.Power.On = _settings.EqOutOn; v.Power.OnColor = Theme.Good;
+            v.Power.Text = "Sound Effects: " + (_settings.EqOutOn ? "On" : "Off"); v.Power.On = _settings.EqOutOn; v.Power.OnColor = Theme.Good;
             v.Preset.Text = "Preset: " + (_settings.EqPreset ?? "Flat") + " ▾";
-            v.InOn.Text = "Mic chain: " + (_settings.EqInOn ? "on" : "off"); v.InOn.On = _settings.EqInOn; v.InOn.OnColor = Theme.Good;
-            v.Talk.Text = "Talkback: " + (_talk != null ? "on" : "off"); v.Talk.On = _talk != null; v.Talk.OnColor = Theme.Warn;
+            v.InOn.Text = "Mic Chain: " + (_settings.EqInOn ? "On" : "Off"); v.InOn.On = _settings.EqInOn; v.InOn.OnColor = Theme.Good;
+            v.Talk.Text = "Talkback: " + (_talk != null ? "On" : "Off"); v.Talk.On = _talk != null; v.Talk.OnColor = Theme.Warn;
             v.MicStrength.Text = "Strength: " + StrengthNames[Math.Max(0, Math.Min(2, _settings.MicStrength))] + " ▾";
             v.MicStrength.Width = v.MicStrength.PreferredWidth() + Theme.S(10);
             for (int i = 0; i < v.MicChecks.Length && i < MicFilters.Length; i++) { string t = MicLabel(i); if (v.MicChecks[i].Text != t) v.MicChecks[i].Text = t; }
             UpdateMicStatus(installed);
             v.Meter.Visible = _talk != null;
-            v.OutDevice.Text = "Output: " + (outDev != null ? outDev.Display : "pick one");
-            v.InDevice.Text = "Input: " + (inDev != null ? inDev.Display : "pick one");
+            v.OutDevice.Text = "Output: " + (outDev != null ? outDev.Display : "Pick One");
+            v.InDevice.Text = "Input: " + (inDev != null ? inDev.Display : "Pick One");
             v.Level.Text = "Level: " + (new[] { "Loud", "Balanced", "Never distort" })[Math.Max(0, Math.Min(2, _settings.EqLevelMode))] + " ▾";
-            v.Correction.Text = _autoEq.Count > 0 ? "Correction: " + (_settings.EqCorrectionName ?? "imported") + (_settings.EqCorrectionOn ? " (on)" : " (off)") : "Headphone correction (AutoEq)…";
+            v.Correction.Text = _autoEq.Count > 0 ? "Correction: " + (_settings.EqCorrectionName ?? "imported") + (_settings.EqCorrectionOn ? " (on)" : " (off)") : "Headphone Correction (AutoEq)…";
             v.Correction.On = _settings.EqCorrectionOn && _autoEq.Count > 0;
             v.Curve.Correction = _autoEq; v.Curve.CorrectionOn = _settings.EqCorrectionOn;
             v.Curve.Enabled2 = _settings.EqOutOn;
@@ -1344,7 +1351,7 @@ namespace AllScope
             v.Bar.Relayout(); v.MicBar.Relayout(); v.EqBar.Relayout();
             if (!installed) v.SetStatus("Equalizer APO isn't installed yet (the free audio component that does the processing)", Theme.Warn);
             else if (_audioError != null) v.SetStatus("Couldn't write the settings: " + _audioError, Theme.Bad);
-            else if (_settings.EqOutOn && _outState == EqApo.ApoState.NotOnDevice) v.SetStatus("Not applied: Equalizer APO isn't set up on " + (outDev != null ? outDev.Name : "this output") + ". Open \"Equalizer APO devices\" and tick it under Playback devices.", Theme.Warn);
+            else if (_settings.EqOutOn && _outState == EqApo.ApoState.NotOnDevice) v.SetStatus("Not applied: Equalizer APO isn't set up on " + (outDev != null ? outDev.Name : "this output") + ". Open \"Equalizer APO Devices\" and tick it under Playback devices.", Theme.Warn);
             else if (_settings.EqOutOn && _outState == EqApo.ApoState.EnhancementsOff) v.SetStatus("Not applied: Windows has audio enhancements turned off for " + (outDev != null ? outDev.Name : "this output") + " (Sound settings > the device > Audio enhancements).", Theme.Warn);
             else v.SetStatus(_demo ? "demo: nothing is changed" : "", Theme.TextDim);
         }

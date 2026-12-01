@@ -63,7 +63,7 @@ namespace AllScope
             if (index == 0)
             {
                 Theme.DrawLogo(g, iconRect, _sweep);
-                string title = AllTitle ?? (GamesOnly ? "All games" : "All apps");
+                string title = AllTitle ?? (GamesOnly ? "All Games" : "All Apps");
                 g.DrawString(title, Theme.UiBold, Theme.Brush(Theme.Text), new RectangleF(textX, r.Y + Theme.F(10), textW, Theme.F(20)), Theme.Left);
                 int n = Apps.Count;
                 string line = n == 0 ? "Nothing yet" : n + (n == 1 ? " app" : " apps") + "  ·  ↑ " + Theme.Bytes(Snap != null ? Snap.Sent : 0);
@@ -477,7 +477,7 @@ namespace AllScope
     {
         DestView _row;
         public string Hint = "Select a server to see what it is. Right-click it to block it.";
-        public readonly FlatButton Actions = new FlatButton("Block / actions") { Glyph = "block", BackColor = Theme.Panel, Visible = false };
+        public readonly FlatButton Actions = new FlatButton("Block / Actions") { Glyph = "block", BackColor = Theme.Panel, Visible = false };
         public string UsedBy;
 
         public DetailStrip()
@@ -494,7 +494,7 @@ namespace AllScope
         {
             _row = row;
             Actions.Visible = row != null && row.Class.Cat != Category.Local;
-            if (row != null) Actions.Text = row.Blocked ? "Unblock / actions" : "Block / actions";
+            if (row != null) Actions.Text = row.Blocked ? "Unblock / Actions" : "Block / Actions";
             Invalidate();
         }
 
