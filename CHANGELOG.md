@@ -2,6 +2,17 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.16.2] - 2026-12-02
+
+### Changed
+
+- **Opening AllScope while it's running brings it to the front.** A shortcut,
+  the Start menu or a Stream Deck / HubDeck button now pulls the running
+  AllScope out of the tray instead of saying "AllScope is already running".
+  To press a deck button without the UAC prompt each time, point it at
+  `schtasks.exe /run /tn "AllScope"` (with Start AllScope When I Sign In on);
+  the README has the details.
+
 ## [1.16.1] - 2026-12-02
 
 ### Fixed

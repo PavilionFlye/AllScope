@@ -1,4 +1,4 @@
-AllScope 1.16.1 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.16.2 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -29,6 +29,17 @@ few seconds after you sign in, so recordings don't have gaps. Windows only lets
 a program that needs administrator rights start by itself through Task
 Scheduler, so it adds a task there named AllScope; turning it off removes it.
 If you move AllScope's folder, the task follows the next time you open it.
+
+Opening AllScope while it's already running (a shortcut, the Start menu, a
+Stream Deck or HubDeck button) brings the running one to the front, out of the
+tray if it's there. A button that starts AllScope.exe gets Windows' UAC prompt
+each time, because AllScope needs administrator rights. To skip the prompt,
+turn on Start AllScope When I Sign In and point the button at
+    C:\Windows\System32\schtasks.exe
+with the arguments
+    /run /tn "AllScope"
+That runs the sign-in task, which Windows already allowed: AllScope comes to
+the front if it's running, or starts in the tray if it isn't.
 
 Basic or Advanced (top bar next to Options, or Settings > General): Basic shows how
 things are in plain words (internet, privacy, memory, temperature, storage,

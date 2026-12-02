@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("AllScope")]
 [assembly: AssemblyProduct("AllScope")]
 [assembly: AssemblyDescription("Network privacy, connection drops and memory, 3 in 1")]
-[assembly: AssemblyVersion("1.16.1.0")]
-[assembly: AssemblyFileVersion("1.16.1.0")]
+[assembly: AssemblyVersion("1.16.2.0")]
+[assembly: AssemblyFileVersion("1.16.2.0")]
 
 namespace AllScope
 {
@@ -69,6 +69,8 @@ namespace AllScope
                 // so the LeakScope message would be wrong for it.
                 if (!created && !demo)
                 {
+                    // already running (maybe in the tray): bring that one to the front instead
+                    if (SingleInstance.AskRunningToShow()) return 0;
                     MessageBox.Show("AllScope is already running. Look for its icon in the system tray.", "AllScope", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return 0;
                 }
