@@ -249,7 +249,7 @@ namespace AllScope
                         IsHeader = true, Title = "LIBREHARDWAREMONITOR IS RUNNING, BUT ALLSCOPE CAN'T READ IT YET",
                         Line2 = "Newer versions only share their sensors through their small built-in web server, which is off by default. Turn it on once and fans show up here (it stays on).",
                         Button = "Turn It On for Me", ButtonColor = Theme.Accent, Click = () => TurnOnLhmWebServer(),
-                        Button2 = "Do it myself", Click2 = () => DarkDialog.Info(this, "Turn on LibreHardwareMonitor's web server",
+                        Button2 = "Do It Myself", Click2 = () => DarkDialog.Info(this, "Turn on LibreHardwareMonitor's web server",
                             "1. Open LibreHardwareMonitor (it may be in the tray by the clock).\n2. Options menu → Remote Web Server → Run.\n3. Leave the port at " + SensorBridge.Port + " and leave authentication off.\n4. If Windows Firewall asks, \"Private networks\" is enough (or Cancel: AllScope reads it on this PC only).\n\nFans appear here within a few seconds." +
                             (string.IsNullOrEmpty(SensorBridge.Problem) ? "" : "\n\nWhat AllScope tried:\n" + SensorBridge.Problem)),
                     });

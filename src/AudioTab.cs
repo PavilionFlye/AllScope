@@ -715,7 +715,7 @@ namespace AllScope
         static SoundPreset P(string n, double cl, double ba, double lo, double wi, double bo, params double[] eq) { return new SoundPreset { Name = n, Clarity = cl, Bass = ba, Loudness = lo, Width = wi, Boost = bo, Eq = eq }; }
 
         //                                     clarity bass loud width boost   31   62  125  250  500   1k   2k   4k   8k  16k
-        /// <summary>A saved preset name matched to its built-in spelling (names were re-capitalized in 1.15.5).</summary>
+        /// <summary>A saved preset name matched to its built-in spelling (names were re-capitalized in 1.16.0).</summary>
         public static string Canonical(string name)
         {
             var b = BuiltIn.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));

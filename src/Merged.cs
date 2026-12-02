@@ -657,6 +657,8 @@ namespace AllScope
             SwitchTab();   // opens on Home
             try { _connView.Begin(); } catch (Exception ex) { Log.Write("Connection start: " + ex); }
             try { _memView.Begin(); } catch (Exception ex) { Log.Write("Memory start: " + ex); }
+            if (StartedInTray && _tray != null) BeginInvoke((Action)(() => { Hide(); Opacity = 1; }));   // started at sign-in: stay in the tray
+            StartupChecks();
             int tab;
             if (_demo && Program.Arg("--demo-blocks") != null) SeedDemoBlocks();
             if (int.TryParse(Program.Arg("--tab"), out tab) && tab >= 0 && tab < TabStrip.Count) _tabs.Selected = tab;

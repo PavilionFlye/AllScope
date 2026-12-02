@@ -1,4 +1,4 @@
-AllScope 1.15.4 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.16.0 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -15,13 +15,28 @@ LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
   Audio             sound effects, EQ, presets, visualizer, mic chain + analyzer
   Blocks & Changes  every block and change AllScope made, with undo
 
+First-time setup: the first time AllScope starts it walks you through the
+things worth setting up once, about a minute: Basic or Advanced, how this PC
+gets online (Wi-Fi, a cable into the router, a mesh node or a switch; it finds
+your main router and your provider's first hops, and "Find It" picks out the
+mesh node your cable goes into), the fan-speed helper (LibreHardwareMonitor),
+and how AllScope runs (start when you sign in, keep watching in the tray,
+tracker notifications, new-version checks). Every step can be skipped.
+Options > First-Time Setup... (or Settings > General) runs it again.
+
+"Start AllScope When I Sign In" (Settings > General) starts it in the tray a
+few seconds after you sign in, so recordings don't have gaps. Windows only lets
+a program that needs administrator rights start by itself through Task
+Scheduler, so it adds a task there named AllScope; turning it off removes it.
+If you move AllScope's folder, the task follows the next time you open it.
+
 Basic or Advanced (top bar next to Options, or Settings > General): Basic shows how
 things are in plain words (internet, privacy, memory, temperature, storage,
 blocks) and the few suggestions worth doing, and leaves out the Drivers and
 Audio tabs and the technical numbers. In Basic every tab opens on a simple
-page too: one verdict, a few plain rows and the obvious buttons (Block all
-trackers, Free up memory, Find space to free, Undo a block...). "Show full
-details" there opens the tab as in Advanced; "Back to the Simple View" at the
+page too: one verdict, a few plain rows and the obvious buttons (Block All
+Trackers, Free Up Memory, Find Space to Free, Undo...). "Show Full Details"
+there opens the tab as in Advanced; "Back to the Simple View" at the
 top goes back. Advanced is everything below.
 
 Along the top, DOWNLOAD is how fast this PC is receiving right now (in MB/s,

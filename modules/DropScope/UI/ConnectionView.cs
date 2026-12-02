@@ -584,6 +584,23 @@ namespace DropScope.UI
             set { _cfg.ResumeMonitoringOnLaunch = value; try { if (DemoKey == null) _cfg.Save(_cfgPath); } catch { } }
         }
 
+        /// <summary>The current setup (what gets pinged, how this PC is connected). Read it, don't change it: use <see cref="ApplyQuickSetup"/>.</summary>
+        public AppSettings Config { get { return _cfg; } }
+
+        /// <summary>Saves a setup made outside the Setup window (first-time setup). Restarts a running recording if
+        /// what gets pinged changed; <paramref name="startNow"/> starts monitoring if it isn't running.</summary>
+        public void ApplyQuickSetup(AppSettings res, bool startNow)
+        {
+            if (DemoKey != null || res == null) return;
+            bool changed = !_cfg.Targets.Where(t => t.Enabled).Select(t => t.Address).SequenceEqual(res.Targets.Where(t => t.Enabled).Select(t => t.Address), StringComparer.OrdinalIgnoreCase)
+                           || _cfg.AdapterId != res.AdapterId;
+            _cfg = res;
+            try { _cfg.Save(_cfgPath); } catch (Exception ex) { LS.DarkDialog.Info(this, "Couldn't save settings", ex.Message); }
+            if (Monitoring && changed) { StopMonitoring(); StartMonitoring(); }
+            else if (startNow && !Monitoring) StartMonitoring();
+            UpdateButtons();
+        }
+
         public bool OpenSetup()
         {
             if (DemoKey != null) { LS.DarkDialog.Info(this, "Demo mode", "Setup is turned off in demo mode. Run AllScope normally to set up connection monitoring."); return false; }

@@ -380,7 +380,7 @@ namespace AllScope
                         Dot = off ? Theme.TextFaint : Theme.Bad, Accent = off ? Color.Empty : Theme.Bad,
                         Title = p.Name, Line2 = "This device " + DriverHealth.CodeText(p.Code) + ".", Line3 = p.Id,
                         Button = "Device Manager", Click = () => Shell("devmgmt.msc"),
-                        Button2 = "Look it up", Click2 = () => Shell("https://www.google.com/search?q=" + Uri.EscapeDataString("\"" + pd.Name + "\" code " + pd.Code)),
+                        Button2 = "Look It Up", Click2 = () => Shell("https://www.google.com/search?q=" + Uri.EscapeDataString("\"" + pd.Name + "\" code " + pd.Code)),
                     });
                 }
             }

@@ -100,6 +100,10 @@ namespace AllScope
         public bool Notify = true;
         public bool CloseToTray = true;
         public bool TrayHintShown;
+        /// <summary>First-time setup has been shown (finished or skipped).</summary>
+        public bool SetupWizardDone;
+        /// <summary>There was no settings file when this was loaded: AllScope's first start on this PC.</summary>
+        public bool IsNew;
         /// <summary>Main tab order (tab ids, left to right); null = default.</summary>
         public int[] TabOrder;
         /// <summary>Live Network Map shown as a list instead of the radar.</summary>
@@ -157,7 +161,7 @@ namespace AllScope
             var s = new Settings();
             try
             {
-                if (!File.Exists(FilePath)) return s;
+                if (!File.Exists(FilePath)) { s.IsNew = true; return s; }
                 foreach (var raw in File.ReadAllLines(FilePath, Encoding.UTF8))
                 {
                     int eq = raw.IndexOf('=');
@@ -179,6 +183,7 @@ namespace AllScope
                         case "Notify": s.Notify = v == "1"; break;
                         case "CloseToTray": s.CloseToTray = v == "1"; break;
                         case "TrayHintShown": s.TrayHintShown = v == "1"; break;
+                        case "SetupWizardDone": s.SetupWizardDone = v == "1"; break;
                         case "TabOrder":
                             try { s.TabOrder = v.Split(',').Select(x => int.Parse(x.Trim())).ToArray(); } catch { s.TabOrder = null; }
                             break;
@@ -275,6 +280,7 @@ namespace AllScope
                 sb.AppendLine("Notify=" + (Notify ? "1" : "0"));
                 sb.AppendLine("CloseToTray=" + (CloseToTray ? "1" : "0"));
                 sb.AppendLine("TrayHintShown=" + (TrayHintShown ? "1" : "0"));
+                sb.AppendLine("SetupWizardDone=" + (SetupWizardDone ? "1" : "0"));
                 if (TabOrder != null) sb.AppendLine("TabOrder=" + string.Join(",", TabOrder));
                 sb.AppendLine("LiveList=" + (LiveList ? "1" : "0"));
                 sb.AppendLine("ActiveOnly=" + (ActiveOnly ? "1" : "0"));

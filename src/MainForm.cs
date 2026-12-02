@@ -49,6 +49,7 @@ namespace AllScope
         public MainForm(bool demo)
         {
             _demo = demo;
+            if (StartedInTray) Opacity = 0;   // started at sign-in: don't flash the window before it goes to the tray
             _settings = Settings.Load();
             _settings.EqPreset = SoundPreset.Canonical(_settings.EqPreset);
             _blocks.Simulate = demo;
@@ -336,6 +337,7 @@ namespace AllScope
             {
                 settings,
                 Item("Appearance (themes, text size, font)…", (s, e) => ShowAppearance()),
+                Item("First-Time Setup…", (s, e) => ShowSetupWizard()),
                 Item("Blocks & Changes", (s, e) => ShowTab(TabStrip.Blocks)),
                 new ToolStripSeparator(),
                 Item("Check for Updates Now", (s, e) => CheckForUpdate(true)),

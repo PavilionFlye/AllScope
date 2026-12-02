@@ -40,6 +40,20 @@ namespace AllScope
             });
             general.Rows.Add(new SettingRow
             {
+                Title = "Start AllScope When I Sign In",
+                Desc = "Starts in the tray a few seconds after you sign in to Windows, so the connection and memory recordings don't have gaps. Windows only lets a program that needs administrator rights start by itself through Task Scheduler, so this adds a task there named AllScope (turning it off removes it).",
+                Get = () => StartupTask.IsOn,
+                Set = v =>
+                {
+                    if (_demo) return;
+                    Cursor = Cursors.WaitCursor;
+                    string err = StartupTask.Set(v);
+                    Cursor = Cursors.Default;
+                    if (err != null) DarkDialog.Info(Over(), v ? "Couldn't set AllScope to start when you sign in" : "Couldn't stop AllScope starting when you sign in", err);
+                },
+            });
+            general.Rows.Add(new SettingRow
+            {
                 Title = "Notify Me About New Trackers When Minimized",
                 Desc = "A Windows notification when an app starts talking to a tracking company it hasn't used before.",
                 Get = () => _settings.Notify, Set = v => { _settings.Notify = v; save(); },
@@ -59,6 +73,8 @@ namespace AllScope
             });
             general.Rows.Add(new SettingRow { Title = "Appearance", Desc = "Theme, accent colour, text size and font.", Status = () => "Now: " + _settings.ThemeName + " theme" + (string.IsNullOrEmpty(_settings.Accent) || _settings.Accent == "Theme default" ? "" : ", " + _settings.Accent.ToLowerInvariant() + " accent") + ", " + _settings.TextSize.ToLowerInvariant() + " text" }
                 .Button("Change…", () => ShowAppearance(), true));
+            general.Rows.Add(new SettingRow { Title = "First-Time Setup", Desc = "The quick walk-through from the first start: Basic or Advanced, how this PC connects (router, mesh node), fan speeds, and starting at sign-in." }
+                .Button("Run It Again…", () => ShowSetupWizard(), true));
             list.Add(general);
 
             var map = new SettingSection { Name = "Live Network Map" };

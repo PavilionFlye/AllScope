@@ -2,6 +2,33 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.16.0] - 2026-12-02
+
+### Added
+
+- **First-time setup.** The first time AllScope starts, a short walk-through
+  sets up what's worth setting up once: Basic or Advanced; how this PC gets
+  online (it finds your main router and your provider's first hops, and
+  *Find It* picks out the mesh node your cable goes into); the fan-speed helper
+  (LibreHardwareMonitor), with the right button for where it stands; and how
+  AllScope runs. Every step can be skipped. **Options > First-Time Setup…**
+  runs it again.
+- **Start AllScope when I sign in** (Settings > General, and in first-time
+  setup). Starts it in the tray a few seconds after you sign in, through a Task
+  Scheduler task named AllScope (the way Windows lets a program that needs
+  administrator rights start by itself). The task follows AllScope if you move
+  its folder.
+
+### Changed
+
+- Buttons, menus, tabs, pills and setting names use Title Case consistently,
+  and the README and in-app hints quote them the way they read.
+
+### Fixed
+
+- Menus showed "Blocks  changes" (the & went missing). Every menu now shows
+  "&" as written.
+
 ## [1.15.4] - 2026-12-01
 
 ### Fixed
