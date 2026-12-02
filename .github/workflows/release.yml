@@ -26,9 +26,9 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       # a tag push builds that tag; a manual run builds the branch it was started from
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
 
@@ -74,13 +74,13 @@ jobs:
           $title = "AllScope $v is out"
           $body = @("AllScope $v just shipped. What's new:", "") + $items + @("",
             "Download it free: $url",
-            "(Already have it? Options > Check for updates installs it in one click.)",
+            "(Already have it? Options > Check for Updates Now installs it in one click.)",
             "",
             "AllScope stays free, with no ads or tracking. Thank you to everyone who's bought a coffee: it goes straight into the next update.") -join "`n"
           "TITLE: $title`n`n$body" | Set-Content -Encoding utf8 kofi-post.txt
           "## Ko-fi post, ready to paste`n`nOn Ko-fi, start a new Text post and paste these in.`n`n**Title**`n``````text`n$title`n```````n`n**Body**`n``````text`n$body`n``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: kofi-post
           path: kofi-post.txt

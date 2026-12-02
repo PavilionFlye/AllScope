@@ -2,6 +2,19 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.16.1] - 2026-12-02
+
+### Fixed
+
+- New versions show up within a few hours. The automatic check only asked
+  GitHub once a day, so a version released after that day's check didn't
+  appear until the next day. It now asks every 4 hours (an unchanged answer is
+  a tiny "nothing new" reply), and **Options > Check for Updates Now** always
+  asks right away. A failed check is written to the log instead of being
+  dropped silently.
+- The release build uses the Node 24 versions of GitHub's actions (no more
+  Node 20 warnings on the run).
+
 ## [1.16.0] - 2026-12-02
 
 ### Added

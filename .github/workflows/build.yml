@@ -21,9 +21,9 @@ jobs:
       # .NET Framework 4.8 reference assemblies instead of relying on what the runner has installed
       NUGET: --source https://api.nuget.org/v3/index.json -p:AutomaticallyUseReferenceAssemblyPackages=true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
 
@@ -59,7 +59,7 @@ jobs:
           dotnet bin/Release/net8.0/MemTests.dll
 
       - name: Keep the build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: AllScope-${{ github.sha }}
           path: build/bin/AllScope.exe

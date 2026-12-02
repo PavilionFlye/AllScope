@@ -13,7 +13,7 @@ using System.Windows.Forms;
 namespace AllScope
 {
     /// <summary>
-    /// Asks GitHub (at most once a day) whether a newer AllScope has been released. Nothing else is sent:
+    /// Asks GitHub (every few hours) whether a newer AllScope has been released. Nothing else is sent:
     /// it's a plain request for the latest release of the public repository.
     /// </summary>
     internal static class UpdateCheck
@@ -70,6 +70,13 @@ namespace AllScope
             return r;
         }
 
+        /// <summary>How often the automatic check asks GitHub.</summary>
+        public const double CheckEveryHours = 4;
+
+        // GitHub's answer last time, so an unchanged answer is a quick "304 Not Modified" (which also doesn't count against its limit)
+        static string _etag;
+        static Release _last;
+
         /// <summary>The latest published (non-draft, non-prerelease) release, or null.</summary>
         public static Release Latest(out string error)
         {
@@ -81,14 +88,25 @@ namespace AllScope
                 req.UserAgent = "AllScope/" + Current;
                 req.Accept = "application/vnd.github+json";
                 req.Timeout = 10000;
-                using (var resp = req.GetResponse())
+                req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);   // never an old answer from Windows' cache
+                if (_etag != null && _last != null) req.Headers[HttpRequestHeader.IfNoneMatch] = _etag;
+                using (var resp = (HttpWebResponse)req.GetResponse())
                 using (var rd = new StreamReader(resp.GetResponseStream()))
                 {
                     var json = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
-                    return ParseRelease(json.DeserializeObject(rd.ReadToEnd()) as Dictionary<string, object>);
+                    var r = ParseRelease(json.DeserializeObject(rd.ReadToEnd()) as Dictionary<string, object>);
+                    _etag = resp.Headers[HttpResponseHeader.ETag];
+                    _last = r;
+                    return r;
                 }
             }
+            catch (WebException ex) when (ex.Response is HttpWebResponse && ((HttpWebResponse)ex.Response).StatusCode == HttpStatusCode.NotModified && _last != null) { return _last; }
             catch (WebException ex) when (ex.Response is HttpWebResponse && ((HttpWebResponse)ex.Response).StatusCode == HttpStatusCode.NotFound) { return null; }   // no release yet
+            catch (WebException ex) when (ex.Response is HttpWebResponse && ((int)((HttpWebResponse)ex.Response).StatusCode == 403 || (int)((HttpWebResponse)ex.Response).StatusCode == 429))
+            {
+                error = "GitHub is limiting how often it can be asked from this network right now (it allows 60 checks an hour per internet address). Try again in a while.";
+                return null;
+            }
             catch (Exception ex) { error = ex.Message; return null; }
         }
 
@@ -180,18 +198,20 @@ namespace AllScope
                 }
                 return;
             }
-            _updateTimer = new Timer { Interval = 30 * 1000 };   // first look 30 s after start, then hourly (it only asks GitHub once a day)
+            _updateTimer = new Timer { Interval = 30 * 1000 };   // first look 30 s after start, then hourly (it only asks GitHub every few hours)
             _updateTimer.Tick += (s, e) => { _updateTimer.Interval = 60 * 60 * 1000; CheckForUpdate(false); };
             _updateTimer.Start();
         }
 
         void CheckForUpdate(bool manual)
         {
-            if (!manual && (!_settings.UpdateChecks || (DateTime.UtcNow - new DateTime(_settings.LastUpdateCheck, DateTimeKind.Utc)).TotalHours < 23)) return;
+            if (!manual && (!_settings.UpdateChecks || (DateTime.UtcNow - new DateTime(_settings.LastUpdateCheck, DateTimeKind.Utc)).TotalHours < UpdateCheck.CheckEveryHours)) return;
             _settings.LastUpdateCheck = DateTime.UtcNow.Ticks; _settings.Save();
             Task.Run(() =>
             {
                 string err; var r = UpdateCheck.Latest(out err);
+                if (err != null) Log.Write("Update check: " + err);
+                else Log.Write("Update check: latest is " + (r == null ? "(none)" : r.Tag + (SelfUpdate.CanInstall(r) ? "" : " (can't be installed automatically: " + (r.ZipUrl == null ? "no AllScope zip" : r.Sha256 == null ? "no checksum" : "not from " + UpdateCheck.Repo) + ")")) + ", this is " + UpdateCheck.Current.ToString(3));
                 try
                 {
                     BeginInvoke((Action)(() =>

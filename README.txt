@@ -1,4 +1,4 @@
-AllScope 1.16.0 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.16.1 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -155,7 +155,7 @@ seen for a day is dropped. Turn it off in Options > Settings; "Reset all
 stats" there starts fresh.
 
 New versions: when one is out, a button appears next to Options (AllScope
-checks GitHub about once a day; turn it off in Options > Settings). Click it
+checks GitHub every few hours; turn it off in Options > Settings). Click it
 and "Update Now": AllScope downloads the new version from its GitHub
 releases, checks it against the checksum GitHub lists for it, swaps its files
 in (the old ones are put back if anything fails) and restarts, picking up
@@ -618,8 +618,8 @@ it makes:
   - optional lookups to the public internet registries (rdap.org) to find
     out who owns servers that have no name (turn that off in Settings)
   - the Connection tab's pings to the hops you set up
-  - about once a day, a check of GitHub for a newer version (Settings),
-    and the new version's zip from GitHub only when you click Update now
+  - every few hours, a check of GitHub for a newer version (Settings),
+    and the new version's zip from GitHub only when you click Update Now
   - only when you ask: DB-IP's country list for the globe, the IEEE list of
     network-card makers for the device scan, and the download speed test
   - while connection monitoring is on, a DNS lookup now and then to

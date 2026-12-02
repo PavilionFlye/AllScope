@@ -161,7 +161,7 @@ namespace AllScope
             updates.Rows.Add(new SettingRow
             {
                 Title = "Tell Me When a New Version Is Out",
-                Desc = "Checks GitHub about once a day. Only the latest version number is fetched; nothing about you is sent. Updating is always your call: \"Update Now\" downloads the new version, checks it against GitHub's checksum, swaps it in and restarts.",
+                Desc = "Checks GitHub every few hours. Only the latest version number is fetched; nothing about you is sent. Updating is always your call: \"Update Now\" downloads the new version, checks it against GitHub's checksum, swaps it in and restarts.",
                 Get = () => _settings.UpdateChecks, Set = v => { _settings.UpdateChecks = v; save(); },
             });
             var version = new SettingRow

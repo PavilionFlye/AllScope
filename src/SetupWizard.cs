@@ -510,7 +510,7 @@ namespace AllScope
                 "A Windows notification when an app starts talking to a tracking company it hasn't used before (while the window is minimized or in the tray).",
                 _notify, v => _notify = v);
             Toggle("Tell Me When a New Version Is Out",
-                "Checks GitHub about once a day. Only the latest version number is fetched; nothing about you is sent. Updating is always your call.",
+                "Checks GitHub every few hours. Only the latest version number is fetched; nothing about you is sent. Updating is always your call.",
                 _updates, v => _updates = v);
         }
 

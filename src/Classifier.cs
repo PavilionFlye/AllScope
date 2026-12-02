@@ -469,7 +469,7 @@ namespace AllScope
             else if (EndsWith(host, "github.com", "githubusercontent.com"))
             {
                 why = "update check";
-                note = "AllScope checking GitHub for a newer version, about once a day (or when you choose Check for Updates Now), and, only when you click Update Now, downloading the new version's zip from GitHub's release files (githubusercontent.com). Nothing about you is sent. Turn the daily check off in Options > Settings > Updates & Help.";
+                note = "AllScope checking GitHub for a newer version, every few hours (or when you choose Check for Updates Now), and, only when you click Update Now, downloading the new version's zip from GitHub's release files (githubusercontent.com). Nothing about you is sent. Turn the daily check off in Options > Settings > Updates & Help.";
             }
             else if (EndsWith(host, "db-ip.com"))
             {
