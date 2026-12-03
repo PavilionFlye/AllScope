@@ -1026,6 +1026,8 @@ namespace AllScope
             var sb = new StringBuilder();
             sb.AppendLine("AllScope " + UpdateCheck.Current.ToString(3) + ": LeakScope's network monitor (Live Network Map), with the Connection tab from DropScope " + DropScope.UI.ConnectionView.EngineVersion + " and the Memory tab from MemScope " + MemScope.UI.MemoryView.EngineVersion + ")");
             sb.AppendLine();
+            sb.AppendLine("Free, with no ads or tracking. Download, source code and updates: " + UpdateCheck.RepoUrl.Replace("https://", ""));
+            sb.AppendLine();
             sb.AppendLine("Three tools in one, with a Home tab that sums them up. The Live Network Map shows which servers your games (and other apps) talk to, how much data they send, and what kind of company runs each server. The Connection tab finds where network drops and lag spikes start, and the Memory tab shows where your RAM goes. Suggestions collects what's worth a look from all three.");
             sb.AppendLine();
             sb.AppendLine("HOW IT WORKS");
@@ -1077,7 +1079,12 @@ namespace AllScope
             };
             var ok = new FlatButton("Close") { Location = new Point(Theme.S(620 - 22 - 100), Theme.S(590)), Size = new Size(Theme.S(100), Theme.S(32)), BackColor = Theme.Panel, On = true };
             ok.Click += (s, e) => Close();
+            var gh = new FlatButton("AllScope on GitHub") { BackColor = Theme.Panel, Height = Theme.S(32) };
+            gh.Width = Math.Max(Theme.S(150), gh.PreferredWidth());
+            gh.Location = new Point(Theme.S(22), ok.Top);
+            gh.Click += (s, e) => { try { UserShell.Start(UpdateCheck.RepoUrl, "", null); } catch (Exception ex) { Log.Write("Open GitHub: " + ex.Message); } };
             Controls.Add(text);
+            Controls.Add(gh);
             Controls.Add(ok);
             CancelButton = null;
             KeyPreview = true;

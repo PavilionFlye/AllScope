@@ -708,6 +708,12 @@ namespace AllScope
                 };
                 st.Start();
             }
+            if (_demo && Program.Arg("--about") != null)
+            {
+                var ab = new Timer { Interval = 1500 };
+                ab.Tick += (s2, e2) => { ab.Stop(); ab.Dispose(); ShowAbout(); };
+                ab.Start();
+            }
             if (_demo && Program.Arg("--traymenu") != null)
             {
                 var tm = new Timer { Interval = 6000 };

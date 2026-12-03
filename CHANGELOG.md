@@ -2,6 +2,14 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.16.3] - 2026-12-03
+
+### Added
+
+- **About AllScope links to GitHub**: the page names where AllScope lives, and
+  an **AllScope on GitHub** button opens it (downloads, source code, updates
+  and reporting a problem).
+
 ## [1.16.2] - 2026-12-02
 
 ### Changed
