@@ -219,6 +219,69 @@ namespace DropScope.Platform
             return hops;
         }
 
+        /// <summary>
+        /// Whether <paramref name="dest"/> answers pings (a few tries). Some game servers, Riot's included, never do.
+        /// </summary>
+        public static async Task<bool> AnswersPings(IPAddress dest, int tries = 3, int timeoutMs = 1000)
+        {
+            for (int i = 0; i < tries; i++)
+            {
+                try
+                {
+                    using (var p = new Ping())
+                    {
+                        var r = await p.SendPingAsync(dest, timeoutMs, new byte[32]).ConfigureAwait(false);
+                        if (r.Status == IPStatus.Success) return true;
+                    }
+                }
+                catch { }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The route to <paramref name="dest"/>, every hop probed at once (so it takes a second or two, not one second per
+        /// silent hop). Hops that didn't answer have a null Address.
+        /// </summary>
+        public static async Task<List<Hop>> QuickRoute(IPAddress dest, int maxHops = 24, int timeoutMs = 1200)
+        {
+            var hops = Enumerable.Range(1, maxHops).Select(t => new Hop { Ttl = t }).ToList();
+            for (int round = 0; round < 2; round++)
+            {
+                var tasks = hops.Where(h => h.Address == null).Select(async h =>
+                {
+                    try
+                    {
+                        using (var p = new Ping())
+                        {
+                            var sw = Stopwatch.StartNew();
+                            var r = await p.SendPingAsync(dest, timeoutMs, new byte[32], new PingOptions(h.Ttl, true)).ConfigureAwait(false);
+                            if ((r.Status == IPStatus.TtlExpired || r.Status == IPStatus.Success) && r.Address != null && !r.Address.Equals(IPAddress.Any))
+                            { h.Address = r.Address; h.RttMs = r.Status == IPStatus.Success ? r.RoundtripTime : sw.ElapsedMilliseconds; }
+                        }
+                    }
+                    catch { }
+                }).ToList();
+                await Task.WhenAll(tasks).ConfigureAwait(false);
+            }
+            int reached = hops.FindIndex(h => dest.Equals(h.Address));
+            if (reached >= 0) hops.RemoveRange(reached + 1, hops.Count - reached - 1);
+            return hops;
+        }
+
+        /// <summary>
+        /// For a server that ignores pings: the last hop on the way to it that answers, if it's out on the internet
+        /// (not this network or the provider's first hops) and close behind the silent stretch. Null if there's no good one.
+        /// </summary>
+        public static Hop StandIn(List<Hop> route)
+        {
+            if (route == null) return null;
+            var last = route.LastOrDefault(h => h.Address != null && !IsPrivate(h.Address) && !IsCgnat(h.Address));
+            if (last == null) return null;
+            int answered = route.Count(h => h.Address != null && !IsPrivate(h.Address) && !IsCgnat(h.Address));
+            return answered >= 3 ? last : null;   // at least a few public hops: it's well past your provider
+        }
+
         public static bool IsPrivate(IPAddress a)
         {
             if (a == null || a.AddressFamily != AddressFamily.InterNetwork) return false;

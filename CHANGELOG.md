@@ -2,6 +2,17 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.16.4] - 2026-12-08
+
+### Changed
+
+- **Game servers that ignore pings.** Some servers never answer a ping on
+  purpose (Riot's League of Legends servers, for one), so on the Connection tab
+  they showed as lost the whole time. When you save Setup, AllScope now checks
+  each internet server and game service; for one that stays silent it finds the
+  last stop on the route that does answer, just before the server, and offers
+  to ping that instead. Its ping is within a few milliseconds of the server's.
+
 ## [1.16.3] - 2026-12-03
 
 ### Added

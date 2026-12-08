@@ -1,4 +1,4 @@
-AllScope 1.16.3 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.16.4 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -288,6 +288,14 @@ blame for problems further out. A banner says so. AllScope remembers each
 node's hardware (MAC) address, so when a mesh system gives the node a new IP
 it finds it again by itself and pings the new address; "Find It Again" on
 the banner lets you pick it yourself.
+
+Game servers that ignore pings: some never answer one on purpose (Riot's
+League of Legends servers, for one), so they'd show as lost the whole time.
+When you save Setup, AllScope checks each internet server and game service
+you added; for one that stays silent it finds the last stop on the route that
+does answer, just before the server, and offers to ping that instead. Its
+ping is within a few milliseconds of the server's, so it's a good stand-in
+for "my League ping".
 
 Fixes page: PC-side fixes for whatever the diagnosis points at (star =
 suggested). Each shows the exact PowerShell first and runs it in a normal,

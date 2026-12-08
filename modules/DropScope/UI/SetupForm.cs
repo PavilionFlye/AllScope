@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using DropScope.Core;
 using DropScope.Platform;
+using LS = AllScope;
 
 namespace DropScope.UI
 {
@@ -275,6 +276,58 @@ namespace DropScope.UI
             }
         }
 
+        /// <summary>Waits for <paramref name="t"/> with the window disabled, keeping it painted.</summary>
+        private T Wait<T>(Task<T> t, string what)
+        {
+            string title = Text;
+            Enabled = false; UseWaitCursor = true; Text = what;
+            try { while (!t.IsCompleted) { Application.DoEvents(); System.Threading.Thread.Sleep(30); } }
+            finally { Enabled = true; UseWaitCursor = false; Text = title; }
+            return t.Result;
+        }
+
+        /// <summary>
+        /// Internet servers and game services that never answer pings (Riot's game servers, for one) would show as lost the
+        /// whole time. Offers the last hop on the way to them that does answer, which has nearly the same ping. False keeps
+        /// the user in this window.
+        /// </summary>
+        private bool CheckSilentServers(List<TargetInfo> targets)
+        {
+            var check = targets.Where(t => t.Enabled && (t.Role == TargetRole.Internet || t.Role == TargetRole.Service))
+                .Select(t => new { T = t, Ip = NetDiscovery.Resolve(t.Address) })
+                .Where(x => x.Ip != null && x.Ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !NetDiscovery.IsPrivate(x.Ip))
+                .ToList();
+            if (check.Count == 0) return true;
+            var answers = Wait(Task.WhenAll(check.Select(x => NetDiscovery.AnswersPings(x.Ip))), "AllScope – checking that the servers answer pings…");
+            for (int i = 0; i < check.Count; i++)
+            {
+                if (answers[i]) continue;
+                var t = check[i].T;
+                string name = t.Label.Length > 0 && t.Label != t.Address ? t.Label + " (" + t.Address + ")" : t.Address;
+                var route = Wait(NetDiscovery.QuickRoute(check[i].Ip), "AllScope – looking at the route to " + t.Address + "…");
+                var hop = NetDiscovery.StandIn(route);
+                if (hop != null)
+                {
+                    string ms = hop.RttMs >= 0 ? " (" + hop.RttMs + " ms right now)" : "";
+                    if (LS.DarkDialog.Confirm(this, name + " doesn't answer pings",
+                        "Some servers ignore pings on purpose (Riot's game servers do), so AllScope would show it as lost the whole time, even while the game plays fine.\n\n" +
+                        "The last stop on the way to it that does answer is " + hop.Address + ms + ". It's on the same route, just before the server, so its ping is within a few milliseconds of the server's, and it drops when the route to the server drops.",
+                        null, "Ping That Instead", LS.Theme.Good, "Keep " + t.Address))
+                    {
+                        string was = t.Address;
+                        t.Address = hop.Address.ToString();
+                        t.Label = (t.Label.Length > 0 && t.Label != was ? t.Label : was) + " (last hop before it)";
+                        t.Mac = "";
+                    }
+                }
+                else if (!LS.DarkDialog.Confirm(this, name + " doesn't answer pings",
+                    "It ignores pings, and nothing further along the route answers either, so AllScope would show it as lost the whole time. Some servers do that on purpose.\n\nKeep it anyway, or go back and pick another address?",
+                    null, "Keep It", LS.Theme.Warn, "Go Back"))
+                    return false;
+            }
+            return true;
+        }
+
         private bool Collect()
         {
             _grid.EndEdit();
@@ -311,6 +364,7 @@ namespace DropScope.UI
             }
             var bad = targets.Where(t => t.Enabled && NetDiscovery.Resolve(t.Address) == null).Select(t => t.Address).ToList();
             if (bad.Count > 0 && MessageBox.Show(this, "These addresses don't resolve right now:\n" + string.Join("\n", bad) + "\n\nSave anyway?", "AllScope", MessageBoxButtons.YesNo) != DialogResult.Yes) return false;
+            if (!CheckSilentServers(targets)) return false;
             // keep path order: loopback, node, gateway, lan, isp, internet
             targets = targets.OrderBy(t => t.Role == TargetRole.LanDevice ? 2.5 : (double)(int)t.Role).ToList();
             var res = new AppSettings

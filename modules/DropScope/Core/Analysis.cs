@@ -302,7 +302,7 @@ namespace DropScope.Core
                 if (ts.Sent >= 60 && ts.LossPct >= 80 && s.Targets[k].Role != TargetRole.Loopback)
                 {
                     unresponsive[k] = true;
-                    r.Notes.Add(s.Targets[k].Label + " (" + s.Targets[k].Address + ") didn't answer " + ts.LossPct.ToString("0") + "% of pings, so it was left out of the diagnosis. Many devices/ISP routers simply ignore pings.");
+                    r.Notes.Add(s.Targets[k].Label + " (" + s.Targets[k].Address + ") didn't answer " + ts.LossPct.ToString("0") + "% of pings, so it was left out of the diagnosis. Many devices, provider routers and game servers simply ignore pings. For a server, open Setup and save: AllScope offers the last hop on the way to it that does answer.");
                 }
             }
             Func<TargetRole, int[]> idxOf = role => Enumerable.Range(0, K).Where(k => s.Targets[k].Role == role && s.Targets[k].Enabled && !unresponsive[k]).ToArray();
