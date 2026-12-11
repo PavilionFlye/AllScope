@@ -79,6 +79,8 @@ namespace AllScope
         readonly Label _status = new Label { AutoSize = true, ForeColor = Theme.TextDim, BackColor = Color.Transparent };
         public readonly DriveStrip Drives = new DriveStrip { Dock = DockStyle.Top };
         public readonly ChangeList List = new ChangeList { Dock = DockStyle.Fill };
+        public readonly PillTabs Mode = new PillTabs(new[] { "Suggestions", "Explore Drive" });
+        public readonly DiskExplorer Explorer = new DiskExplorer { Dock = DockStyle.Fill, Visible = false };
 
         public DiskView()
         {
@@ -86,15 +88,19 @@ namespace AllScope
             _card.Dock = DockStyle.Fill;
             _card.SetSubtitle("Big games and programs you haven't used in a while, and other space you can get back");
             Bar.Dock = DockStyle.Top;
-            Bar.AddLeft(Scan); Bar.AddLeft(MinSize); Bar.AddLeft(Days); Bar.AddLeft(DriveBtn); Bar.AddLeft(_status);
+            Mode.Height = Theme.S(30);
+            Bar.AddLeft(Mode); Bar.AddLeft(Scan); Bar.AddLeft(MinSize); Bar.AddLeft(Days); Bar.AddLeft(DriveBtn); Bar.AddLeft(_status);
             Bar.AddRight(Search);
             var body = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Panel, Padding = new Padding(Theme.S(10), Theme.S(2), Theme.S(6), Theme.S(4)) };
             body.Controls.Add(List);
             body.Controls.Add(Drives);
+            body.Controls.Add(Explorer);
             _card.Controls.Add(body);
             _card.Controls.Add(Bar);
             Controls.Add(_card);
         }
+
+        public void SetSubtitle(string t) { _card.SetSubtitle(t); }
 
         public void SetStatus(string t, Color c) { if (_status.Text != t) { _status.Text = t; Bar.Relayout(); } _status.ForeColor = c; }
     }
@@ -110,10 +116,11 @@ namespace AllScope
         void BuildDiskTab()
         {
             _diskView = new DiskView { Dock = DockStyle.Fill, Visible = false };
-            _diskView.Scan.Click += (s, e) => { if (_diskCts != null) _diskCts.Cancel(); else StartDiskScan(); };
+            _diskView.Scan.Click += (s, e) => { if (_settings.DiskExplore) { if (_exploreCts != null) _exploreCts.Cancel(); else StartExploreScan(); } else if (_diskCts != null) _diskCts.Cancel(); else StartDiskScan(); };
+            BuildExplore();
             _diskView.Search.QueryChanged += (s, e) => RefreshDiskView();
             _diskView.Drives.SelectedChanged += () => PickDiskDrive(_diskView.Drives.Selected ?? "");
-            _diskView.DriveBtn.Click += (s, e) => DriveMenu();
+            _diskView.DriveBtn.Click += (s, e) => { if (_settings.DiskExplore) ExploreDriveMenu(); else DriveMenu(); };
             if (!string.IsNullOrEmpty(_settings.DiskDrive)) _diskView.Drives.Selected = _settings.DiskDrive;
             _diskView.MinSize.Click += (s, e) => PickMenu(_diskView.MinSize, new[] { 250, 500, 1024, 2048, 5120, 10240, 20480, 51200 }, v => SizeLabel(v), _settings.DiskMinMB,
                 v => { _settings.DiskMinMB = v; _settings.Save(); RefreshDiskView(); });
@@ -174,8 +181,9 @@ namespace AllScope
 
         void UpdateDiskButtons()
         {
+            if (_settings.DiskExplore) { UpdateExploreButtons(); return; }
             _diskView.MinSize.Text = "Bigger than " + SizeLabel(_settings.DiskMinMB);
-            _diskView.Days.Text = _settings.DiskDays == 0 ? "Used any time" : "Not used for " + DaysLabel(_settings.DiskDays);
+            _diskView.Days.Text = _settings.DiskDays == 0 ? "Used Any Time" : "Not Used for " + DaysLabel(_settings.DiskDays);
             _diskView.Scan.Text = _diskCts != null ? "Stop" : _disk == null ? "Scan" : "Scan Again";
             _diskView.DriveBtn.Text = string.IsNullOrEmpty(_settings.DiskDrive) ? "All Drives" : "Only " + _settings.DiskDrive;
             _diskView.DriveBtn.On = !string.IsNullOrEmpty(_settings.DiskDrive);
@@ -252,6 +260,7 @@ namespace AllScope
         void RefreshDiskView()
         {
             UpdateDiskButtons();
+            if (_settings.DiskExplore) return;   // Explore Drive keeps its own status; the suggestions refresh when switched back
             var items = new List<ChangeItem>();
             var view = _diskView;
             if (_disk == null)

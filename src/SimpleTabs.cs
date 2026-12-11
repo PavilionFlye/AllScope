@@ -258,6 +258,7 @@ namespace AllScope
             bool scanning = _diskCts != null;
             string which = string.IsNullOrEmpty(_settings.DiskDrive) ? "all drives" : _settings.DiskDrive;
             p.Actions.Add(new SimpleAction { Text = scanning ? "Stop Looking" : _disk == null ? "Find Space to Free" : "Look Again", Primary = !scanning, Glyph = "dot", Run = () => { if (_diskCts != null) _diskCts.Cancel(); else StartDiskScan(); RefreshSimple(); } });
+            p.Actions.Add(new SimpleAction { Text = "See Everything on the Drive", Glyph = "dot", Run = () => { SetDiskMode(true); _diskView.Mode.Selected = 1; ShowDetail(TabStrip.Disk); } });
             p.Hint = scanning ? "Looking on " + which + "… (" + (_diskProgress ?? "starting") + ")" : "Looks on " + which + " for big games and programs you haven't used in a while. Nothing is removed unless you say so.";
             var drives = _demo && _disk != null ? _disk.Drives : FixedDrives();
             var ds = p.Section("Your drives");

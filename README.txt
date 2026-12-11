@@ -1,4 +1,4 @@
-AllScope 1.16.4 - network privacy, connection drops and memory, 3 in 1
+AllScope 1.17.0 - network privacy, connection drops and memory, 3 in 1
 ======================================================================
 
 LeakScope, DropScope and MemScope in one app, plus a few more PC check-ups:
@@ -371,6 +371,32 @@ it yourself in LibreHardwareMonitor: Options > Remote Web Server > Run.
 
 DISK SPACE TAB
 --------------
+Two views, switched at the top left: Suggestions (below) and Explore Drive.
+
+EXPLORE DRIVE shows everything on a drive, like WinDirStat: pick the drive
+(or "A Folder...") and press Scan. Then:
+- The list: every folder and file, biggest first, opened like a tree. The
+  bar is its share of the folder it's in; Files and Changed tell you how much
+  is in it and when anything in it last changed. Files under 1 MB in a folder
+  are added together as "smaller files".
+- The map: every file is a box as big as the space it takes, inside boxes for
+  its folders, so the big things jump out. The colour is the kind of file;
+  "What fills it" on the right lists the kinds with their totals, and clicking
+  one lights it up on the map. Click a box to find it in the list,
+  double-click to zoom into that folder; the path above goes back up.
+- Pick anything and AllScope says what it is in plain words and whether it's
+  safe to remove: temp files and shader caches are; Windows' own folders,
+  installed programs, the page and hibernation files aren't (it says what to
+  do instead: Disk Cleanup, uninstalling, Steam's Uninstall...).
+- Delete... moves it to the Recycle Bin (you can put it back from there; the
+  space comes back when you empty the bin). Windows' folders, programs and
+  the drive's main folders can't be deleted from here.
+- "Used space nobody can list" is space in use that no program can see:
+  mostly System Restore points and Windows' own file records.
+- Cloud files that aren't downloaded (OneDrive "online-only") count as 0,
+  because they take no space here.
+
+SUGGESTIONS:
 Press Scan. The drive button next to it picks what to scan: all drives, or
 just one (Only C:, much faster). It's remembered; picking a drive never
 starts a scan by itself, press Scan when you're ready. AllScope looks at your Steam and Epic games (their own "last

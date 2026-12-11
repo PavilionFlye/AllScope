@@ -95,6 +95,10 @@ namespace AllScope
         public int DiskMinMB = 1024, DiskDays = 90;
         /// <summary>Disk space tab: the one drive to scan and show ("C:"), or "" for all of them.</summary>
         public string DiskDrive = "";
+        /// <summary>Disk Space shows Explore Drive (every folder, the map) instead of the suggestions.</summary>
+        public bool DiskExplore;
+        /// <summary>What Explore Drive looks through: a drive ("C:") or a folder.</summary>
+        public string DiskExploreRoot = "";
         public bool ShowIncoming = true;
         public bool OwnerLookups = true;
         public bool Notify = true;
@@ -176,6 +180,8 @@ namespace AllScope
                         case "LiveSortDesc": s.LiveSortDesc = v == "1"; break;
                         case "AppState": { int n; if (int.TryParse(v, out n) && n >= 0 && n <= 2) s.AppState = n; } break;
                         case "DiskDrive": s.DiskDrive = (v ?? "").Trim().ToUpperInvariant(); break;
+                        case "DiskExplore": s.DiskExplore = v == "1"; break;
+                        case "DiskExploreRoot": s.DiskExploreRoot = (v ?? "").Trim(); break;
                         case "DiskMinMB": { int n; if (int.TryParse(v, out n) && n > 0) s.DiskMinMB = n; } break;
                         case "DiskDays": { int n; if (int.TryParse(v, out n) && n >= 0) s.DiskDays = n; } break;
                         case "ShowIncoming": s.ShowIncoming = v == "1"; break;
@@ -274,6 +280,8 @@ namespace AllScope
                 sb.AppendLine("LiveSortDesc=" + (LiveSortDesc ? "1" : "0"));
                 sb.AppendLine("DiskMinMB=" + DiskMinMB);
                 sb.AppendLine("DiskDrive=" + DiskDrive);
+                sb.AppendLine("DiskExplore=" + (DiskExplore ? "1" : "0"));
+                sb.AppendLine("DiskExploreRoot=" + DiskExploreRoot);
                 sb.AppendLine("DiskDays=" + DiskDays);
                 sb.AppendLine("ShowIncoming=" + (ShowIncoming ? "1" : "0"));
                 sb.AppendLine("OwnerLookups=" + (OwnerLookups ? "1" : "0"));

@@ -2,6 +2,23 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.17.0] - 2026-12-11
+
+### Added
+
+- **Explore Drive** (Disk Space tab, next to Suggestions): see everything on a
+  drive, like WinDirStat. Every folder and file biggest first in a tree, a map
+  where each file is a box as big as the space it takes (coloured by kind:
+  game data, videos, programs, zips and disk images...), and what kinds of
+  files fill the drive. Click a box to find it, double-click to zoom in.
+- Pick anything and AllScope says what it is and whether it's safe to remove:
+  temp files and shader caches yes; Windows' own folders, installed programs
+  and the page/hibernation files no, with what to do instead (Disk Cleanup,
+  uninstall, Steam's Uninstall, System Protection for restore points).
+- **Delete...** sends a file or folder to the Recycle Bin; Windows' folders,
+  programs and the drive's main folders can't be deleted from here.
+- The Basic Disk page has **See Everything on the Drive**.
+
 ## [1.16.4] - 2026-12-08
 
 ### Changed
