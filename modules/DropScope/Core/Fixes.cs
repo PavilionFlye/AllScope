@@ -22,6 +22,7 @@ namespace DropScope.Core
         public string UndoTitle;
         public string[] UndoBody;
         public string Url;              // for non-script "fixes" (open a page)
+        public bool KeepOpen;           // shows something to read: the PowerShell window stays open
         public Culprit[] HelpsWith = new Culprit[0];
         public Func<NicInfo, string, string> State = (n, dns) => "";
     }
@@ -131,7 +132,7 @@ namespace DropScope.Core
                 Key = "show", Title = "Show all current adapter settings (read-only)",
                 What = "Lists every advanced setting, the power-management settings and the driver version. Changes nothing; doesn't need admin.",
                 Why = "Handy to check what a driver update reset, or to compare with a forum guide.",
-                NeedsAdmin = false,
+                NeedsAdmin = false, KeepOpen = true,
                 Body = new[]
                 {
                     "$a | Format-List Name, InterfaceDescription, DriverVersionString, DriverDate, DriverProvider, LinkSpeed, MediaConnectionState",
@@ -160,7 +161,7 @@ namespace DropScope.Core
             {
                 "# AllScope (Connection tab) - adapter: " + d,
                 "$a = Get-NetAdapter -IncludeHidden | Where-Object { $_.InterfaceGuid -eq '" + g + "' } | Select-Object -First 1",
-                "if (-not $a) { Write-Host 'Adapter not found. Open AllScope > Connection > Setup and pick it again.' -ForegroundColor Red; return }",
+                "if (-not $a) { throw 'Adapter not found. Open AllScope > Connection > Setup and pick it again.' }",
                 "Write-Host ('Adapter: {0} ({1})' -f $a.Name, $a.InterfaceDescription); Write-Host ''",
             };
         }

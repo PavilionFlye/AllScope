@@ -2,6 +2,16 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.17.1] - 2026-12-11
+
+### Changed
+
+- **PowerShell windows close by themselves.** When a fix, cleanup or restart
+  that AllScope runs in PowerShell finishes, the window says "Done" and closes
+  after 5 seconds (press any key to keep it open). If something goes wrong it
+  stays open with the error until you press Enter, and "Show all current
+  adapter settings" stays open so you can read it.
+
 ## [1.17.0] - 2026-12-11
 
 ### Added

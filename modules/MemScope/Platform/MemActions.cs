@@ -467,11 +467,11 @@ namespace MemScope.Platform
         public static Outcome Run(string title, string[] lines, bool admin, out string error)
         {
             error = null;
-            string cmd = ToCommand(title, lines);
+            string cmd = AllScope.ScriptWindow.Wrap(ToCommand(title, lines));
             if (cmd.IndexOf('"') >= 0) { error = "Internal error: script contains a double quote."; return Outcome.Failed; }
             string ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
             if (!File.Exists(ps)) ps = "powershell.exe";
-            var psi = new ProcessStartInfo { FileName = ps, Arguments = "-NoProfile -NoExit -Command \"" + cmd + "\"", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Normal };
+            var psi = new ProcessStartInfo { FileName = ps, Arguments = "-NoProfile -Command \"" + cmd + "\"", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Normal };
             if (admin) psi.Verb = "runas";
             try { using (Process.Start(psi)) { } return Outcome.Started; }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { return Outcome.Cancelled; }

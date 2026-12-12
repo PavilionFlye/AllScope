@@ -402,11 +402,11 @@ namespace AllScope
         /// <summary>Runs a PowerShell script in its own (admin) window, so you can see exactly what it does.</summary>
         string RunVisibleScript(string title, string script, bool admin)
         {
-            string full = "$Host.UI.RawUI.WindowTitle = 'AllScope: " + title.Replace("'", "") + "'\r\nWrite-Host 'AllScope: " + title.Replace("'", "''") + "' -ForegroundColor Cyan\r\n" + script;
+            string full = ScriptWindow.Start + "\r\n$Host.UI.RawUI.WindowTitle = 'AllScope: " + title.Replace("'", "") + "'\r\nWrite-Host 'AllScope: " + title.Replace("'", "''") + "' -ForegroundColor Cyan\r\n" + script + "\r\n" + ScriptWindow.End.TrimStart(';', ' ');
             string enc = Convert.ToBase64String(Encoding.Unicode.GetBytes(full));
             string ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
             if (!File.Exists(ps)) ps = "powershell.exe";
-            var psi = new ProcessStartInfo(ps, "-NoProfile -ExecutionPolicy Bypass -NoExit -EncodedCommand " + enc) { UseShellExecute = true };
+            var psi = new ProcessStartInfo(ps, "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + enc) { UseShellExecute = true };
             if (admin) psi.Verb = "runas";
             try { using (Process.Start(psi)) { } return null; }
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return ""; }

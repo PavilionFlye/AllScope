@@ -542,7 +542,7 @@ namespace DropScope.UI
             string title = undo ? f.Title + " - " + f.UndoTitle : f.Title;
             if (f.RestartsAdapter && !LS.DarkDialog.Confirm(this, title, "Your connection will drop for a few seconds while the adapter restarts.", null, "Continue", LS.Theme.Warn)) return false;
             string err;
-            var res = FixRunner.Run(title, Fixes.AppScript(f, undo, _cfg.AdapterId, desc), f.NeedsAdmin, out err);
+            var res = FixRunner.Run(title, Fixes.AppScript(f, undo, _cfg.AdapterId, desc), f.NeedsAdmin, out err, f.KeepOpen);
             if (res == FixRunner.Outcome.Cancelled) return false;
             if (res == FixRunner.Outcome.Failed) { LS.DarkDialog.Info(this, "Couldn't start PowerShell", err); return false; }
             if (f.NeedsAdmin && Monitoring) { _mon.MarkChange(undo ? "Undo: " + f.Title : f.Title); _graph.Invalidate(); }

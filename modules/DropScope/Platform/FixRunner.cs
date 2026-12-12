@@ -7,7 +7,8 @@ using DropScope.Core;
 namespace DropScope.Platform
 {
     /// <summary>
-    /// Runs a fix in a normal, visible Windows PowerShell window (stays open so you can read the result).
+    /// Runs a fix in a normal, visible Windows PowerShell window. It closes by itself a few seconds after the fix
+    /// finishes (press a key to keep it), stays open if the fix stops on an error, and stays open for read-only ones.
     /// Admin fixes go through the standard Windows UAC prompt. No hidden windows, no encoded commands,
     /// no execution-policy changes: the exact text shown in DropScope is what runs.
     /// </summary>
@@ -15,17 +16,18 @@ namespace DropScope.Platform
     {
         public enum Outcome { Started, Cancelled, Failed }
 
-        public static Outcome Run(string title, string[] lines, bool admin, out string error)
+        public static Outcome Run(string title, string[] lines, bool admin, out string error, bool keepOpen = false)
         {
             error = null;
             string cmd = "Write-Host 'AllScope: " + title.Replace("'", "") + "' -ForegroundColor Cyan; " + Fixes.ToCommand(lines);
+            if (!keepOpen) cmd = AllScope.ScriptWindow.Wrap(cmd);
             if (cmd.IndexOf('"') >= 0) { error = "Internal error: script contains a double quote."; return Outcome.Failed; }
             string ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
             if (!File.Exists(ps)) ps = "powershell.exe";
             var psi = new ProcessStartInfo
             {
                 FileName = ps,
-                Arguments = "-NoProfile -NoExit -Command \"" + cmd + "\"",
+                Arguments = "-NoProfile " + (keepOpen ? "-NoExit " : "") + "-Command \"" + cmd + "\"",
                 UseShellExecute = true,
                 WindowStyle = ProcessWindowStyle.Normal
             };
