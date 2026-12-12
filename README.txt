@@ -299,7 +299,9 @@ for "my League ping".
 
 Fixes page: PC-side fixes for whatever the diagnosis points at (star =
 suggested). Each shows the exact PowerShell first and runs it in a normal,
-visible PowerShell window; most have an Undo. The same scripts are in the
+visible PowerShell window that closes by itself 5 seconds after it's done
+(press any key to keep it open; it stays open if something goes wrong); most
+have an Undo. The same scripts are in the
 Fixes folder as plain .ps1 files. While monitoring, each change is marked
 on the timeline and the Diagnosis compares before vs. after.
 
