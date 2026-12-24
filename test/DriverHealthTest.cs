@@ -31,6 +31,15 @@ static class DriverHealthTest {
     Check(DriverHealth.CodeText(43).Contains("code 43") && DriverHealth.CodeText(999).Contains("999"), "problem codes explained");
     string rp = RestorePoint.Script("before x");
     Check(rp.Contains("Checkpoint-Computer") && rp.Contains("SystemRestorePointCreationFrequency") && rp.Contains("Read-Host"), "restore point script lifts the daily limit and asks if it fails");
+    // PowerShell commands go in as plain text: quotes and backslashes have to survive
+    Check(ScriptWindow.Quote("a b") == "\"a b\"" && ScriptWindow.Quote("say \"hi\"") == "\"say \\\"hi\\\"\"", "quotes escaped");
+    Check(ScriptWindow.Quote(@"C:\x\") == "\"C:\\x\\\\\"" && ScriptWindow.Quote("\\\"") == "\"\\\\\\\"\"", "backslashes doubled only before a quote");
+    Check(!ScriptWindow.Args("x", true).Contains("EncodedCommand") && !ScriptWindow.Args("x", false).Contains("Bypass"), "nothing encoded, no policy bypass");
+    if (Environment.OSVersion.Platform == PlatformID.Win32NT) {
+      string err;
+      string got = DriverHealth.PowerShell("# a comment\r\n$a = \"two  words\"\r\nif ($a) {\r\n  Write-Output ($a + '|C:\\dir\\|' + \"q'q\" + '|\"x\"|caf\u00e9')\r\n}", 60000, out err);
+      Check(got == "two  words|C:\\dir\\|q'q|\"x\"|caf\u00e9", "a real multi-line script runs unchanged (got: " + got + " " + err + ")");
+    }
     Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED");
     return fails;
   }

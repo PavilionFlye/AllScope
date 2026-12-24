@@ -2,6 +2,17 @@
 
 What changed in each version of AllScope. Newest first.
 
+## [1.17.2] - 2026-12-23
+
+### Changed
+
+- **PowerShell commands are plain text.** AllScope used to hand some scripts to
+  PowerShell in encoded form with script checks bypassed, which is also what
+  malware tends to do. Every command is now readable as it runs (in Task
+  Manager, logs and to your antivirus), and nothing bypasses script checks.
+  Microsoft Defender flagged version 1.17.0 as a trojan on at least one PC;
+  this may help, but an unsigned program can still be flagged.
+
 ## [1.17.1] - 2026-12-11
 
 ### Changed

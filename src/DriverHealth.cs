@@ -151,8 +151,7 @@ namespace AllScope
             {
                 string ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
                 if (!File.Exists(ps)) ps = "powershell.exe";
-                string enc = Convert.ToBase64String(Encoding.Unicode.GetBytes("[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + command));
-                var psi = new ProcessStartInfo(ps, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + enc)
+                var psi = new ProcessStartInfo(ps, ScriptWindow.Args("[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + command, false))
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8 };
                 using (var p = Process.Start(psi))
                 {
